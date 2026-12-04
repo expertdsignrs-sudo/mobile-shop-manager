@@ -1,0 +1,9 @@
+<resources>
+    <!-- Dark navy window background avoids a white flash at start-up. -->
+    <style name="Theme.MobileShopManager" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/navy_900</item>
+        <item name="android:colorBackground">@color/navy_900</item>
+        <item name="android:statusBarColor">@color/navy_900</item>
+        <item name="android:navigationBarColor">@color/navy_900</item>
+    </style>
+</resources>

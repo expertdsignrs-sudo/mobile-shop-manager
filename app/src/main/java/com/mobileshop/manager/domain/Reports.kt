@@ -1,0 +1,207 @@
+package com.mobileshop.manager.domain
+
+import com.mobileshop.manager.data.Product
+import com.mobileshop.manager.data.Purchase
+import com.mobileshop.manager.data.Sale
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/* ---------- calculated views over sales / purchases ---------- */
+
+val Sale.total: Long get() = unitPrice * quantity
+val Sale.cost: Long get() = unitCost * quantity
+val Sale.profit: Long get() = total - cost
+val Sale.outstanding: Long get() = total - amountPaid
+val Sale.paymentStatus: PaymentStatus get() = PaymentStatus.of(total, amountPaid)
+val Purchase.total: Long get() = unitCost * quantity
+
+enum class TxnKind { SALE, PURCHASE }
+enum class KindFilter(val label: String) { ALL("All"), SALES("Sales"), PURCHASES("Purchases") }
+
+/** One line in a transaction list (a sale or a purchase), already reduced to display values. */
+data class TxnRow(
+    val key: String,
+    val kind: TxnKind,
+    val id: Long,
+    val timestamp: Long,
+    val title: String,
+    val subtitle: String,
+    val detail: String,
+    val amount: Long,
+    val status: PaymentStatus?,
+    val voided: Boolean,
+    val searchText: String
+)
+
+data class DashboardStats(
+    val totalSales: Long,
+    val totalPurchases: Long,
+    val inventoryValue: Long,
+    val totalProfit: Long,
+    val outstanding: Long,
+    val unitsInStock: Int,
+    val recent: List<TxnRow>
+)
+
+data class ReportSummary(
+    val salesCount: Int,
+    val unitsSold: Int,
+    val salesTotal: Long,
+    val costOfGoods: Long,
+    val grossProfit: Long,
+    val purchasesCount: Int,
+    val unitsPurchased: Int,
+    val purchasesTotal: Long,
+    val collected: Long,
+    val outstanding: Long
+)
+
+object Calc {
+    fun saleRow(s: Sale): TxnRow {
+        val imeis = listOfNotNull(s.imei1, s.imei2)
+        return TxnRow(
+            key = "S${s.id}", kind = TxnKind.SALE, id = s.id, timestamp = s.soldAt,
+            title = s.itemLabel,
+            subtitle = "${s.customerName} · ${s.customerPhone}",
+            detail = (if (s.quantity > 1) "${s.quantity} x ${s.unitPrice}" else "") +
+                (if (imeis.isNotEmpty()) (if (s.quantity > 1) " · " else "") + "IMEI " + imeis.joinToString(" / ") else ""),
+            amount = s.total, status = s.paymentStatus, voided = s.voided,
+            searchText = listOf(s.itemLabel, s.customerName, s.customerPhone, s.imei1, s.imei2, s.note, "sale")
+                .filterNotNull().joinToString(" ").lowercase()
+        )
+    }
+
+    fun purchaseRow(p: Purchase): TxnRow {
+        val imeis = listOfNotNull(p.imei1, p.imei2)
+        return TxnRow(
+            key = "P${p.id}", kind = TxnKind.PURCHASE, id = p.id, timestamp = p.purchasedAt,
+            title = p.itemLabel,
+            subtitle = "${p.supplierName}" + if (p.supplierPhone.isNotBlank()) " · ${p.supplierPhone}" else "",
+            detail = "${p.quantity} x ${p.unitCost}" + (if (imeis.isNotEmpty()) " · IMEI " + imeis.joinToString(" / ") else ""),
+            amount = p.total, status = null, voided = false,
+            searchText = listOf(p.itemLabel, p.supplierName, p.supplierPhone, p.imei1, p.imei2, p.note, "purchase")
+                .filterNotNull().joinToString(" ").lowercase()
+        )
+    }
+
+    fun summarize(sales: List<Sale>, purchases: List<Purchase>): ReportSummary {
+        val active = sales.filter { !it.voided }
+        val salesTotal = active.sumOf { it.total }
+        val cogs = active.sumOf { it.cost }
+        return ReportSummary(
+            salesCount = active.size,
+            unitsSold = active.sumOf { it.quantity },
+            salesTotal = salesTotal,
+            costOfGoods = cogs,
+            grossProfit = salesTotal - cogs,
+            purchasesCount = purchases.size,
+            unitsPurchased = purchases.sumOf { it.quantity },
+            purchasesTotal = purchases.sumOf { it.total },
+            collected = active.sumOf { it.amountPaid },
+            outstanding = active.sumOf { it.outstanding }
+        )
+    }
+
+    fun dashboard(products: List<Product>, sales: List<Sale>, purchases: List<Purchase>, recentCount: Int = 8): DashboardStats {
+        val s = summarize(sales, purchases)
+        val rows = (sales.map { saleRow(it) } + purchases.map { purchaseRow(it) })
+            .sortedWith(compareByDescending<TxnRow> { it.timestamp }.thenByDescending { it.id })
+            .take(recentCount)
+        return DashboardStats(
+            totalSales = s.salesTotal,
+            totalPurchases = s.purchasesTotal,
+            inventoryValue = products.sumOf { it.purchasePrice * it.quantity },
+            totalProfit = s.grossProfit,
+            outstanding = s.outstanding,
+            unitsInStock = products.sumOf { it.quantity },
+            recent = rows
+        )
+    }
+
+    /** Case-insensitive search over customer/supplier, item, phone and IMEI, plus kind/status filters. */
+    fun filterRows(rows: List<TxnRow>, query: String, kind: KindFilter, status: PaymentStatus?): List<TxnRow> {
+        val q = query.trim().lowercase()
+        return rows.filter { r ->
+            val kindOk = when (kind) {
+                KindFilter.ALL -> true
+                KindFilter.SALES -> r.kind == TxnKind.SALE
+                KindFilter.PURCHASES -> r.kind == TxnKind.PURCHASE
+            }
+            val statusOk = status == null || (r.kind == TxnKind.SALE && r.status == status && !r.voided)
+            val queryOk = q.isEmpty() || r.searchText.contains(q)
+            kindOk && statusOk && queryOk
+        }
+    }
+
+    fun rows(sales: List<Sale>, purchases: List<Purchase>): List<TxnRow> =
+        (sales.map { saleRow(it) } + purchases.map { purchaseRow(it) })
+            .sortedWith(compareByDescending<TxnRow> { it.timestamp }.thenByDescending { it.id })
+}
+
+/* ---------- report periods ---------- */
+
+enum class ReportPeriod(val label: String) {
+    DAY("Daily"), WEEK("Weekly"), MONTH("Monthly"), ALL("All time")
+}
+
+data class DateRange(val startInclusive: Long, val endExclusive: Long) {
+    operator fun contains(t: Long): Boolean = t >= startInclusive && t < endExclusive
+}
+
+object PeriodMath {
+    /** Start of the day / Monday-based week / month containing [anchor], and the exclusive end. */
+    fun rangeFor(period: ReportPeriod, anchor: Long, tz: TimeZone = TimeZone.getDefault()): DateRange {
+        if (period == ReportPeriod.ALL) return DateRange(Long.MIN_VALUE, Long.MAX_VALUE)
+        val cal = Calendar.getInstance(tz)
+        cal.timeInMillis = anchor
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        when (period) {
+            ReportPeriod.WEEK -> {
+                val sinceMonday = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Mon=0 ... Sun=6
+                cal.add(Calendar.DAY_OF_MONTH, -sinceMonday)
+            }
+            ReportPeriod.MONTH -> cal.set(Calendar.DAY_OF_MONTH, 1)
+            else -> Unit
+        }
+        val start = cal.timeInMillis
+        when (period) {
+            ReportPeriod.DAY -> cal.add(Calendar.DAY_OF_MONTH, 1)
+            ReportPeriod.WEEK -> cal.add(Calendar.DAY_OF_MONTH, 7)
+            ReportPeriod.MONTH -> cal.add(Calendar.MONTH, 1)
+            ReportPeriod.ALL -> Unit
+        }
+        return DateRange(start, cal.timeInMillis)
+    }
+
+    /** Moves the anchor by [steps] days / weeks / months (negative = earlier). */
+    fun shift(period: ReportPeriod, anchor: Long, steps: Int, tz: TimeZone = TimeZone.getDefault()): Long {
+        if (period == ReportPeriod.ALL) return anchor
+        val cal = Calendar.getInstance(tz)
+        cal.timeInMillis = anchor
+        when (period) {
+            ReportPeriod.DAY -> cal.add(Calendar.DAY_OF_MONTH, steps)
+            ReportPeriod.WEEK -> cal.add(Calendar.DAY_OF_MONTH, 7 * steps)
+            ReportPeriod.MONTH -> cal.add(Calendar.MONTH, steps)
+            ReportPeriod.ALL -> Unit
+        }
+        return cal.timeInMillis
+    }
+
+    fun label(period: ReportPeriod, anchor: Long, tz: TimeZone = TimeZone.getDefault()): String {
+        fun fmt(pattern: String, t: Long): String =
+            SimpleDateFormat(pattern, Locale.ENGLISH).apply { timeZone = tz }.format(Date(t))
+        val r = rangeFor(period, anchor, tz)
+        return when (period) {
+            ReportPeriod.ALL -> "All time"
+            ReportPeriod.DAY -> fmt("EEE, dd MMM yyyy", anchor)
+            ReportPeriod.WEEK -> fmt("dd MMM", r.startInclusive) + " - " + fmt("dd MMM yyyy", r.endExclusive - 1)
+            ReportPeriod.MONTH -> fmt("MMMM yyyy", anchor)
+        }
+    }
+}

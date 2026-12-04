@@ -1,0 +1,160 @@
+package com.mobileshop.manager.ui.navigation
+
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.mobileshop.manager.data.ShopRepository
+import com.mobileshop.manager.ui.screens.DashboardScreen
+import com.mobileshop.manager.ui.screens.InventoryScreen
+import com.mobileshop.manager.ui.screens.ProductFormScreen
+import com.mobileshop.manager.ui.screens.PurchaseFormScreen
+import com.mobileshop.manager.ui.screens.PurchasesScreen
+import com.mobileshop.manager.ui.screens.ReportsScreen
+import com.mobileshop.manager.ui.screens.SaleFormScreen
+import com.mobileshop.manager.ui.screens.SalesScreen
+import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
+import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
+import com.mobileshop.manager.ui.viewmodel.ProductFormViewModel
+import com.mobileshop.manager.ui.viewmodel.PurchaseFormViewModel
+import com.mobileshop.manager.ui.viewmodel.PurchasesViewModel
+import com.mobileshop.manager.ui.viewmodel.ReportsViewModel
+import com.mobileshop.manager.ui.viewmodel.SaleFormViewModel
+import com.mobileshop.manager.ui.viewmodel.SalesViewModel
+import com.mobileshop.manager.ui.viewmodel.ShopViewModelFactory
+
+object Routes {
+    const val DASHBOARD = "dashboard"
+    const val INVENTORY = "inventory"
+    const val SALES = "sales"
+    const val PURCHASES = "purchases"
+    const val REPORTS = "reports"
+    const val PRODUCT_FORM = "product_form?productId={productId}"
+    const val SALE_FORM = "sale_form"
+    const val PURCHASE_FORM = "purchase_form"
+
+    fun productForm(id: Long = 0L) = "product_form?productId=$id"
+}
+
+private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
+
+private val topLevel = listOf(
+    TopLevel(Routes.DASHBOARD, "Home", Icons.Filled.Home),
+    TopLevel(Routes.INVENTORY, "Stock", Icons.Filled.Phone),
+    TopLevel(Routes.SALES, "Sales", Icons.Filled.ShoppingCart),
+    TopLevel(Routes.PURCHASES, "Purchases", Icons.Filled.AddCircle),
+    TopLevel(Routes.REPORTS, "Reports", Icons.AutoMirrored.Filled.List)
+)
+
+@Composable
+fun AppNav(repo: ShopRepository) {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val showBar = topLevel.any { it.route == route }
+    val factory = ShopViewModelFactory(repo)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBar) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    topLevel.forEach { item ->
+                        NavigationBarItem(
+                            selected = route == item.route,
+                            onClick = { goTop(nav, item.route) },
+                            icon = { Icon(item.icon, contentDescription = item.label) },
+                            label = { Text(item.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Routes.DASHBOARD,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(220)) },
+            popExitTransition = { fadeOut(tween(160)) }
+        ) {
+            composable(Routes.DASHBOARD) {
+                DashboardScreen(viewModel<DashboardViewModel>(factory = factory))
+            }
+            composable(Routes.INVENTORY) {
+                InventoryScreen(
+                    viewModel<InventoryViewModel>(factory = factory),
+                    onAdd = { nav.navigate(Routes.productForm()) },
+                    onEdit = { id -> nav.navigate(Routes.productForm(id)) }
+                )
+            }
+            composable(Routes.SALES) {
+                SalesScreen(viewModel<SalesViewModel>(factory = factory), onNewSale = { nav.navigate(Routes.SALE_FORM) })
+            }
+            composable(Routes.PURCHASES) {
+                PurchasesScreen(viewModel<PurchasesViewModel>(factory = factory), onNewPurchase = { nav.navigate(Routes.PURCHASE_FORM) })
+            }
+            composable(Routes.REPORTS) {
+                ReportsScreen(viewModel<ReportsViewModel>(factory = factory))
+            }
+            composable(
+                Routes.PRODUCT_FORM,
+                arguments = listOf(navArgument("productId") { type = NavType.LongType; defaultValue = 0L })
+            ) { entry ->
+                val id = entry.arguments?.getLong("productId") ?: 0L
+                val vm = viewModel<ProductFormViewModel>(factory = ShopViewModelFactory(repo, id))
+                ProductFormScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.SALE_FORM) {
+                SaleFormScreen(viewModel<SaleFormViewModel>(factory = factory), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.PURCHASE_FORM) {
+                PurchaseFormScreen(viewModel<PurchaseFormViewModel>(factory = factory), onBack = { nav.popBackStack() })
+            }
+        }
+    }
+}
+
+private fun goTop(nav: NavHostController, route: String) {
+    nav.navigate(route) {
+        popUpTo(Routes.DASHBOARD) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

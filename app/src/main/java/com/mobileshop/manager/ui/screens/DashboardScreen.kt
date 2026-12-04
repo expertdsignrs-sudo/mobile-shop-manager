@@ -1,0 +1,73 @@
+package com.mobileshop.manager.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mobileshop.manager.ui.components.CenteredProgress
+import com.mobileshop.manager.ui.components.EmptyState
+import com.mobileshop.manager.ui.components.ScreenHeader
+import com.mobileshop.manager.ui.components.SectionTitle
+import com.mobileshop.manager.ui.components.StatCard
+import com.mobileshop.manager.ui.components.TxnItem
+import com.mobileshop.manager.ui.theme.Danger
+import com.mobileshop.manager.ui.theme.Success
+import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
+import com.mobileshop.manager.util.Fmt
+
+@Composable
+fun DashboardScreen(vm: DashboardViewModel) {
+    val stats by vm.stats.collectAsState()
+    val s = stats
+    if (s == null) {
+        CenteredProgress()
+        return
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { ScreenHeader("Dashboard", subtitle = "Your shop at a glance") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard("Total sales", Fmt.money(s.totalSales), Modifier.weight(1f), highlight = true)
+                StatCard("Total purchases", Fmt.money(s.totalPurchases), Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard(
+                    "Inventory value", Fmt.money(s.inventoryValue), Modifier.weight(1f),
+                    caption = "${s.unitsInStock} units in stock"
+                )
+                StatCard(
+                    "Total profit", Fmt.money(s.totalProfit), Modifier.weight(1f),
+                    valueColor = if (s.totalProfit >= 0) Success else Danger,
+                    caption = Fmt.percent(s.totalProfit, s.totalSales) + " margin"
+                )
+            }
+        }
+        if (s.outstanding > 0) {
+            item {
+                StatCard(
+                    "Payments still to collect", Fmt.money(s.outstanding),
+                    valueColor = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        item { SectionTitle("Recent transactions") }
+        if (s.recent.isEmpty()) {
+            item { EmptyState("Nothing yet", "Add phones in Inventory, then record purchases and sales.") }
+        } else {
+            items(s.recent, key = { it.key }) { row -> TxnItem(row) }
+        }
+    }
+}
