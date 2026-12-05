@@ -1,0 +1,161 @@
+package com.mobileshop.manager.data
+
+import com.mobileshop.manager.util.Json
+import com.mobileshop.manager.util.JsonException
+
+class BackupException(message: String) : Exception(message)
+
+/**
+ * Turns all shop data into a `.json` backup file and back. Decoding checks every record before
+ * anything is returned, so a damaged or foreign file is rejected without touching the database.
+ */
+object BackupCodec {
+    const val APP = "MobileShopManager"
+    const val FORMAT_VERSION = 1
+
+    fun encode(data: BackupData, exportedAt: Long): String {
+        val root = linkedMapOf<String, Any?>(
+            "app" to APP,
+            "formatVersion" to FORMAT_VERSION.toLong(),
+            "exportedAt" to exportedAt,
+            "products" to data.products.map { p ->
+                linkedMapOf<String, Any?>(
+                    "id" to p.id, "brand" to p.brand, "model" to p.model, "ramGb" to p.ramGb, "storageGb" to p.storageGb,
+                    "colour" to p.colour, "imei1" to p.imei1, "imei2" to p.imei2,
+                    "purchasePrice" to p.purchasePrice, "sellingPrice" to p.sellingPrice, "quantity" to p.quantity,
+                    "createdAt" to p.createdAt, "updatedAt" to p.updatedAt,
+                    "partnerName" to p.partnerName, "partnerCapital" to p.partnerCapital, "partnerSharePct" to p.partnerSharePct
+                )
+            },
+            "sales" to data.sales.map { s ->
+                linkedMapOf<String, Any?>(
+                    "id" to s.id, "productId" to s.productId, "itemLabel" to s.itemLabel, "imei1" to s.imei1, "imei2" to s.imei2,
+                    "customerName" to s.customerName, "customerPhone" to s.customerPhone, "quantity" to s.quantity,
+                    "unitCost" to s.unitCost, "unitPrice" to s.unitPrice, "amountPaid" to s.amountPaid, "soldAt" to s.soldAt,
+                    "note" to s.note, "voided" to s.voided, "voidedAt" to s.voidedAt, "createdAt" to s.createdAt,
+                    "partnerName" to s.partnerName, "partnerCapital" to s.partnerCapital, "partnerSharePct" to s.partnerSharePct
+                )
+            },
+            "purchases" to data.purchases.map { p ->
+                linkedMapOf<String, Any?>(
+                    "id" to p.id, "productId" to p.productId, "itemLabel" to p.itemLabel, "imei1" to p.imei1, "imei2" to p.imei2,
+                    "supplierName" to p.supplierName, "supplierPhone" to p.supplierPhone, "quantity" to p.quantity,
+                    "unitCost" to p.unitCost, "purchasedAt" to p.purchasedAt, "note" to p.note, "createdAt" to p.createdAt,
+                    "partnerName" to p.partnerName, "partnerCapital" to p.partnerCapital, "partnerSharePct" to p.partnerSharePct
+                )
+            },
+            "partners" to data.partners.map { p ->
+                linkedMapOf<String, Any?>("id" to p.id, "name" to p.name, "createdAt" to p.createdAt)
+            }
+        )
+        return Json.write(root)
+    }
+
+    /** Counts shown to the user before they confirm a restore. */
+    fun summary(d: BackupData): String =
+        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners"
+
+    fun decode(text: String): BackupData {
+        val parsed: Any? = try {
+            Json.parse(text)
+        } catch (e: JsonException) {
+            throw BackupException("This is not a valid backup file (${e.message})")
+        }
+        val root = parsed as? Map<*, *> ?: throw BackupException("This is not a Mobile Shop Manager backup file")
+
+        if (root["app"] != APP) throw BackupException("This is not a Mobile Shop Manager backup file")
+        val version = (root["formatVersion"] as? Long) ?: throw BackupException("The backup file has no version")
+        if (version > FORMAT_VERSION) throw BackupException("This backup was made by a newer version of the app - please update the app first")
+
+        val products = list(root, "products").mapIndexed { i, o -> product(o, "phone #${i + 1}") }
+        val sales = list(root, "sales").mapIndexed { i, o -> sale(o, "sale #${i + 1}") }
+        val purchases = list(root, "purchases").mapIndexed { i, o -> purchase(o, "purchase #${i + 1}") }
+        val partners = (root["partners"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "partner #${i + 1}")
+            Partner(id = r.id(), name = r.text("name"), createdAt = r.long("createdAt"))
+        }
+
+        requireUnique(products.map { it.id }, "phone ids")
+        requireUnique(sales.map { it.id }, "sale ids")
+        requireUnique(purchases.map { it.id }, "purchase ids")
+        requireUnique(partners.map { it.id }, "partner ids")
+        requireUnique(partners.map { it.name.lowercase() }, "partner names")
+        val imeis = products.flatMap { listOfNotNull(it.imei1, it.imei2) }
+        requireUnique(imeis, "IMEI numbers")
+        return BackupData(products, sales, purchases, partners)
+    }
+
+    private fun list(root: Map<*, *>, key: String): List<Any?> =
+        root[key] as? List<Any?> ?: throw BackupException("The backup file is missing the '$key' list")
+
+    private fun requireUnique(values: List<Any>, what: String) {
+        if (values.toSet().size != values.size) throw BackupException("The backup file has repeated $what")
+    }
+
+    private fun product(o: Any?, where: String): Product {
+        val r = Reader(o, where)
+        val p = Product(
+            id = r.id(), brand = r.text("brand"), model = r.text("model"),
+            ramGb = r.int("ramGb"), storageGb = r.int("storageGb"), colour = r.text("colour"),
+            imei1 = r.imei("imei1"), imei2 = r.imei("imei2"),
+            purchasePrice = r.long("purchasePrice"), sellingPrice = r.long("sellingPrice"), quantity = r.int("quantity"),
+            createdAt = r.long("createdAt"), updatedAt = r.long("updatedAt"),
+            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct")
+        )
+        r.nonNegative(p.purchasePrice, "purchasePrice"); r.nonNegative(p.sellingPrice, "sellingPrice")
+        r.nonNegative(p.quantity.toLong(), "quantity"); r.nonNegative(p.partnerCapital, "partnerCapital")
+        return p
+    }
+
+    private fun sale(o: Any?, where: String): Sale {
+        val r = Reader(o, where)
+        val s = Sale(
+            id = r.id(), productId = r.longOrNull("productId"), itemLabel = r.text("itemLabel"),
+            imei1 = r.imei("imei1"), imei2 = r.imei("imei2"),
+            customerName = r.text("customerName"), customerPhone = r.text("customerPhone"),
+            quantity = r.int("quantity"), unitCost = r.long("unitCost"), unitPrice = r.long("unitPrice"),
+            amountPaid = r.long("amountPaid"), soldAt = r.long("soldAt"), note = r.text("note"),
+            voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"), createdAt = r.long("createdAt"),
+            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct")
+        )
+        r.nonNegative(s.unitCost, "unitCost"); r.nonNegative(s.unitPrice, "unitPrice")
+        r.nonNegative(s.amountPaid, "amountPaid"); r.nonNegative(s.quantity.toLong(), "quantity")
+        return s
+    }
+
+    private fun purchase(o: Any?, where: String): Purchase {
+        val r = Reader(o, where)
+        val p = Purchase(
+            id = r.id(), productId = r.longOrNull("productId"), itemLabel = r.text("itemLabel"),
+            imei1 = r.imei("imei1"), imei2 = r.imei("imei2"),
+            supplierName = r.text("supplierName"), supplierPhone = r.text("supplierPhone"),
+            quantity = r.int("quantity"), unitCost = r.long("unitCost"), purchasedAt = r.long("purchasedAt"),
+            note = r.text("note"), createdAt = r.long("createdAt"),
+            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct")
+        )
+        r.nonNegative(p.unitCost, "unitCost"); r.nonNegative(p.quantity.toLong(), "quantity")
+        return p
+    }
+
+    /** Typed access to one JSON record with readable error messages. */
+    private class Reader(o: Any?, private val where: String) {
+        private val m: Map<*, *> = o as? Map<*, *> ?: throw BackupException("The backup file has a damaged record ($where)")
+        private fun bad(field: String): Nothing = throw BackupException("The backup file has a bad '$field' value in $where")
+
+        fun id(): Long = long("id").also { if (it <= 0L) bad("id") }
+        fun long(f: String): Long = m[f] as? Long ?: bad(f)
+        fun longOrNull(f: String): Long? = if (m[f] == null) null else (m[f] as? Long ?: bad(f))
+        fun longOr(f: String, d: Long): Long = if (m[f] == null) d else (m[f] as? Long ?: bad(f))
+        fun int(f: String): Int = long(f).let { if (it < Int.MIN_VALUE || it > Int.MAX_VALUE) bad(f) else it.toInt() }
+        fun bool(f: String): Boolean = m[f] as? Boolean ?: bad(f)
+        fun text(f: String): String = m[f] as? String ?: bad(f)
+        fun textOrNull(f: String): String? = if (m[f] == null) null else (m[f] as? String ?: bad(f))
+        fun pct(f: String): Int = longOr(f, 0).let { if (it !in 0..99) bad(f) else it.toInt() }
+        fun imei(f: String): String? {
+            val v = textOrNull(f) ?: return null
+            if (v.length != 15 || !v.all { it in '0'..'9' }) bad(f)
+            return v
+        }
+        fun nonNegative(v: Long, f: String) { if (v < 0L) bad(f) }
+    }
+}

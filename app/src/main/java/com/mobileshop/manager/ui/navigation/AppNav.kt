@@ -32,6 +32,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mobileshop.manager.data.ShopRepository
+import com.mobileshop.manager.security.BackupPrefs
+import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.screens.DashboardScreen
 import com.mobileshop.manager.ui.screens.InventoryScreen
 import com.mobileshop.manager.ui.screens.ProductFormScreen
@@ -40,6 +42,7 @@ import com.mobileshop.manager.ui.screens.PurchasesScreen
 import com.mobileshop.manager.ui.screens.ReportsScreen
 import com.mobileshop.manager.ui.screens.SaleFormScreen
 import com.mobileshop.manager.ui.screens.SalesScreen
+import com.mobileshop.manager.ui.screens.SettingsScreen
 import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
 import com.mobileshop.manager.ui.viewmodel.ProductFormViewModel
@@ -48,6 +51,7 @@ import com.mobileshop.manager.ui.viewmodel.PurchasesViewModel
 import com.mobileshop.manager.ui.viewmodel.ReportsViewModel
 import com.mobileshop.manager.ui.viewmodel.SaleFormViewModel
 import com.mobileshop.manager.ui.viewmodel.SalesViewModel
+import com.mobileshop.manager.ui.viewmodel.SettingsViewModel
 import com.mobileshop.manager.ui.viewmodel.ShopViewModelFactory
 
 object Routes {
@@ -57,10 +61,12 @@ object Routes {
     const val PURCHASES = "purchases"
     const val REPORTS = "reports"
     const val PRODUCT_FORM = "product_form?productId={productId}"
-    const val SALE_FORM = "sale_form"
+    const val SALE_FORM = "sale_form?productId={productId}"
+    const val SETTINGS = "settings"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
+    fun saleForm(productId: Long = 0L) = "sale_form?productId=$productId"
 }
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
@@ -74,12 +80,12 @@ private val topLevel = listOf(
 )
 
 @Composable
-fun AppNav(repo: ShopRepository) {
+fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showBar = topLevel.any { it.route == route }
-    val factory = ShopViewModelFactory(repo)
+    val factory = ShopViewModelFactory(repo, backupPrefs = backupPrefs)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -115,17 +121,18 @@ fun AppNav(repo: ShopRepository) {
             popExitTransition = { fadeOut(tween(160)) }
         ) {
             composable(Routes.DASHBOARD) {
-                DashboardScreen(viewModel<DashboardViewModel>(factory = factory))
+                DashboardScreen(viewModel<DashboardViewModel>(factory = factory), onSettings = { nav.navigate(Routes.SETTINGS) })
             }
             composable(Routes.INVENTORY) {
                 InventoryScreen(
                     viewModel<InventoryViewModel>(factory = factory),
                     onAdd = { nav.navigate(Routes.productForm()) },
-                    onEdit = { id -> nav.navigate(Routes.productForm(id)) }
+                    onEdit = { id -> nav.navigate(Routes.productForm(id)) },
+                    onSell = { id -> nav.navigate(Routes.saleForm(id)) }
                 )
             }
             composable(Routes.SALES) {
-                SalesScreen(viewModel<SalesViewModel>(factory = factory), onNewSale = { nav.navigate(Routes.SALE_FORM) })
+                SalesScreen(viewModel<SalesViewModel>(factory = factory), onNewSale = { nav.navigate(Routes.saleForm()) })
             }
             composable(Routes.PURCHASES) {
                 PurchasesScreen(viewModel<PurchasesViewModel>(factory = factory), onNewPurchase = { nav.navigate(Routes.PURCHASE_FORM) })
@@ -139,10 +146,23 @@ fun AppNav(repo: ShopRepository) {
             ) { entry ->
                 val id = entry.arguments?.getLong("productId") ?: 0L
                 val vm = viewModel<ProductFormViewModel>(factory = ShopViewModelFactory(repo, id))
-                ProductFormScreen(vm, onBack = { nav.popBackStack() })
+                ProductFormScreen(
+                    vm, onBack = { nav.popBackStack() },
+                    onSell = { pid ->
+                        nav.navigate(Routes.saleForm(pid)) { popUpTo(Routes.PRODUCT_FORM) { inclusive = true } }
+                    }
+                )
             }
-            composable(Routes.SALE_FORM) {
-                SaleFormScreen(viewModel<SaleFormViewModel>(factory = factory), onBack = { nav.popBackStack() })
+            composable(
+                Routes.SALE_FORM,
+                arguments = listOf(navArgument("productId") { type = NavType.LongType; defaultValue = 0L })
+            ) { entry ->
+                val id = entry.arguments?.getLong("productId") ?: 0L
+                val vm = viewModel<SaleFormViewModel>(factory = ShopViewModelFactory(repo, id))
+                SaleFormScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(viewModel<SettingsViewModel>(factory = factory), lock, onBack = { nav.popBackStack() })
             }
             composable(Routes.PURCHASE_FORM) {
                 PurchaseFormScreen(viewModel<PurchaseFormViewModel>(factory = factory), onBack = { nav.popBackStack() })

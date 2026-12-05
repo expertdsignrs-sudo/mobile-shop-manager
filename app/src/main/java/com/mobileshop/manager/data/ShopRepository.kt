@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.mobileshop.manager.domain.Costing
 import com.mobileshop.manager.domain.Field
 import com.mobileshop.manager.domain.Labels
+import com.mobileshop.manager.domain.PartnerDeal
 import com.mobileshop.manager.domain.ProductData
 import com.mobileshop.manager.domain.PurchaseData
 import com.mobileshop.manager.domain.SaleData
@@ -22,14 +23,16 @@ class ShopRepository(
     private val products: ProductDao,
     private val sales: SaleDao,
     private val purchases: PurchaseDao,
+    private val partners: PartnerDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), RoomTransactor(db))
+    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), RoomTransactor(db))
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
     val allPurchases: Flow<List<Purchase>> = purchases.observeAll()
+    val allPartners: Flow<List<Partner>> = partners.observeAll()
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -42,6 +45,7 @@ class ShopRepository(
                 conflict
             } else {
                 val now = clock()
+                rememberPartner(d.partner, now)
                 SaveResult.Success(products.insert(d.toEntity(id = 0L, createdAt = now, updatedAt = now)))
             }
         }
@@ -57,7 +61,9 @@ class ShopRepository(
                 if (conflict != null) {
                     conflict
                 } else {
-                    products.update(d.toEntity(id = id, createdAt = current.createdAt, updatedAt = clock()))
+                    val now = clock()
+                    rememberPartner(d.partner, now)
+                    products.update(d.toEntity(id = id, createdAt = current.createdAt, updatedAt = now))
                     SaveResult.Success(id)
                 }
             }
@@ -83,6 +89,7 @@ class ShopRepository(
                     if (conflict != null) {
                         conflict
                     } else {
+                        rememberPartner(pd.partner, now)
                         val productId = products.insert(pd.toEntity(id = 0L, createdAt = now, updatedAt = now))
                         val id = purchases.insert(
                             Purchase(
@@ -90,7 +97,9 @@ class ShopRepository(
                                 imei1 = pd.imei1, imei2 = pd.imei2,
                                 supplierName = d.supplierName, supplierPhone = d.supplierPhone,
                                 quantity = d.quantity, unitCost = d.unitCost,
-                                purchasedAt = d.purchasedAt, note = d.note, createdAt = now
+                                purchasedAt = d.purchasedAt, note = d.note, createdAt = now,
+                                partnerName = pd.partner?.name, partnerCapital = pd.partner?.capital ?: 0L,
+                                partnerSharePct = pd.partner?.sharePct ?: 0
                             )
                         )
                         SaveResult.Success(id)
@@ -161,12 +170,15 @@ class ShopRepository(
                 } else if (products.decrementStock(p.id, d.quantity, now) == 0) {
                     SaveResult.Rejected(Field.QUANTITY, "Not enough stock")
                 } else {
+                    rememberPartner(d.partner, now)
                     val id = sales.insert(
                         Sale(
                             productId = p.id, itemLabel = p.label(), imei1 = imei1, imei2 = imei2,
                             customerName = d.customerName, customerPhone = d.customerPhone,
                             quantity = d.quantity, unitCost = p.purchasePrice, unitPrice = d.unitPrice,
-                            amountPaid = d.amountPaid, soldAt = d.soldAt, note = d.note, createdAt = now
+                            amountPaid = d.amountPaid, soldAt = d.soldAt, note = d.note, createdAt = now,
+                            partnerName = d.partner?.name, partnerCapital = d.partner?.capital ?: 0L,
+                            partnerSharePct = d.partner?.sharePct ?: 0
                         )
                     )
                     SaveResult.Success(id)
@@ -211,6 +223,35 @@ class ShopRepository(
         }
     }
 
+    /* ---------------- backup ---------------- */
+
+    /** A consistent copy of every record, read inside one transaction. */
+    suspend fun exportAll(): BackupData = transactor.run {
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll())
+    }
+
+    /**
+     * Replaces everything with the contents of a backup. It all happens in one transaction: if any
+     * record is rejected the shop's current data is left exactly as it was.
+     */
+    suspend fun restoreAll(data: BackupData): SaveResult =
+        try {
+            transactor.run {
+                val productIds = data.products.map { it.id }.toSet()
+                sales.deleteAll()
+                purchases.deleteAll()
+                products.deleteAll()
+                partners.deleteAll()
+                products.insertAll(data.products)
+                sales.insertAll(data.sales.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
+                purchases.insertAll(data.purchases.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
+                partners.insertAll(data.partners)
+                SaveResult.Success()
+            }
+        } catch (e: SQLiteConstraintException) {
+            SaveResult.Rejected(Field.PRODUCT, "The backup has duplicate records (for example the same IMEI twice) - nothing was changed")
+        }
+
     /* ---------------- helpers ---------------- */
 
     /** Backstop: the unique indexes also reject a duplicate IMEI if a race ever got past the checks. */
@@ -229,12 +270,17 @@ class ShopRepository(
     }
 
     private fun conflictMessage(p: Product): String =
-        "Already registered to ${p.brand} ${p.model} (${if (p.quantity > 0) "in stock" else "sold out"})"
+        "Already registered to ${Labels.name(p.brand, p.model)} (${if (p.quantity > 0) "unsold" else "sold"})"
+
+    private suspend fun rememberPartner(partner: PartnerDeal?, now: Long) {
+        if (partner != null) partners.insertIgnore(Partner(name = partner.name, createdAt = now))
+    }
 
     private fun ProductData.toEntity(id: Long, createdAt: Long, updatedAt: Long) = Product(
         id = id, brand = brand, model = model, ramGb = ramGb, storageGb = storageGb, colour = colour,
         imei1 = imei1, imei2 = imei2, purchasePrice = purchasePrice, sellingPrice = sellingPrice,
-        quantity = quantity, createdAt = createdAt, updatedAt = updatedAt
+        quantity = quantity, createdAt = createdAt, updatedAt = updatedAt,
+        partnerName = partner?.name, partnerCapital = partner?.capital ?: 0L, partnerSharePct = partner?.sharePct ?: 0
     )
 
     private fun Product.label(): String = Labels.product(brand, model, ramGb, storageGb, colour)

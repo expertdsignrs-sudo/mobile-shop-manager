@@ -12,7 +12,10 @@ data class ProductInput(
     val imei2: String = "",
     val purchasePrice: String = "",
     val sellingPrice: String = "",
-    val quantity: String = "1"
+    val quantity: String = "1",
+    val partnerName: String = "",
+    val partnerCapital: String = "",
+    val partnerShare: String = ""
 )
 
 data class SaleInput(
@@ -25,7 +28,10 @@ data class SaleInput(
     val customerPhone: String = "",
     val imei: String = "",
     val soldAt: Long = System.currentTimeMillis(),
-    val note: String = ""
+    val note: String = "",
+    val partnerName: String = "",
+    val partnerCapital: String = "",
+    val partnerShare: String = ""
 )
 
 data class PurchaseInput(
@@ -52,7 +58,8 @@ data class ProductData(
     val imei2: String?,
     val purchasePrice: Long,
     val sellingPrice: Long,
-    val quantity: Int
+    val quantity: Int,
+    val partner: PartnerDeal? = null
 ) {
     val tracked: Boolean get() = imei1 != null
     val label: String get() = Labels.product(brand, model, ramGb, storageGb, colour)
@@ -67,7 +74,8 @@ data class SaleData(
     val customerPhone: String,
     val imei: String?,
     val soldAt: Long,
-    val note: String
+    val note: String,
+    val partner: PartnerDeal? = null
 )
 
 /** [product] is set for a brand-new phone; [existingProductId] for a restock of a bulk item. */
@@ -86,6 +94,7 @@ data class PurchaseData(
 
 object Validators {
     const val MAX_MONEY = 100_000_000L
+    const val WALK_IN = "Walk-in customer"
     private const val FUTURE_GRACE_MS = 5 * 60 * 1000L
 
     /** Whole rupees only: digits with optional comma/space separators. Returns null if invalid. */
@@ -136,6 +145,37 @@ object Validators {
         return t
     }
 
+    private fun optionalText(
+        raw: String, field: Field, name: String, max: Int, errors: MutableMap<Field, String>
+    ): String {
+        val t = raw.trim().replace(Regex("\\s+"), " ")
+        if (t.length > max) errors[field] = "$name is too long (max $max characters)"
+        return t
+    }
+
+    /** Partner fields are all optional; when a name is given the profit share is required. */
+    private fun partnerOrNull(
+        name: String, capital: String, share: String, errors: MutableMap<Field, String>
+    ): PartnerDeal? {
+        val n = name.trim().replace(Regex("\\s+"), " ")
+        if (n.isEmpty()) {
+            if (capital.isNotBlank() || share.isNotBlank()) {
+                errors[Field.PARTNER_NAME] = "Enter the partner's name (or clear the partner fields)"
+            }
+            return null
+        }
+        if (n.length > 60) errors[Field.PARTNER_NAME] = "Partner name is too long (max 60 characters)"
+        val pct = parseCount(share)
+        if (pct == null || pct !in 1..99) errors[Field.PARTNER_SHARE] = "Enter the partner's profit share (1-99%)"
+        var cap = 0L
+        if (capital.isNotBlank()) {
+            val c = parseMoney(capital)
+            if (c == null || c > MAX_MONEY) errors[Field.PARTNER_CAPITAL] = "Enter the capital as a whole number of rupees"
+            else cap = c
+        }
+        return PartnerDeal(n, cap, pct ?: 0)
+    }
+
     private fun money(
         raw: String, field: Field, name: String, errors: MutableMap<Field, String>
     ): Long {
@@ -148,14 +188,21 @@ object Validators {
 
     fun validateProduct(input: ProductInput): Validated<ProductData> {
         val e = linkedMapOf<Field, String>()
-        val brand = text(input.brand, Field.BRAND, "brand", 40, e)
-        val model = text(input.model, Field.MODEL, "model", 60, e)
-        val colour = text(input.colour, Field.COLOUR, "colour", 30, e)
+        // Quick buy: only the model / name and the purchase price are required.
+        val brand = optionalText(input.brand, Field.BRAND, "Brand", 40, e)
+        val model = text(input.model, Field.MODEL, "model or name", 60, e)
+        val colour = optionalText(input.colour, Field.COLOUR, "Colour", 30, e)
 
-        val ram = parseCount(input.ram)
-        if (ram == null || ram !in 1..64) e[Field.RAM] = "Enter RAM in GB (1-64)"
-        val storage = parseCount(input.storage)
-        if (storage == null || storage !in 1..2048) e[Field.STORAGE] = "Enter storage in GB (1-2048)"
+        var ram = 0
+        if (input.ram.isNotBlank()) {
+            val r = parseCount(input.ram)
+            if (r == null || r !in 1..64) e[Field.RAM] = "Enter RAM in GB (1-64) or leave it empty" else ram = r
+        }
+        var storage = 0
+        if (input.storage.isNotBlank()) {
+            val s = parseCount(input.storage)
+            if (s == null || s !in 1..2048) e[Field.STORAGE] = "Enter storage in GB (1-2048) or leave it empty" else storage = s
+        }
 
         val imei1 = imeiOrNull(input.imei1, Field.IMEI1, e)
         val imei2 = imeiOrNull(input.imei2, Field.IMEI2, e)
@@ -165,7 +212,9 @@ object Validators {
         if (imei1 != null && imei1 == imei2) e[Field.IMEI2] = "IMEI 2 must be different from IMEI 1"
 
         val cost = money(input.purchasePrice, Field.PURCHASE_PRICE, "the purchase price", e)
-        val price = money(input.sellingPrice, Field.SELLING_PRICE, "the selling price", e)
+        // The selling price is optional when buying: it can be decided at the time of sale.
+        val price = if (input.sellingPrice.isBlank()) 0L
+        else money(input.sellingPrice, Field.SELLING_PRICE, "the selling price", e)
 
         val qty = parseCount(input.quantity)
         if (qty == null || qty > 100_000) {
@@ -174,9 +223,11 @@ object Validators {
             e[Field.QUANTITY] = "A phone with an IMEI is a single unit: quantity must be 0 or 1"
         }
 
+        val partner = partnerOrNull(input.partnerName, input.partnerCapital, input.partnerShare, e)
+
         if (e.isNotEmpty()) return Validated.Invalid(e)
         return Validated.Valid(
-            ProductData(brand, model, ram!!, storage!!, colour, imei1, imei2, cost, price, qty!!)
+            ProductData(brand, model, ram, storage, colour, imei1, imei2, cost, price, qty!!, partner)
         )
     }
 
@@ -206,9 +257,12 @@ object Validators {
             }
         }
 
-        val name = text(input.customerName, Field.CUSTOMER_NAME, "customer name", 60, e)
-        if (name.isNotEmpty() && name.length < 2) e[Field.CUSTOMER_NAME] = "Customer name is too short"
-        phoneError(input.customerPhone, required = true)?.let { e[Field.CUSTOMER_PHONE] = it }
+        // Buyer details are optional so a quick cash sale takes seconds.
+        val typedName = optionalText(input.customerName, Field.CUSTOMER_NAME, "Customer name", 60, e)
+        if (typedName.isNotEmpty() && typedName.length < 2) e[Field.CUSTOMER_NAME] = "Customer name is too short"
+        val name = typedName.ifEmpty { WALK_IN }
+        phoneError(input.customerPhone, required = false)?.let { e[Field.CUSTOMER_PHONE] = it }
+        val partner = partnerOrNull(input.partnerName, input.partnerCapital, input.partnerShare, e)
 
         val imei = imeiOrNull(input.imei, Field.IMEI1, e)
         if (imei != null && qty != null && qty != 1) e[Field.QUANTITY] = "When an IMEI is entered, quantity must be 1"
@@ -227,7 +281,8 @@ object Validators {
                 customerPhone = input.customerPhone.trim(),
                 imei = imei,
                 soldAt = input.soldAt,
-                note = input.note.trim()
+                note = input.note.trim(),
+                partner = partner
             )
         )
     }
@@ -256,7 +311,7 @@ object Validators {
             unitCost = money(input.restockCost, Field.PURCHASE_PRICE, "the purchase price", e)
         }
 
-        val supplier = text(input.supplierName, Field.SUPPLIER_NAME, "supplier name", 60, e)
+        val supplier = optionalText(input.supplierName, Field.SUPPLIER_NAME, "Supplier name", 60, e)
         phoneError(input.supplierPhone, required = false)?.let { e[Field.SUPPLIER_PHONE] = it }
         if (input.purchasedAt > now + FUTURE_GRACE_MS) e[Field.DATE] = "The purchase date cannot be in the future"
         if (input.note.trim().length > 200) e[Field.NOTE] = "Note is too long (max 200 characters)"

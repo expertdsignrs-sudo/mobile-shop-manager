@@ -6,10 +6,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.mobileshop.manager.data.BackupCodec
+import com.mobileshop.manager.data.BackupData
+import com.mobileshop.manager.data.BackupException
+import com.mobileshop.manager.data.Partner
 import com.mobileshop.manager.data.Product
 import com.mobileshop.manager.data.Purchase
 import com.mobileshop.manager.data.Sale
 import com.mobileshop.manager.data.ShopRepository
+import com.mobileshop.manager.security.BackupPrefs
 import com.mobileshop.manager.domain.Calc
 import com.mobileshop.manager.domain.DashboardStats
 import com.mobileshop.manager.domain.Field
@@ -24,6 +29,8 @@ import com.mobileshop.manager.domain.SaveResult
 import com.mobileshop.manager.domain.Validated
 import com.mobileshop.manager.domain.Validators
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -98,8 +105,12 @@ class ReportsViewModel(repo: ShopRepository) : ViewModel() {
  * Form view models keep the typed text in Compose state, so it survives screen rotation.
  * ------------------------------------------------------------------------------------------- */
 
-class ProductFormViewModel(private val repo: ShopRepository, private val productId: Long) : ViewModel() {
+class ProductFormViewModel(private val repo: ShopRepository, val productId: Long) : ViewModel() {
     val isEditing: Boolean = productId > 0L
+
+    /** Partner names used before, for one-tap picking. */
+    val partners: StateFlow<List<Partner>> =
+        repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
 
     var input by mutableStateOf(ProductInput())
         private set
@@ -173,13 +184,52 @@ class ProductFormViewModel(private val repo: ShopRepository, private val product
     }
 
     private fun Product.toInput() = ProductInput(
-        brand = brand, model = model, ram = ramGb.toString(), storage = storageGb.toString(), colour = colour,
-        imei1 = imei1.orEmpty(), imei2 = imei2.orEmpty(),
-        purchasePrice = purchasePrice.toString(), sellingPrice = sellingPrice.toString(), quantity = quantity.toString()
+        brand = brand, model = model,
+        ram = if (ramGb > 0) ramGb.toString() else "", storage = if (storageGb > 0) storageGb.toString() else "",
+        colour = colour, imei1 = imei1.orEmpty(), imei2 = imei2.orEmpty(),
+        purchasePrice = purchasePrice.toString(),
+        sellingPrice = if (sellingPrice > 0) sellingPrice.toString() else "",
+        quantity = quantity.toString(),
+        partnerName = partnerName.orEmpty(),
+        partnerCapital = if (partnerCapital > 0) partnerCapital.toString() else "",
+        partnerShare = if (partnerSharePct > 0) partnerSharePct.toString() else ""
     )
 }
 
-class SaleFormViewModel(private val repo: ShopRepository) : ViewModel() {
+class SaleFormViewModel(private val repo: ShopRepository, private val presetProductId: Long = 0L) : ViewModel() {
+    val partners: StateFlow<List<Partner>> =
+        repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
+
+    /** True while the "partner deal" switch is on. */
+    var partnerOn by mutableStateOf(false)
+        private set
+
+    init {
+        // One-tap sell: the phone chosen on the Stock screen is already selected.
+        if (presetProductId > 0L) {
+            viewModelScope.launch {
+                val p = repo.getProduct(presetProductId)
+                if (p != null && p.quantity > 0) select(p)
+            }
+        }
+    }
+
+    fun switchPartner(on: Boolean) {
+        partnerOn = on
+        if (!on) input = input.copy(partnerName = "", partnerCapital = "", partnerShare = "")
+        errors = errors - Field.PARTNER_NAME - Field.PARTNER_CAPITAL - Field.PARTNER_SHARE
+    }
+
+    /** The partner's cut of the profit for the amounts typed so far (null if not enough is entered). */
+    val partnerShareAmount: Long?
+        get() {
+            val pr = profit ?: return null
+            if (!partnerOn || input.partnerName.isBlank()) return null
+            val pct = input.partnerShare.toIntOrNull() ?: return null
+            if (pct !in 1..99) return null
+            return pr * pct / 100
+        }
+
     /** Only items that can actually be sold. */
     val products: StateFlow<List<Product>?> =
         repo.allProducts.map<List<Product>, List<Product>?> { list -> list.filter { it.quantity > 0 } }
@@ -213,7 +263,15 @@ class SaleFormViewModel(private val repo: ShopRepository) : ViewModel() {
 
     fun select(p: Product) {
         selected = p
-        input = input.copy(productId = p.id, quantity = "1", unitPrice = p.sellingPrice.toString(), imei = "")
+        input = input.copy(
+            productId = p.id, quantity = "1", imei = "",
+            unitPrice = if (p.sellingPrice > 0) p.sellingPrice.toString() else "",
+            // the partner chosen when buying carries over to the sale (and can be changed)
+            partnerName = p.partnerName.orEmpty(),
+            partnerCapital = if (p.partnerCapital > 0) p.partnerCapital.toString() else "",
+            partnerShare = if (p.partnerSharePct > 0) p.partnerSharePct.toString() else ""
+        )
+        partnerOn = p.partnerName != null
         errors = errors - Field.PRODUCT - Field.QUANTITY - Field.UNIT_PRICE
     }
 
@@ -250,6 +308,9 @@ class SaleFormViewModel(private val repo: ShopRepository) : ViewModel() {
 }
 
 class PurchaseFormViewModel(private val repo: ShopRepository) : ViewModel() {
+    val partners: StateFlow<List<Partner>> =
+        repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
+
     /** Items without an IMEI can be restocked; IMEI phones are always a new purchase. */
     val bulkProducts: StateFlow<List<Product>?> =
         repo.allProducts.map<List<Product>, List<Product>?> { list -> list.filter { it.imei1 == null } }
@@ -312,10 +373,100 @@ class PurchaseFormViewModel(private val repo: ShopRepository) : ViewModel() {
     }
 }
 
+/** Backup and restore. File access itself happens in the screen; this holds the data work and state. */
+class SettingsViewModel(private val repo: ShopRepository, private val prefs: BackupPrefs) : ViewModel() {
+    var busy by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+    var lastBackupAt by mutableStateOf(prefs.lastBackupAt)
+        private set
+
+    /** A decoded backup waiting for the owner to confirm the restore. */
+    var pendingRestore by mutableStateOf<BackupData?>(null)
+        private set
+    val pendingSummary: String get() = pendingRestore?.let { BackupCodec.summary(it) }.orEmpty()
+
+    fun consumeMessage() { message = null }
+
+    /** Reads everything and hands the finished JSON text to [onReady]. */
+    fun buildBackup(onReady: (String) -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                val text = withContext(Dispatchers.Default) {
+                    BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
+                }
+                busy = false
+                onReady(text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                busy = false
+                message = "Could not create the backup. Nothing was changed."
+            }
+        }
+    }
+
+    /** Call once the file has really been written or shared. */
+    fun markBackedUp() {
+        val now = System.currentTimeMillis()
+        prefs.lastBackupAt = now
+        lastBackupAt = now
+    }
+
+    fun reportMessage(text: String) { message = text }
+
+    /** Checks a chosen file. Nothing is changed until [confirmRestore]. */
+    fun prepareRestore(text: String) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                val data = withContext(Dispatchers.Default) { BackupCodec.decode(text) }
+                pendingRestore = data
+            } catch (e: BackupException) {
+                message = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "Could not read this file."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun cancelRestore() { pendingRestore = null }
+
+    fun confirmRestore() {
+        val data = pendingRestore ?: return
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            val result = try {
+                repo.restoreAll(data)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SaveResult.Rejected(Field.PRODUCT, "Restore failed - your current data was not changed.")
+            }
+            busy = false
+            pendingRestore = null
+            message = when (result) {
+                is SaveResult.Success -> "Backup restored: ${BackupCodec.summary(data)}"
+                is SaveResult.Rejected -> result.errors.values.firstOrNull() ?: "Restore failed"
+            }
+        }
+    }
+}
+
 /** Creates view models by hand (no DI framework). [productId] is only used by the product form. */
 class ShopViewModelFactory(
     private val repo: ShopRepository,
-    private val productId: Long = 0L
+    private val productId: Long = 0L,
+    private val backupPrefs: BackupPrefs? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -326,7 +477,9 @@ class ShopViewModelFactory(
             modelClass.isAssignableFrom(PurchasesViewModel::class.java) -> PurchasesViewModel(repo)
             modelClass.isAssignableFrom(ReportsViewModel::class.java) -> ReportsViewModel(repo)
             modelClass.isAssignableFrom(ProductFormViewModel::class.java) -> ProductFormViewModel(repo, productId)
-            modelClass.isAssignableFrom(SaleFormViewModel::class.java) -> SaleFormViewModel(repo)
+            modelClass.isAssignableFrom(SaleFormViewModel::class.java) -> SaleFormViewModel(repo, productId)
+            modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
+                SettingsViewModel(repo, backupPrefs ?: throw IllegalStateException("Backup settings are not available"))
             modelClass.isAssignableFrom(PurchaseFormViewModel::class.java) -> PurchaseFormViewModel(repo)
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

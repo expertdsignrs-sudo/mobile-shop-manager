@@ -43,6 +43,7 @@ import com.mobileshop.manager.util.Fmt
 @Composable
 fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
     val bulk by vm.bulkProducts.collectAsState()
+    val partners by vm.partners.collectAsState()
     var picking by rememberSaveable { mutableStateOf(false) }
     val input = vm.input
     val errors = vm.errors
@@ -58,12 +59,20 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
         ) {
             ChipRow(
                 PurchaseMode.values().toList(), input.mode,
-                { if (it == PurchaseMode.NEW_PHONE) "New phone" else "Restock existing" },
+                { if (it == PurchaseMode.NEW_PHONE) "New phone" else "Restock" },
                 vm::setMode
             )
 
             if (input.mode == PurchaseMode.NEW_PHONE) {
-                ProductFields(input.product, errors, vm::editProduct, quantityLabel = "Quantity purchased")
+                ProductFields(
+                    input.product, errors, vm::editProduct,
+                    quantityLabel = "Quantity purchased",
+                    partnerNames = partners.map { it.name }
+                )
+                Text(
+                    "Saved as Unsold. Sell it later from the Stock tab in one tap.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
                 SectionTitle("Item to restock")
                 val target = vm.restockTarget
@@ -75,7 +84,7 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
                     error = errors[Field.PRODUCT]
                 )
                 Text(
-                    "Only items without an IMEI can be restocked. A phone with an IMEI is added as a new phone.",
+                    "Only items without an IMEI can be restocked. A phone with an IMEI is a new purchase.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (target != null) {
@@ -96,9 +105,9 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
                 }
             }
 
-            SectionTitle("Supplier")
+            SectionTitle("Supplier (optional)")
             AppTextField(
-                input.supplierName, { v -> vm.edit(Field.SUPPLIER_NAME) { it.copy(supplierName = v) } }, "Supplier name",
+                input.supplierName, { v -> vm.edit(Field.SUPPLIER_NAME) { it.copy(supplierName = v) } }, "Supplier name (optional)",
                 error = errors[Field.SUPPLIER_NAME], capitalization = KeyboardCapitalization.Words
             )
             AppTextField(
@@ -121,8 +130,8 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
         PickerDialog(
             title = "Choose item",
             items = bulk.orEmpty(),
-            primaryText = { "${it.brand} ${it.model}" },
-            secondaryText = { "${it.ramGb}/${it.storageGb} GB · ${it.colour} · ${it.quantity} in stock" },
+            primaryText = { Labels.name(it.brand, it.model) },
+            secondaryText = { "${it.quantity} unsold" },
             searchText = { listOfNotNull(it.brand, it.model, it.colour).joinToString(" ") },
             onPick = { vm.selectRestock(it); picking = false },
             onDismiss = { picking = false },

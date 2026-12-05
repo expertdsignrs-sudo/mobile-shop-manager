@@ -30,7 +30,7 @@ object Imei {
     fun checksumWarning(raw: String): String? {
         val n = normalize(raw.trim())
         return if (isWellFormed(n) && !passesChecksum(n)) {
-            "Check digit does not match - please re-check this IMEI"
+            "Check digit does not match - please re-check (you can still save)"
         } else {
             null
         }

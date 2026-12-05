@@ -45,6 +45,7 @@ import com.mobileshop.manager.util.Fmt
 @Composable
 fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
     val products by vm.products.collectAsState()
+    val partners by vm.partners.collectAsState()
     var picking by rememberSaveable { mutableStateOf(false) }
     val input = vm.input
     val errors = vm.errors
@@ -53,7 +54,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AppTopBar("New sale", onBack) }
+        topBar = { AppTopBar("Sell phone", onBack) }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -63,7 +64,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
             SelectorField(
                 label = "Phone being sold",
                 value = selected?.let { Labels.product(it.brand, it.model, it.ramGb, it.storageGb, it.colour) },
-                placeholder = "Tap to choose from stock",
+                placeholder = "Tap to choose an unsold phone",
                 onClick = { picking = true },
                 error = errors[Field.PRODUCT]
             )
@@ -84,11 +85,11 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
                     NumberField(
                         input.quantity, { v -> vm.edit(Field.QUANTITY) { it.copy(quantity = v) } }, "Quantity",
                         Modifier.weight(1f), error = errors[Field.QUANTITY], maxLength = 5,
-                        hint = "${selected.quantity} in stock"
+                        hint = "${selected.quantity} unsold"
                     )
                     MoneyField(
                         input.unitPrice, { v -> vm.edit(Field.UNIT_PRICE) { it.copy(unitPrice = v) } },
-                        "Selling price (each)", Modifier.weight(1f), error = errors[Field.UNIT_PRICE]
+                        "Sale price (each)", Modifier.weight(1f), error = errors[Field.UNIT_PRICE]
                     )
                 }
                 val total = vm.total
@@ -99,20 +100,39 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
                         if (profit != null) {
                             StatCard(
                                 "Profit", Fmt.money(profit), Modifier.weight(1f),
-                                valueColor = if (profit >= 0) Success else Danger
+                                valueColor = if (profit >= 0) Success else Danger,
+                                caption = "Sale price - purchase price"
                             )
                         }
                     }
+                    val cut = vm.partnerShareAmount
+                    if (cut != null && profit != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StatCard("Partner share", Fmt.money(cut), Modifier.weight(1f))
+                            StatCard("Your share", Fmt.money(profit - cut), Modifier.weight(1f), highlight = true)
+                        }
+                    }
                 }
+
+                PartnerSection(
+                    enabled = vm.partnerOn,
+                    onToggle = vm::switchPartner,
+                    name = input.partnerName, capital = input.partnerCapital, share = input.partnerShare,
+                    errors = errors,
+                    onName = { v -> vm.edit(Field.PARTNER_NAME) { it.copy(partnerName = v) } },
+                    onCapital = { v -> vm.edit(Field.PARTNER_CAPITAL) { it.copy(partnerCapital = v) } },
+                    onShare = { v -> vm.edit(Field.PARTNER_SHARE) { it.copy(partnerShare = v) } },
+                    knownNames = partners.map { it.name }
+                )
             }
 
-            SectionTitle("Customer")
+            SectionTitle("Buyer (optional)")
             AppTextField(
-                input.customerName, { v -> vm.edit(Field.CUSTOMER_NAME) { it.copy(customerName = v) } }, "Customer name",
+                input.customerName, { v -> vm.edit(Field.CUSTOMER_NAME) { it.copy(customerName = v) } }, "Customer name (optional)",
                 error = errors[Field.CUSTOMER_NAME], capitalization = KeyboardCapitalization.Words
             )
             AppTextField(
-                input.customerPhone, { v -> vm.edit(Field.CUSTOMER_PHONE) { it.copy(customerPhone = v) } }, "Customer phone",
+                input.customerPhone, { v -> vm.edit(Field.CUSTOMER_PHONE) { it.copy(customerPhone = v) } }, "Customer phone (optional)",
                 error = errors[Field.CUSTOMER_PHONE], keyboardType = KeyboardType.Phone
             )
 
@@ -134,7 +154,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
             )
 
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Record sale", onClick = { vm.save(onBack) }, busy = vm.saving)
+            PrimaryButton("Mark as sold", onClick = { vm.save(onBack) }, busy = vm.saving)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -143,15 +163,19 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
         PickerDialog(
             title = "Choose phone",
             items = products.orEmpty(),
-            primaryText = { "${it.brand} ${it.model}" },
+            primaryText = { Labels.name(it.brand, it.model) },
             secondaryText = {
-                "${it.ramGb}/${it.storageGb} GB · ${it.colour} · ${Fmt.money(it.sellingPrice)} · ${it.quantity} in stock" +
-                    (it.imei1?.let { i -> " · IMEI $i" } ?: "")
+                listOfNotNull(
+                    Labels.product("", "", it.ramGb, it.storageGb, it.colour).ifEmpty { null },
+                    "Cost ${Fmt.money(it.purchasePrice)}",
+                    "${it.quantity} unsold",
+                    it.imei1?.let { i -> "IMEI $i" }
+                ).joinToString(" · ")
             },
             searchText = { listOfNotNull(it.brand, it.model, it.colour, it.imei1, it.imei2).joinToString(" ") },
             onPick = { vm.select(it); picking = false },
             onDismiss = { picking = false },
-            emptyMessage = "No phones in stock"
+            emptyMessage = "No unsold phones. Record a purchase first."
         )
     }
 }

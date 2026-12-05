@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.mobileshop.manager.domain.Calc
 import com.mobileshop.manager.domain.KindFilter
 import com.mobileshop.manager.domain.PaymentStatus
+import com.mobileshop.manager.domain.PartnerSummary
 import com.mobileshop.manager.domain.PeriodMath
 import com.mobileshop.manager.domain.ReportPeriod
 import com.mobileshop.manager.domain.ReportSummary
@@ -73,6 +74,7 @@ fun ReportsScreen(vm: ReportsViewModel) {
     val inSales = remember(allSales, range) { allSales.filter { it.soldAt in range } }
     val inPurchases = remember(allPurchases, range) { allPurchases.filter { it.purchasedAt in range } }
     val summary = remember(inSales, inPurchases) { Calc.summarize(inSales, inPurchases) }
+    val partnerRows = remember(inSales) { Calc.partnerSummaries(inSales) }
     val rows = remember(inSales, inPurchases, query, kind, status) {
         Calc.filterRows(Calc.rows(inSales, inPurchases), query, kind, status)
     }
@@ -115,6 +117,9 @@ fun ReportsScreen(vm: ReportsViewModel) {
             }
         }
         item { ProfitLossCard(summary) }
+        if (partnerRows.isNotEmpty()) {
+            item { PartnerCard(partnerRows) }
+        }
         item { SectionTitle("Transactions") }
         item { SearchField(query, { query = it }, "Search customer, supplier, item or IMEI") }
         item { ChipRow(KindFilter.values().toList(), kind, { it.label }, { kind = it }) }
@@ -150,6 +155,13 @@ private fun ProfitLossCard(s: ReportSummary) {
                 color = if (s.grossProfit >= 0) Success else Danger
             )
             LineItem("Margin", Fmt.percent(s.grossProfit, s.salesTotal))
+            if (s.partnerShare != 0L) {
+                LineItem("Partners' share", "- " + Fmt.money(s.partnerShare))
+                LineItem(
+                    "Your profit (after partners)", Fmt.money(s.shopProfit), bold = true,
+                    color = if (s.shopProfit >= 0) Success else Danger
+                )
+            }
             HorizontalDivider(color = scheme.outline.copy(alpha = 0.5f))
             LineItem("Payments collected", Fmt.money(s.collected))
             LineItem("Still to collect", Fmt.money(s.outstanding))
@@ -157,6 +169,30 @@ private fun ProfitLossCard(s: ReportSummary) {
                 "Profit is sales minus the cost of the phones sold. Stock bought but not yet sold is not an expense.",
                 style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun PartnerCard(rows: List<PartnerSummary>) {
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Partners", style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+            rows.forEach { r ->
+                Column {
+                    LineItem(r.name, Fmt.money(r.share), bold = true)
+                    Text(
+                        "${r.deals} sale" + (if (r.deals == 1) "" else "s") + " · profit " + Fmt.money(r.profit) +
+                            (if (r.capital > 0) " · capital " + Fmt.money(r.capital) else ""),
+                        style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

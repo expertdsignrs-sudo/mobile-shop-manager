@@ -2,7 +2,7 @@ package com.mobileshop.manager.domain
 
 import com.mobileshop.manager.data.Product
 
-enum class StockFilter(val label: String) { ALL("All"), IN_STOCK("In stock"), SOLD_OUT("Sold out") }
+enum class StockFilter(val label: String) { ALL("All"), IN_STOCK("Unsold"), SOLD_OUT("Sold") }
 
 object Inventory {
     /** Search over brand, model, colour and both IMEIs, plus the stock filter. */

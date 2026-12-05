@@ -33,7 +33,11 @@ data class Product(
     val sellingPrice: Long,
     val quantity: Int,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Optional partner / investor in this deal (null = solo). */
+    val partnerName: String? = null,
+    val partnerCapital: Long = 0,
+    val partnerSharePct: Int = 0
 )
 
 /**
@@ -69,7 +73,11 @@ data class Sale(
     val note: String,
     val voided: Boolean = false,
     val voidedAt: Long? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Partner deal copied from the sale form; the partner gets [partnerSharePct]% of the profit. */
+    val partnerName: String? = null,
+    val partnerCapital: Long = 0,
+    val partnerSharePct: Int = 0
 )
 
 /** A stock purchase from a supplier (also snapshotted, see [Sale]). */
@@ -97,5 +105,24 @@ data class Purchase(
     val unitCost: Long,
     val purchasedAt: Long,
     val note: String,
+    val createdAt: Long,
+    val partnerName: String? = null,
+    val partnerCapital: Long = 0,
+    val partnerSharePct: Int = 0
+)
+
+/** Names of partners / investors used before, so they can be picked again with one tap. */
+@Entity(tableName = "partners", indices = [Index(value = ["name"], unique = true)])
+data class Partner(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
     val createdAt: Long
+)
+
+/** Everything the app stores, as one unit (used for backup and restore). */
+data class BackupData(
+    val products: List<Product>,
+    val sales: List<Sale>,
+    val purchases: List<Purchase>,
+    val partners: List<Partner>
 )

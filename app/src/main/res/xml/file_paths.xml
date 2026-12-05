@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Backup files are written here only while sharing them. -->
+    <cache-path name="backup" path="backup/" />
+</paths>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobileshop.manager.data.Product
 import com.mobileshop.manager.domain.Inventory
+import com.mobileshop.manager.domain.Labels
 import com.mobileshop.manager.domain.StockFilter
 import com.mobileshop.manager.ui.components.CenteredProgress
 import com.mobileshop.manager.ui.components.ChipRow
@@ -43,14 +45,14 @@ import com.mobileshop.manager.ui.components.EmptyState
 import com.mobileshop.manager.ui.components.ScreenHeader
 import com.mobileshop.manager.ui.components.SearchField
 import com.mobileshop.manager.ui.components.Tag
-import com.mobileshop.manager.ui.theme.Danger
+import com.mobileshop.manager.ui.theme.Info
 import com.mobileshop.manager.ui.theme.Success
 import com.mobileshop.manager.ui.theme.Warning
 import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) -> Unit) {
+fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) -> Unit, onSell: (Long) -> Unit) {
     val products by vm.products.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var stock by rememberSaveable { mutableStateOf(StockFilter.ALL) }
@@ -68,16 +70,16 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { ScreenHeader("Inventory", subtitle = "${all.size} items · ${all.sumOf { it.quantity }} units in stock") }
+            item { ScreenHeader("Stock", subtitle = "${all.sumOf { it.quantity }} unsold · ${all.count { it.quantity == 0 }} sold") }
             item { SearchField(query, { query = it }, "Search brand, model, colour or IMEI") }
             item { ChipRow(StockFilter.values().toList(), stock, { it.label }, { stock = it }) }
             if (shown.isEmpty()) {
                 item {
-                    if (all.isEmpty()) EmptyState("No phones yet", "Tap Add phone to enter your first item.")
+                    if (all.isEmpty()) EmptyState("No phones yet", "Record a purchase (Purchases tab) or tap Add phone.")
                     else EmptyState("No matches", "Try a different search or filter.")
                 }
             } else {
-                items(shown, key = { it.id }) { p -> ProductCard(p, onClick = { onEdit(p.id) }) }
+                items(shown, key = { it.id }) { p -> ProductCard(p, onClick = { onEdit(p.id) }, onSell = { onSell(p.id) }) }
             }
         }
         ExtendedFloatingActionButton(
@@ -92,7 +94,7 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
 }
 
 @Composable
-private fun ProductCard(p: Product, onClick: () -> Unit) {
+private fun ProductCard(p: Product, onClick: () -> Unit, onSell: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     OutlinedCard(
         onClick = onClick,
@@ -104,8 +106,9 @@ private fun ProductCard(p: Product, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text("${p.brand} ${p.model}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${p.ramGb} GB RAM · ${p.storageGb} GB · ${p.colour}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text(Labels.name(p.brand, p.model), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val specs = Labels.product("", "", p.ramGb, p.storageGb, p.colour)
+                    if (specs.isNotEmpty()) Text(specs, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 StockTag(p.quantity)
             }
@@ -122,8 +125,19 @@ private fun ProductCard(p: Product, onClick: () -> Unit) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Selling price", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-                    Text(Fmt.money(p.sellingPrice), style = MaterialTheme.typography.bodyMedium, color = scheme.primary)
+                    Text(
+                        if (p.sellingPrice > 0) Fmt.money(p.sellingPrice) else "Set at sale",
+                        style = MaterialTheme.typography.bodyMedium, color = scheme.primary
+                    )
                 }
+            }
+            if (p.partnerName != null) {
+                Spacer(Modifier.height(6.dp))
+                Text("Partner: ${p.partnerName} · ${p.partnerSharePct}%", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            if (p.quantity > 0) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = onSell, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Sell") }
             }
         }
     }
@@ -132,8 +146,9 @@ private fun ProductCard(p: Product, onClick: () -> Unit) {
 @Composable
 private fun StockTag(quantity: Int) {
     when {
-        quantity <= 0 -> Tag("Sold out", Danger)
-        quantity <= 2 -> Tag("$quantity left", Warning)
-        else -> Tag("$quantity in stock", Success)
+        quantity <= 0 -> Tag("Sold", Info)
+        quantity == 1 -> Tag("Unsold", Success)
+        quantity <= 2 -> Tag("$quantity unsold", Warning)
+        else -> Tag("$quantity unsold", Success)
     }
 }

@@ -1,5 +1,8 @@
 package com.mobileshop.manager
 
+import com.mobileshop.manager.data.BackupData
+import com.mobileshop.manager.data.Partner
+import com.mobileshop.manager.data.PartnerDao
 import com.mobileshop.manager.data.Product
 import com.mobileshop.manager.data.ProductDao
 import com.mobileshop.manager.data.Purchase
@@ -9,6 +12,7 @@ import com.mobileshop.manager.data.SaleDao
 import com.mobileshop.manager.data.ShopRepository
 import com.mobileshop.manager.data.Transactor
 import com.mobileshop.manager.domain.Field
+import com.mobileshop.manager.domain.PartnerDeal
 import com.mobileshop.manager.domain.ProductData
 import com.mobileshop.manager.domain.PurchaseData
 import com.mobileshop.manager.domain.SaleData
@@ -50,6 +54,9 @@ private class FakeProducts : ProductDao {
     override suspend fun incrementStock(id: Long, qty: Int, now: Long) = change(id) { it.copy(quantity = it.quantity + qty, updatedAt = now) }
     override suspend fun restock(id: Long, qty: Int, newCost: Long, now: Long) =
         change(id) { it.copy(quantity = it.quantity + qty, purchasePrice = newCost, updatedAt = now) }
+    override suspend fun getAll() = rows.value
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(products: List<Product>) { rows.value = rows.value + products }
 }
 
 private class FakeSales : SaleDao {
@@ -71,6 +78,9 @@ private class FakeSales : SaleDao {
         return 1
     }
     override suspend fun findActiveByImei(imei: String) = rows.value.firstOrNull { !it.voided && (it.imei1 == imei || it.imei2 == imei) }
+    override suspend fun getAll() = rows.value
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(sales: List<Sale>) { rows.value = rows.value + sales }
 }
 
 private class FakePurchases : PurchaseDao {
@@ -78,13 +88,30 @@ private class FakePurchases : PurchaseDao {
     var nextId = 1L
     override fun observeAll(): Flow<List<Purchase>> = rows
     override suspend fun insert(purchase: Purchase): Long { val id = nextId++; rows.value = rows.value + purchase.copy(id = id); return id }
+    override suspend fun getAll() = rows.value
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(purchases: List<Purchase>) { rows.value = rows.value + purchases }
+}
+
+private class FakePartners : PartnerDao {
+    val rows = MutableStateFlow<List<Partner>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Partner>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insertIgnore(partner: Partner): Long {
+        if (rows.value.any { it.name == partner.name }) return -1L
+        val id = nextId++; rows.value = rows.value + partner.copy(id = id); return id
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(partners: List<Partner>) { rows.value = rows.value + partners }
 }
 
 class RepositoryTest {
     private val products = FakeProducts()
     private val sales = FakeSales()
     private val purchases = FakePurchases()
-    private val repo = ShopRepository(products, sales, purchases, object : Transactor {
+    private val partners = FakePartners()
+    private val repo = ShopRepository(products, sales, purchases, partners, object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { 1_000L })
 
@@ -219,6 +246,69 @@ class RepositoryTest {
         assertNull(s.productId)
         assertEquals("Samsung Galaxy A15 · 8/128 GB · Black", s.itemLabel)
         assertTrue(repo.voidSale(sid) is SaveResult.Success) // cancelling after deletion must not crash
+    }
+
+    @Test fun quickBuyThenOneTapSellUpdatesStatusAndProfit() = runBlocking {
+        val quick = ProductData(
+            brand = "", model = "iPhone 13 Pro", ramGb = 0, storageGb = 0, colour = "", imei1 = null, imei2 = null,
+            purchasePrice = 90_000, sellingPrice = 0, quantity = 1
+        )
+        id(repo.recordPurchase(purchase(quick, cost = 90_000)))
+        val pid = products.rows.value.single().id
+        assertEquals("iPhone 13 Pro", purchases.rows.value.single().itemLabel)
+        id(repo.recordSale(sale(pid, price = 100_000)))
+        assertEquals(0, products.rows.value.single().quantity) // now "Sold"
+        val s = sales.rows.value.single()
+        assertEquals(90_000L, s.unitCost)
+        assertEquals(10_000L, s.unitPrice - s.unitCost)
+    }
+
+    @Test fun partnerDealIsSnapshottedAndNamesAreRemembered() = runBlocking {
+        val deal = PartnerDeal("Asad", 50_000, 40)
+        val pd = phone().copy(partner = deal)
+        id(repo.recordPurchase(purchase(pd)))
+        assertEquals("Asad", products.rows.value.single().partnerName)
+        assertEquals(40, purchases.rows.value.single().partnerSharePct)
+        val pid = products.rows.value.single().id
+        id(repo.recordSale(sale(pid).copy(partner = deal)))
+        val s = sales.rows.value.single()
+        assertEquals("Asad", s.partnerName)
+        assertEquals(50_000L, s.partnerCapital)
+        assertEquals(listOf("Asad"), partners.rows.value.map { it.name })
+        // a second deal with the same partner does not duplicate the name
+        id(repo.addProduct(phone(imei1 = "356938035643809").copy(partner = deal)))
+        assertEquals(1, partners.rows.value.size)
+    }
+
+    @Test fun exportThenRestoreReplacesEverythingAndKeepsHistory() = runBlocking {
+        val deal = PartnerDeal("Kashif", 0, 30)
+        val pid = id(repo.addProduct(phone().copy(partner = deal)))
+        id(repo.recordSale(sale(pid).copy(partner = deal)))
+        id(repo.recordPurchase(purchase(phone(imei1 = "356938035643809"))))
+        val backup = repo.exportAll()
+        assertEquals(2, backup.products.size)
+        // wreck the data, then restore
+        repo.deleteProduct(pid)
+        sales.rows.value = emptyList()
+        val r = repo.restoreAll(backup)
+        assertTrue(r is SaveResult.Success)
+        assertEquals(2, products.rows.value.size)
+        assertEquals(1, sales.rows.value.size)
+        assertEquals(1, purchases.rows.value.size)
+        assertEquals("Kashif", sales.rows.value.single().partnerName)
+    }
+
+    @Test fun restoreDetachesHistoryFromMissingProducts() = runBlocking {
+        val backup = BackupData(
+            products = emptyList(),
+            sales = listOf(com.mobileshop.manager.data.Sale(
+                id = 5, productId = 77, itemLabel = "Old phone", imei1 = null, imei2 = null, customerName = "A",
+                customerPhone = "", quantity = 1, unitCost = 1, unitPrice = 2, amountPaid = 2, soldAt = 1, note = "", createdAt = 1
+            )),
+            purchases = emptyList(), partners = emptyList()
+        )
+        assertTrue(repo.restoreAll(backup) is SaveResult.Success)
+        assertNull(sales.rows.value.single().productId)
     }
 }
 

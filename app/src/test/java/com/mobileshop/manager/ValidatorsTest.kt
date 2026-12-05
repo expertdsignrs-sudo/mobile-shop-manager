@@ -31,11 +31,35 @@ class ValidatorsTest {
         assertTrue(v.value.tracked)
     }
 
-    @Test fun emptyProductReportsEveryRequiredField() {
+    @Test fun quickBuyNeedsOnlyNameAndPurchasePrice() {
         val e = errorsOf(Validators.validateProduct(ProductInput()))
-        for (f in listOf(Field.BRAND, Field.MODEL, Field.COLOUR, Field.RAM, Field.STORAGE, Field.PURCHASE_PRICE, Field.SELLING_PRICE)) {
-            assertTrue("missing error for $f", f in e)
-        }
+        assertEquals(setOf(Field.MODEL, Field.PURCHASE_PRICE), e.keys)
+        val quick = Validators.validateProduct(ProductInput(model = "iPhone 13 Pro", purchasePrice = "90000")) as Validated.Valid
+        assertEquals(0, quick.value.ramGb)
+        assertEquals(0L, quick.value.sellingPrice)
+        assertEquals("", quick.value.brand)
+        assertNull(quick.value.imei1)
+        assertNull(quick.value.partner)
+        assertEquals("iPhone 13 Pro", quick.value.label)
+    }
+
+    @Test fun badImeiCheckDigitNeverBlocksSaving() {
+        // 15 digits with a wrong Luhn digit is only a warning in the UI; the validator accepts it
+        val v = Validators.validateProduct(good.copy(imei1 = "354648879797994", imei2 = "576497646976494"))
+        assertTrue(v is Validated.Valid)
+    }
+
+    @Test fun partnerDealIsOptionalButConsistent() {
+        assertNull((Validators.validateProduct(good) as Validated.Valid).value.partner)
+        val ok = Validators.validateProduct(good.copy(partnerName = " Asad ", partnerCapital = "20,000", partnerShare = "40")) as Validated.Valid
+        assertEquals("Asad", ok.value.partner!!.name)
+        assertEquals(20_000L, ok.value.partner!!.capital)
+        assertEquals(40, ok.value.partner!!.sharePct)
+        assertTrue(Field.PARTNER_SHARE in errorsOf(Validators.validateProduct(good.copy(partnerName = "Asad"))))
+        assertTrue(Field.PARTNER_SHARE in errorsOf(Validators.validateProduct(good.copy(partnerName = "Asad", partnerShare = "100"))))
+        assertTrue(Field.PARTNER_SHARE in errorsOf(Validators.validateProduct(good.copy(partnerName = "Asad", partnerShare = "0"))))
+        assertTrue(Field.PARTNER_CAPITAL in errorsOf(Validators.validateProduct(good.copy(partnerName = "Asad", partnerShare = "50", partnerCapital = "x"))))
+        assertTrue(Field.PARTNER_NAME in errorsOf(Validators.validateProduct(good.copy(partnerShare = "50"))))
     }
 
     @Test fun imeiRules() {
@@ -92,7 +116,12 @@ class ValidatorsTest {
 
     @Test fun saleRequiresProductCustomerAndSaneDate() {
         val e = errorsOf(Validators.validateSale(SaleInput(soldAt = now), now))
-        for (f in listOf(Field.PRODUCT, Field.UNIT_PRICE, Field.CUSTOMER_NAME, Field.CUSTOMER_PHONE)) assertTrue("missing $f", f in e)
+        assertEquals(setOf(Field.PRODUCT, Field.UNIT_PRICE), e.keys)
+        val walkIn = Validators.validateSale(sale.copy(customerName = "", customerPhone = ""), now) as Validated.Valid
+        assertEquals("Walk-in customer", walkIn.value.customerName)
+        assertTrue(Field.CUSTOMER_PHONE in errorsOf(Validators.validateSale(sale.copy(customerPhone = "123"), now)))
+        val withPartner = Validators.validateSale(sale.copy(partnerName = "Kashif", partnerShare = "25"), now) as Validated.Valid
+        assertEquals(25, withPartner.value.partner!!.sharePct)
         assertTrue(Field.DATE in errorsOf(Validators.validateSale(sale.copy(soldAt = now + 3_600_000), now)))
         assertTrue(Field.QUANTITY in errorsOf(Validators.validateSale(sale.copy(quantity = "0"), now)))
         assertTrue(Field.QUANTITY in errorsOf(Validators.validateSale(sale.copy(quantity = "2", imei = "490154203237518"), now)))
@@ -102,7 +131,8 @@ class ValidatorsTest {
         val newPhone = PurchaseInput(product = good, supplierName = "Hafiz Traders", purchasedAt = now)
         assertTrue(Validators.validatePurchase(newPhone, now) is Validated.Valid)
         assertTrue(Field.QUANTITY in errorsOf(Validators.validatePurchase(newPhone.copy(product = good.copy(quantity = "0")), now)))
-        assertTrue(Field.SUPPLIER_NAME in errorsOf(Validators.validatePurchase(newPhone.copy(supplierName = " "), now)))
+        assertTrue(Validators.validatePurchase(newPhone.copy(supplierName = " "), now) is Validated.Valid) // supplier is optional
+        assertTrue(Field.SUPPLIER_NAME in errorsOf(Validators.validatePurchase(newPhone.copy(supplierName = "x".repeat(61)), now)))
         assertTrue(Field.SUPPLIER_PHONE in errorsOf(Validators.validatePurchase(newPhone.copy(supplierPhone = "123"), now)))
 
         val restock = PurchaseInput(

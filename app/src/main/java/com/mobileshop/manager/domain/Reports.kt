@@ -3,6 +3,7 @@ package com.mobileshop.manager.domain
 import com.mobileshop.manager.data.Product
 import com.mobileshop.manager.data.Purchase
 import com.mobileshop.manager.data.Sale
+import com.mobileshop.manager.util.Fmt
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -15,6 +16,10 @@ val Sale.total: Long get() = unitPrice * quantity
 val Sale.cost: Long get() = unitCost * quantity
 val Sale.profit: Long get() = total - cost
 val Sale.outstanding: Long get() = total - amountPaid
+/** The partner's cut of this sale's profit (a loss is shared the same way). Zero for solo sales. */
+val Sale.partnerShare: Long get() = if (partnerName != null && partnerSharePct > 0) profit * partnerSharePct / 100 else 0L
+/** What stays with the shop after the partner's cut. */
+val Sale.shopProfit: Long get() = profit - partnerShare
 val Sale.paymentStatus: PaymentStatus get() = PaymentStatus.of(total, amountPaid)
 val Purchase.total: Long get() = unitCost * quantity
 
@@ -43,7 +48,9 @@ data class DashboardStats(
     val totalProfit: Long,
     val outstanding: Long,
     val unitsInStock: Int,
-    val recent: List<TxnRow>
+    val recent: List<TxnRow>,
+    val partnerShare: Long = 0,
+    val shopProfit: Long = totalProfit
 )
 
 data class ReportSummary(
@@ -56,7 +63,18 @@ data class ReportSummary(
     val unitsPurchased: Int,
     val purchasesTotal: Long,
     val collected: Long,
-    val outstanding: Long
+    val outstanding: Long,
+    val partnerShare: Long = 0,
+    val shopProfit: Long = grossProfit
+)
+
+/** One partner's totals over a set of sales. */
+data class PartnerSummary(
+    val name: String,
+    val deals: Int,
+    val capital: Long,
+    val profit: Long,
+    val share: Long
 )
 
 object Calc {
@@ -66,10 +84,14 @@ object Calc {
             key = "S${s.id}", kind = TxnKind.SALE, id = s.id, timestamp = s.soldAt,
             title = s.itemLabel,
             subtitle = "${s.customerName} · ${s.customerPhone}",
-            detail = (if (s.quantity > 1) "${s.quantity} x ${s.unitPrice}" else "") +
-                (if (imeis.isNotEmpty()) (if (s.quantity > 1) " · " else "") + "IMEI " + imeis.joinToString(" / ") else ""),
+            detail = listOfNotNull(
+                if (s.quantity > 1) "${s.quantity} x ${s.unitPrice}" else null,
+                if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
+                if (!s.voided) "Profit " + Fmt.money(s.profit) else null,
+                if (s.partnerName != null) "Partner ${s.partnerName} ${s.partnerSharePct}%" else null
+            ).joinToString(" · "),
             amount = s.total, status = s.paymentStatus, voided = s.voided,
-            searchText = listOf(s.itemLabel, s.customerName, s.customerPhone, s.imei1, s.imei2, s.note, "sale")
+            searchText = listOf(s.itemLabel, s.customerName, s.customerPhone, s.imei1, s.imei2, s.note, s.partnerName, "sale")
                 .filterNotNull().joinToString(" ").lowercase()
         )
     }
@@ -79,10 +101,14 @@ object Calc {
         return TxnRow(
             key = "P${p.id}", kind = TxnKind.PURCHASE, id = p.id, timestamp = p.purchasedAt,
             title = p.itemLabel,
-            subtitle = "${p.supplierName}" + if (p.supplierPhone.isNotBlank()) " · ${p.supplierPhone}" else "",
-            detail = "${p.quantity} x ${p.unitCost}" + (if (imeis.isNotEmpty()) " · IMEI " + imeis.joinToString(" / ") else ""),
+            subtitle = listOf(p.supplierName, p.supplierPhone).filter { it.isNotBlank() }.joinToString(" · "),
+            detail = listOfNotNull(
+                "${p.quantity} x ${p.unitCost}",
+                if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
+                if (p.partnerName != null) "Partner ${p.partnerName} ${p.partnerSharePct}%" else null
+            ).joinToString(" · "),
             amount = p.total, status = null, voided = false,
-            searchText = listOf(p.itemLabel, p.supplierName, p.supplierPhone, p.imei1, p.imei2, p.note, "purchase")
+            searchText = listOf(p.itemLabel, p.supplierName, p.supplierPhone, p.imei1, p.imei2, p.note, p.partnerName, "purchase")
                 .filterNotNull().joinToString(" ").lowercase()
         )
     }
@@ -101,9 +127,25 @@ object Calc {
             unitsPurchased = purchases.sumOf { it.quantity },
             purchasesTotal = purchases.sumOf { it.total },
             collected = active.sumOf { it.amountPaid },
-            outstanding = active.sumOf { it.outstanding }
+            outstanding = active.sumOf { it.outstanding },
+            partnerShare = active.sumOf { it.partnerShare },
+            shopProfit = active.sumOf { it.shopProfit }
         )
     }
+
+    /** Per-partner totals for the active (not cancelled) sales; empty when every deal was solo. */
+    fun partnerSummaries(sales: List<Sale>): List<PartnerSummary> =
+        sales.filter { !it.voided && it.partnerName != null && it.partnerSharePct > 0 }
+            .groupBy { it.partnerName!! }
+            .map { (name, list) ->
+                PartnerSummary(
+                    name = name, deals = list.size,
+                    capital = list.sumOf { it.partnerCapital },
+                    profit = list.sumOf { it.profit },
+                    share = list.sumOf { it.partnerShare }
+                )
+            }
+            .sortedByDescending { it.share }
 
     fun dashboard(products: List<Product>, sales: List<Sale>, purchases: List<Purchase>, recentCount: Int = 8): DashboardStats {
         val s = summarize(sales, purchases)
@@ -117,7 +159,9 @@ object Calc {
             totalProfit = s.grossProfit,
             outstanding = s.outstanding,
             unitsInStock = products.sumOf { it.quantity },
-            recent = rows
+            recent = rows,
+            partnerShare = s.partnerShare,
+            shopProfit = s.shopProfit
         )
     }
 

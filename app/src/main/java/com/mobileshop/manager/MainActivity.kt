@@ -6,21 +6,56 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import com.mobileshop.manager.security.Gate
+import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.navigation.AppNav
+import com.mobileshop.manager.ui.screens.LockScreen
+import com.mobileshop.manager.ui.screens.PinSetupScreen
 import com.mobileshop.manager.ui.theme.ShopTheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var lock: LockController
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        val repository = (application as ShopApp).repository
+        val app = application as ShopApp
+        lock = app.lock
         setContent {
             ShopTheme {
-                AppNav(repository)
+                when (lock.gate) {
+                    Gate.OPEN -> AppNav(app.repository, lock, app.backupPrefs)
+                    Gate.LOCKED -> GateBox { LockScreen(lock) }
+                    Gate.OFFER_SETUP -> GateBox { PinSetupScreen(lock) }
+                }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lock.onAppStarted()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lock.onAppStopped()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun GateBox(content: @androidx.compose.runtime.Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
+        content()
     }
 }

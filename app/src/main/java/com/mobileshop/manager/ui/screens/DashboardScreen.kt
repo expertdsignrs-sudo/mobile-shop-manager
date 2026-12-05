@@ -2,6 +2,10 @@ package com.mobileshop.manager.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +27,7 @@ import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun DashboardScreen(vm: DashboardViewModel) {
+fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit) {
     val stats by vm.stats.collectAsState()
     val s = stats
     if (s == null) {
@@ -35,7 +39,13 @@ fun DashboardScreen(vm: DashboardViewModel) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { ScreenHeader("Dashboard", subtitle = "Your shop at a glance") }
+        item {
+            ScreenHeader("Dashboard", subtitle = "Your shop at a glance") {
+                IconButton(onClick = onSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings and backup", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard("Total sales", Fmt.money(s.totalSales), Modifier.weight(1f), highlight = true)
@@ -46,13 +56,24 @@ fun DashboardScreen(vm: DashboardViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard(
                     "Inventory value", Fmt.money(s.inventoryValue), Modifier.weight(1f),
-                    caption = "${s.unitsInStock} units in stock"
+                    caption = "${s.unitsInStock} unsold units"
                 )
                 StatCard(
                     "Total profit", Fmt.money(s.totalProfit), Modifier.weight(1f),
                     valueColor = if (s.totalProfit >= 0) Success else Danger,
                     caption = Fmt.percent(s.totalProfit, s.totalSales) + " margin"
                 )
+            }
+        }
+        if (s.partnerShare != 0L) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("Partners' share", Fmt.money(s.partnerShare), Modifier.weight(1f))
+                    StatCard(
+                        "Your profit", Fmt.money(s.shopProfit), Modifier.weight(1f),
+                        valueColor = if (s.shopProfit >= 0) Success else Danger, caption = "after partners"
+                    )
+                }
             }
         }
         if (s.outstanding > 0) {

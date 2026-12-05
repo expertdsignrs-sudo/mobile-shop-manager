@@ -2,6 +2,7 @@ package com.mobileshop.manager.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,15 @@ interface ProductDao {
 
     @Query("UPDATE products SET quantity = quantity + :qty, purchasePrice = :newCost, updatedAt = :now WHERE id = :id")
     suspend fun restock(id: Long, qty: Int, newCost: Long, now: Long): Int
+
+    @Query("SELECT * FROM products ORDER BY id")
+    suspend fun getAll(): List<Product>
+
+    @Query("DELETE FROM products")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(products: List<Product>)
 }
 
 @Dao
@@ -57,6 +67,15 @@ interface SaleDao {
 
     @Query("SELECT * FROM sales WHERE voided = 0 AND (imei1 = :imei OR imei2 = :imei) LIMIT 1")
     suspend fun findActiveByImei(imei: String): Sale?
+
+    @Query("SELECT * FROM sales ORDER BY id")
+    suspend fun getAll(): List<Sale>
+
+    @Query("DELETE FROM sales")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(sales: List<Sale>)
 }
 
 @Dao
@@ -66,4 +85,32 @@ interface PurchaseDao {
 
     @Insert
     suspend fun insert(purchase: Purchase): Long
+
+    @Query("SELECT * FROM purchases ORDER BY id")
+    suspend fun getAll(): List<Purchase>
+
+    @Query("DELETE FROM purchases")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(purchases: List<Purchase>)
+}
+
+@Dao
+interface PartnerDao {
+    @Query("SELECT * FROM partners ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<Partner>>
+
+    @Query("SELECT * FROM partners ORDER BY id")
+    suspend fun getAll(): List<Partner>
+
+    /** Adds the partner name if it is new; an existing name is left alone. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(partner: Partner): Long
+
+    @Query("DELETE FROM partners")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(partners: List<Partner>)
 }
