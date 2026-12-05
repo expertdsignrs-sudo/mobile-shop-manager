@@ -89,11 +89,98 @@ interface PurchaseDao {
     @Query("SELECT * FROM purchases ORDER BY id")
     suspend fun getAll(): List<Purchase>
 
+    @Query("SELECT * FROM purchases WHERE id = :id")
+    suspend fun getById(id: Long): Purchase?
+
+    @Query("UPDATE purchases SET amountPaid = :paid WHERE id = :id")
+    suspend fun updatePaid(id: Long, paid: Long): Int
+
     @Query("DELETE FROM purchases")
     suspend fun deleteAll()
 
     @Insert
     suspend fun insertAll(purchases: List<Purchase>)
+}
+
+@Dao
+interface AccountDao {
+    @Query("SELECT * FROM accounts ORDER BY id")
+    fun observeAll(): Flow<List<Account>>
+
+    @Query("SELECT * FROM accounts ORDER BY id")
+    suspend fun getAll(): List<Account>
+
+    @Query("SELECT * FROM accounts WHERE id = :id")
+    suspend fun getById(id: Long): Account?
+
+    @Query("SELECT * FROM accounts WHERE type = 'CASH' ORDER BY id LIMIT 1")
+    suspend fun firstCash(): Account?
+
+    @Insert
+    suspend fun insert(account: Account): Long
+
+    @Query("DELETE FROM accounts")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(accounts: List<Account>)
+}
+
+@Dao
+interface PartyDao {
+    @Query("SELECT * FROM parties ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<Party>>
+
+    @Query("SELECT * FROM parties ORDER BY id")
+    suspend fun getAll(): List<Party>
+
+    @Query("SELECT * FROM parties WHERE id = :id")
+    suspend fun getById(id: Long): Party?
+
+    @Query("SELECT * FROM parties WHERE kind = :kind AND name = :name COLLATE NOCASE AND phone = :phone LIMIT 1")
+    suspend fun find(kind: String, name: String, phone: String): Party?
+
+    @Insert
+    suspend fun insert(party: Party): Long
+
+    @Query("UPDATE parties SET openingBalance = :opening WHERE id = :id")
+    suspend fun setOpening(id: Long, opening: Long): Int
+
+    @Query("DELETE FROM parties")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(parties: List<Party>)
+}
+
+@Dao
+interface PaymentDao {
+    @Query("SELECT * FROM payments ORDER BY paidAt DESC, id DESC")
+    fun observeAll(): Flow<List<Payment>>
+
+    @Query("SELECT * FROM payments ORDER BY id")
+    suspend fun getAll(): List<Payment>
+
+    @Query("SELECT * FROM payments WHERE id = :id")
+    suspend fun getById(id: Long): Payment?
+
+    @Query("SELECT * FROM payments WHERE reversalOf = :id LIMIT 1")
+    suspend fun findReversalOf(id: Long): Payment?
+
+    @Query("SELECT * FROM payments WHERE saleId = :saleId ORDER BY id")
+    suspend fun forSale(saleId: Long): List<Payment>
+
+    @Query("SELECT * FROM payments WHERE purchaseId = :purchaseId ORDER BY id")
+    suspend fun forPurchase(purchaseId: Long): List<Payment>
+
+    @Insert
+    suspend fun insert(payment: Payment): Long
+
+    @Query("DELETE FROM payments")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(payments: List<Payment>)
 }
 
 @Dao

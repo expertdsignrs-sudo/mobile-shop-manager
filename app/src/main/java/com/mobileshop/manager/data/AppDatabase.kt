@@ -14,8 +14,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * real Migration so existing shop data is never wiped.
  */
 @Database(
-    entities = [Product::class, Sale::class, Purchase::class, Partner::class],
-    version = 2,
+    entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,6 +23,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun saleDao(): SaleDao
     abstract fun purchaseDao(): PurchaseDao
     abstract fun partnerDao(): PartnerDao
+    abstract fun accountDao(): AccountDao
+    abstract fun partyDao(): PartyDao
+    abstract fun paymentDao(): PaymentDao
 
     companion object {
         const val FILE_NAME = "mobile_shop.db"
@@ -34,9 +37,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 3: ledger tables (accounts, parties, payments). */
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (m in MIGRATION_2_3_SQL) db.execSQL(m)
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
@@ -53,3 +63,6 @@ val MIGRATION_1_2_SQL: List<String> =
         "CREATE TABLE IF NOT EXISTS `partners` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
         "CREATE UNIQUE INDEX IF NOT EXISTS `index_partners_name` ON `partners` (`name`)"
     )
+
+/** TEMPORARY placeholder; replaced by the exact SQL Room generates. */
+val MIGRATION_2_3_SQL: List<String> = emptyList()

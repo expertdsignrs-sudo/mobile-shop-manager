@@ -77,7 +77,9 @@ data class Sale(
     /** Partner deal copied from the sale form; the partner gets [partnerSharePct]% of the profit. */
     val partnerName: String? = null,
     val partnerCapital: Long = 0,
-    val partnerSharePct: Int = 0
+    val partnerSharePct: Int = 0,
+    /** Customer ledger this sale is booked to (null = walk-in sale that was paid in full). */
+    val partyId: Long? = null
 )
 
 /** A stock purchase from a supplier (also snapshotted, see [Sale]). */
@@ -108,7 +110,11 @@ data class Purchase(
     val createdAt: Long,
     val partnerName: String? = null,
     val partnerCapital: Long = 0,
-    val partnerSharePct: Int = 0
+    val partnerSharePct: Int = 0,
+    /** Supplier ledger this purchase is booked to (null = paid-in-full cash purchase, no supplier kept). */
+    val partyId: Long? = null,
+    /** Cached total of the non-reversed payments of this purchase; the payments table is the truth. */
+    val amountPaid: Long = 0
 )
 
 /** Names of partners / investors used before, so they can be picked again with one tap. */
@@ -125,4 +131,62 @@ data class BackupData(
     val sales: List<Sale>,
     val purchases: List<Purchase>,
     val partners: List<Partner>
+)
+
+/** A place money is kept: the cash drawer or a bank / mobile-wallet account. */
+@Entity(tableName = "accounts", indices = [Index(value = ["name"], unique = true)])
+data class Account(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** "CASH" or "BANK". */
+    val type: String,
+    val openingBalance: Long = 0,
+    val createdAt: Long
+)
+
+/** A customer or supplier with their own running ledger. */
+@Entity(tableName = "parties", indices = [Index(value = ["kind", "name"])])
+data class Party(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** "CUSTOMER" or "SUPPLIER". */
+    val kind: String,
+    val name: String,
+    val phone: String = "",
+    /** Customer: amount they already owed us. Supplier: amount we already owed them. */
+    val openingBalance: Long = 0,
+    val createdAt: Long
+)
+
+/**
+ * One money movement. Rows are never edited or deleted: a mistake is corrected by a reversal row
+ * (negative [amount], [reversalOf] pointing at the original) followed by a fresh entry.
+ *
+ * kind RECEIPT = money in from a customer, PAYOUT = money out to a supplier.
+ */
+@Entity(
+    tableName = "payments",
+    foreignKeys = [
+        ForeignKey(entity = Account::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Sale::class, parentColumns = ["id"], childColumns = ["saleId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Purchase::class, parentColumns = ["id"], childColumns = ["purchaseId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Party::class, parentColumns = ["id"], childColumns = ["partyId"], onDelete = ForeignKey.RESTRICT)
+    ],
+    indices = [Index("accountId"), Index("saleId"), Index("purchaseId"), Index("partyId"), Index("reversalOf")]
+)
+data class Payment(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String,
+    /** Positive for a normal entry, negative for a reversal. */
+    val amount: Long,
+    val saleId: Long? = null,
+    val purchaseId: Long? = null,
+    val partyId: Long? = null,
+    val accountId: Long,
+    val method: String = "CASH",
+    val reference: String = "",
+    val note: String = "",
+    val paidAt: Long,
+    val createdAt: Long,
+    val createdBy: String = "owner",
+    val reversalOf: Long? = null
 )
