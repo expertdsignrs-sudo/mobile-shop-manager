@@ -64,5 +64,34 @@ val MIGRATION_1_2_SQL: List<String> =
         "CREATE UNIQUE INDEX IF NOT EXISTS `index_partners_name` ON `partners` (`name`)"
     )
 
-/** TEMPORARY placeholder; replaced by the exact SQL Room generates. */
-val MIGRATION_2_3_SQL: List<String> = emptyList()
+/**
+ * Version 3. The CREATE statements are copied verbatim from what Room generates so the schema
+ * check after migration passes. The data statements convert existing records:
+ *  - a default "Cash" account is created;
+ *  - every non-voided sale with money received becomes a RECEIPT payment (voided sales get 0 paid);
+ *  - every purchase is assumed to have been paid in full in cash (earlier versions did not track
+ *    payment), recorded as a PAYOUT. The owner can set the Cash opening balance afterwards.
+ */
+val MIGRATION_2_3_SQL: List<String> = listOf(
+    "ALTER TABLE `sales` ADD COLUMN `partyId` INTEGER",
+    "ALTER TABLE `purchases` ADD COLUMN `partyId` INTEGER",
+    "ALTER TABLE `purchases` ADD COLUMN `amountPaid` INTEGER NOT NULL DEFAULT 0",
+    "CREATE TABLE IF NOT EXISTS `accounts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, `openingBalance` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_accounts_name` ON `accounts` (`name`)",
+    "CREATE TABLE IF NOT EXISTS `parties` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `name` TEXT NOT NULL, `phone` TEXT NOT NULL, `openingBalance` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_parties_kind_name` ON `parties` (`kind`, `name`)",
+    "CREATE TABLE IF NOT EXISTS `payments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `amount` INTEGER NOT NULL, `saleId` INTEGER, `purchaseId` INTEGER, `partyId` INTEGER, `accountId` INTEGER NOT NULL, `method` TEXT NOT NULL, `reference` TEXT NOT NULL, `note` TEXT NOT NULL, `paidAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `createdBy` TEXT NOT NULL, `reversalOf` INTEGER, FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`saleId`) REFERENCES `sales`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`purchaseId`) REFERENCES `purchases`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`partyId`) REFERENCES `parties`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_payments_accountId` ON `payments` (`accountId`)",
+    "CREATE INDEX IF NOT EXISTS `index_payments_saleId` ON `payments` (`saleId`)",
+    "CREATE INDEX IF NOT EXISTS `index_payments_purchaseId` ON `payments` (`purchaseId`)",
+    "CREATE INDEX IF NOT EXISTS `index_payments_partyId` ON `payments` (`partyId`)",
+    "CREATE INDEX IF NOT EXISTS `index_payments_reversalOf` ON `payments` (`reversalOf`)",
+    // data conversion
+    "INSERT INTO `accounts` (`name`, `type`, `openingBalance`, `createdAt`) VALUES ('Cash', 'CASH', 0, CAST(strftime('%s','now') AS INTEGER) * 1000)",
+    "UPDATE `sales` SET `amountPaid` = 0 WHERE `voided` = 1",
+    "INSERT INTO `payments` (`kind`, `amount`, `saleId`, `purchaseId`, `partyId`, `accountId`, `method`, `reference`, `note`, `paidAt`, `createdAt`, `createdBy`, `reversalOf`) " +
+        "SELECT 'RECEIPT', `amountPaid`, `id`, NULL, NULL, (SELECT `id` FROM `accounts` WHERE `name` = 'Cash'), 'CASH', '', 'Carried over from earlier version', `soldAt`, `createdAt`, 'owner', NULL FROM `sales` WHERE `voided` = 0 AND `amountPaid` > 0",
+    "UPDATE `purchases` SET `amountPaid` = `quantity` * `unitCost`",
+    "INSERT INTO `payments` (`kind`, `amount`, `saleId`, `purchaseId`, `partyId`, `accountId`, `method`, `reference`, `note`, `paidAt`, `createdAt`, `createdBy`, `reversalOf`) " +
+        "SELECT 'PAYOUT', `amountPaid`, NULL, `id`, NULL, (SELECT `id` FROM `accounts` WHERE `name` = 'Cash'), 'CASH', '', 'Assumed paid in cash (earlier version)', `purchasedAt`, `createdAt`, 'owner', NULL FROM `purchases` WHERE `amountPaid` > 0"
+)

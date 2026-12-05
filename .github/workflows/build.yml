@@ -25,16 +25,6 @@ jobs:
       - name: Run gradle assembleDebug
         run: gradle assembleDebug --stacktrace
 
-      - name: Show Room schema SQL (temporary diagnostic)
-        if: always()
-        run: |
-          f=$(find app/build/generated -name 'AppDatabase_Impl.java' | head -1)
-          echo "file=$f"
-          grep -h 'CREATE \(UNIQUE \)\?\(TABLE\|INDEX\)' "$f" | sed 's/^ *db.execSQL("//; s/^ *_db.execSQL("//; s/");$//' > /tmp/sql.txt || true
-          wc -l /tmp/sql.txt
-          msg=$(sed ':a;N;$!ba;s/\n/%0A/g' /tmp/sql.txt)
-          echo "::notice title=room-sql::$msg"
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
