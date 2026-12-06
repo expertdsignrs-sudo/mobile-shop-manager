@@ -2,7 +2,13 @@ package com.mobileshop.manager.data
 
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
+import com.mobileshop.manager.domain.AccountType
 import com.mobileshop.manager.domain.Costing
+import com.mobileshop.manager.domain.Integrity
+import com.mobileshop.manager.domain.Issue
+import com.mobileshop.manager.domain.Ledger
+import com.mobileshop.manager.domain.PayKind
+import com.mobileshop.manager.domain.PartyKind
 import com.mobileshop.manager.domain.Field
 import com.mobileshop.manager.domain.Labels
 import com.mobileshop.manager.domain.PartnerDeal
@@ -24,15 +30,21 @@ class ShopRepository(
     private val sales: SaleDao,
     private val purchases: PurchaseDao,
     private val partners: PartnerDao,
+    private val accounts: AccountDao,
+    private val parties: PartyDao,
+    private val payments: PaymentDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), RoomTransactor(db))
+    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), RoomTransactor(db))
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
     val allPurchases: Flow<List<Purchase>> = purchases.observeAll()
     val allPartners: Flow<List<Partner>> = partners.observeAll()
+    val allAccounts: Flow<List<Account>> = accounts.observeAll()
+    val allParties: Flow<List<Party>> = parties.observeAll()
+    val allPayments: Flow<List<Payment>> = payments.observeAll()
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -80,7 +92,14 @@ class ShopRepository(
     suspend fun recordPurchase(d: PurchaseData): SaveResult = guarded {
         transactor.run {
             val now = clock()
-            if (d.existingProductId == null) {
+            val total = d.unitCost * d.quantity
+            val paid = d.amountPaid ?: total
+            val supplier = d.supplierName.trim()
+            if (paid < 0L || paid > total) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, "Amount paid must be between 0 and the total")
+            } else if (paid < total && supplier.isEmpty()) {
+                SaveResult.Rejected(Field.SUPPLIER_NAME, "Enter the supplier's name when part of the amount is still owed")
+            } else if (d.existingProductId == null) {
                 val pd = d.product
                 if (pd == null) {
                     SaveResult.Rejected(Field.PRODUCT, "Missing phone details")
@@ -91,6 +110,7 @@ class ShopRepository(
                     } else {
                         rememberPartner(pd.partner, now)
                         val productId = products.insert(pd.toEntity(id = 0L, createdAt = now, updatedAt = now))
+                        val partyId = partyFor(PartyKind.SUPPLIER, d.supplierName, d.supplierPhone, now)
                         val id = purchases.insert(
                             Purchase(
                                 productId = productId, itemLabel = pd.label,
@@ -99,9 +119,11 @@ class ShopRepository(
                                 quantity = d.quantity, unitCost = d.unitCost,
                                 purchasedAt = d.purchasedAt, note = d.note, createdAt = now,
                                 partnerName = pd.partner?.name, partnerCapital = pd.partner?.capital ?: 0L,
-                                partnerSharePct = pd.partner?.sharePct ?: 0
+                                partnerSharePct = pd.partner?.sharePct ?: 0,
+                                partyId = partyId, amountPaid = paid
                             )
                         )
+                        if (paid > 0L) payments.insert(newPayment(PayKind.PAYOUT, paid, null, id, partyId, d.accountId, d.method, d.reference, "", d.purchasedAt, now))
                         SaveResult.Success(id)
                     }
                 }
@@ -117,14 +139,17 @@ class ShopRepository(
                 } else {
                     val newCost = Costing.weightedAverage(p.quantity, p.purchasePrice, d.quantity, d.unitCost)
                     products.restock(p.id, d.quantity, newCost, now)
+                    val partyId = partyFor(PartyKind.SUPPLIER, d.supplierName, d.supplierPhone, now)
                     val id = purchases.insert(
                         Purchase(
                             productId = p.id, itemLabel = p.label(), imei1 = null, imei2 = null,
                             supplierName = d.supplierName, supplierPhone = d.supplierPhone,
                             quantity = d.quantity, unitCost = d.unitCost,
-                            purchasedAt = d.purchasedAt, note = d.note, createdAt = now
+                            purchasedAt = d.purchasedAt, note = d.note, createdAt = now,
+                            partyId = partyId, amountPaid = paid
                         )
                     )
+                    if (paid > 0L) payments.insert(newPayment(PayKind.PAYOUT, paid, null, id, partyId, d.accountId, d.method, d.reference, "", d.purchasedAt, now))
                     SaveResult.Success(id)
                 }
             }
@@ -167,10 +192,13 @@ class ShopRepository(
                     rejected
                 } else if (d.amountPaid < 0L || d.amountPaid > total) {
                     SaveResult.Rejected(Field.AMOUNT_PAID, "Amount received must be between 0 and the total")
+                } else if (d.amountPaid < total && !isNamedParty(d.customerName)) {
+                    SaveResult.Rejected(Field.CUSTOMER_NAME, "Enter the customer's name when part of the amount is still owed")
                 } else if (products.decrementStock(p.id, d.quantity, now) == 0) {
                     SaveResult.Rejected(Field.QUANTITY, "Not enough stock")
                 } else {
                     rememberPartner(d.partner, now)
+                    val partyId = partyFor(PartyKind.CUSTOMER, d.customerName, d.customerPhone, now)
                     val id = sales.insert(
                         Sale(
                             productId = p.id, itemLabel = p.label(), imei1 = imei1, imei2 = imei2,
@@ -178,16 +206,21 @@ class ShopRepository(
                             quantity = d.quantity, unitCost = p.purchasePrice, unitPrice = d.unitPrice,
                             amountPaid = d.amountPaid, soldAt = d.soldAt, note = d.note, createdAt = now,
                             partnerName = d.partner?.name, partnerCapital = d.partner?.capital ?: 0L,
-                            partnerSharePct = d.partner?.sharePct ?: 0
+                            partnerSharePct = d.partner?.sharePct ?: 0,
+                            partyId = partyId
                         )
                     )
+                    if (d.amountPaid > 0L) payments.insert(newPayment(PayKind.RECEIPT, d.amountPaid, id, null, partyId, d.accountId, d.method, d.reference, "", d.soldAt, now))
                     SaveResult.Success(id)
                 }
             }
         }
     }
 
-    /** Cancels a sale: it is kept (marked cancelled) and the stock goes back on the shelf. */
+    /**
+     * Cancels a sale: it is kept (marked cancelled), the stock goes back on the shelf and every
+     * payment received for it is reversed, so the cash account and the customer's balance follow.
+     */
     suspend fun voidSale(id: Long): SaveResult = guarded {
         transactor.run {
             val s = sales.getById(id)
@@ -197,6 +230,12 @@ class ShopRepository(
                 SaveResult.Rejected(Field.PRODUCT, "This sale is already cancelled")
             } else {
                 val now = clock()
+                for (pay in payments.forSale(id)) {
+                    if (pay.reversalOf == null && payments.findReversalOf(pay.id) == null) {
+                        payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = "Sale cancelled", paidAt = now, createdAt = now))
+                    }
+                }
+                sales.updatePaid(id, 0L)
                 sales.markVoided(id, now)
                 val productId = s.productId
                 if (productId != null) products.incrementStock(productId, s.quantity, now)
@@ -205,29 +244,99 @@ class ShopRepository(
         }
     }
 
-    suspend fun updatePayment(id: Long, amountPaid: Long): SaveResult = guarded {
+    /** Records money received from a customer against a sale. */
+    suspend fun receivePayment(saleId: Long, amount: Long, accountId: Long?, method: String, reference: String, note: String, paidAt: Long): SaveResult = guarded {
         transactor.run {
-            val s = sales.getById(id)
-            val total = if (s == null) 0L else s.unitPrice * s.quantity
-            if (s == null) {
-                SaveResult.Rejected(Field.AMOUNT_PAID, "Sale not found")
-            } else if (s.voided) {
-                SaveResult.Rejected(Field.AMOUNT_PAID, "A cancelled sale cannot be changed")
-            } else when (val v = Validators.validatePaymentAmount(amountPaid.toString(), total)) {
-                is Validated.Invalid -> SaveResult.Rejected(v.errors)
-                is Validated.Valid -> {
-                    sales.updatePaid(id, v.value)
-                    SaveResult.Success(id)
+            val s = sales.getById(saleId)
+            val total = if (s == null) 0L else Ledger.saleTotal(s)
+            val outstanding = total - (s?.amountPaid ?: 0L)
+            if (s == null) SaveResult.Rejected(Field.AMOUNT_PAID, "Sale not found")
+            else if (s.voided) SaveResult.Rejected(Field.AMOUNT_PAID, "A cancelled sale cannot take payments")
+            else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
+            else if (amount > outstanding) SaveResult.Rejected(Field.AMOUNT_PAID, "Only $outstanding is still due on this sale")
+            else if (s.partyId == null && amount < outstanding) SaveResult.Rejected(Field.AMOUNT_PAID, "A walk-in sale must be paid in full")
+            else {
+                val now = clock()
+                val pid = payments.insert(newPayment(PayKind.RECEIPT, amount, saleId, null, s.partyId, accountId, method, reference, note, paidAt, now))
+                sales.updatePaid(saleId, s.amountPaid + amount)
+                SaveResult.Success(pid)
+            }
+        }
+    }
+
+    /**
+     * Older entry point: "the customer has now paid X in total". An increase is recorded as a new
+     * receipt; lowering the total is not allowed here (reverse the specific payment instead).
+     */
+    suspend fun updatePayment(id: Long, totalPaid: Long): SaveResult = transactor.run {
+        val s = sales.getById(id)
+        when {
+            s == null -> SaveResult.Rejected(Field.AMOUNT_PAID, "Sale not found")
+            s.voided -> SaveResult.Rejected(Field.AMOUNT_PAID, "A cancelled sale cannot be changed")
+            totalPaid < s.amountPaid -> SaveResult.Rejected(Field.AMOUNT_PAID, "To lower the amount received, reverse the payment instead")
+            totalPaid == s.amountPaid -> SaveResult.Success(id)
+            else -> receivePayment(id, totalPaid - s.amountPaid, null, "CASH", "", "", clock())
+        }
+    }
+
+    /** Records money paid to a supplier against a purchase. */
+    suspend fun payPurchase(purchaseId: Long, amount: Long, accountId: Long?, method: String, reference: String, note: String, paidAt: Long): SaveResult = guarded {
+        transactor.run {
+            val p = purchases.getById(purchaseId)
+            val outstanding = if (p == null) 0L else Ledger.purchaseTotal(p) - p.amountPaid
+            if (p == null) SaveResult.Rejected(Field.AMOUNT_PAID, "Purchase not found")
+            else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
+            else if (amount > outstanding) SaveResult.Rejected(Field.AMOUNT_PAID, "Only $outstanding is still owed on this purchase")
+            else {
+                val now = clock()
+                val pid = payments.insert(newPayment(PayKind.PAYOUT, amount, null, purchaseId, p.partyId, accountId, method, reference, note, paidAt, now))
+                purchases.updatePaid(purchaseId, p.amountPaid + amount)
+                SaveResult.Success(pid)
+            }
+        }
+    }
+
+    /**
+     * Undoes a payment without deleting it: a negative entry is added that cancels it exactly, so
+     * the history stays complete and the balances return to what they were before it.
+     */
+    suspend fun reversePayment(paymentId: Long, reason: String): SaveResult = guarded {
+        transactor.run {
+            val pay = payments.getById(paymentId)
+            if (pay == null) SaveResult.Rejected(Field.AMOUNT_PAID, "Payment not found")
+            else if (pay.reversalOf != null) SaveResult.Rejected(Field.AMOUNT_PAID, "A reversal cannot be reversed")
+            else if (payments.findReversalOf(paymentId) != null) SaveResult.Rejected(Field.AMOUNT_PAID, "This payment was already reversed")
+            else {
+                val sale = pay.saleId?.let { sales.getById(it) }
+                if (sale != null && sale.voided) {
+                    SaveResult.Rejected(Field.AMOUNT_PAID, "This sale is cancelled")
+                } else {
+                    val now = clock()
+                    val rid = payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = reason.ifBlank { "Reversed" }, paidAt = now, createdAt = now))
+                    if (sale != null) sales.updatePaid(sale.id, sale.amountPaid - pay.amount)
+                    val purchase = pay.purchaseId?.let { purchases.getById(it) }
+                    if (purchase != null) purchases.updatePaid(purchase.id, purchase.amountPaid - pay.amount)
+                    SaveResult.Success(rid)
                 }
             }
         }
+    }
+
+    /** Sets the opening balance of the cash account or of a customer / supplier (money carried in). */
+    suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = transactor.run {
+        if (parties.setOpening(partyId, opening) == 0) SaveResult.Rejected(Field.PRODUCT, "Not found") else SaveResult.Success(partyId)
+    }
+
+    /** Looks at every record and reports anything where two places disagree. Empty = all consistent. */
+    suspend fun integrityIssues(): List<Issue> = transactor.run {
+        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll())
     }
 
     /* ---------------- backup ---------------- */
 
     /** A consistent copy of every record, read inside one transaction. */
     suspend fun exportAll(): BackupData = transactor.run {
-        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll())
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll())
     }
 
     /**
@@ -238,14 +347,20 @@ class ShopRepository(
         try {
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
+                payments.deleteAll()
                 sales.deleteAll()
                 purchases.deleteAll()
                 products.deleteAll()
                 partners.deleteAll()
+                parties.deleteAll()
+                accounts.deleteAll()
+                accounts.insertAll(data.accounts)
+                parties.insertAll(data.parties)
                 products.insertAll(data.products)
                 sales.insertAll(data.sales.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
                 purchases.insertAll(data.purchases.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
                 partners.insertAll(data.partners)
+                payments.insertAll(data.payments)
                 SaveResult.Success()
             }
         } catch (e: SQLiteConstraintException) {
@@ -271,6 +386,31 @@ class ShopRepository(
 
     private fun conflictMessage(p: Product): String =
         "Already registered to ${Labels.name(p.brand, p.model)} (${if (p.quantity > 0) "unsold" else "sold"})"
+
+    private fun isNamedParty(name: String): Boolean = name.isNotBlank() && !name.trim().equals(Validators.WALK_IN, ignoreCase = true)
+
+    /** Finds or creates the customer/supplier ledger entry. Walk-in / unnamed means no ledger. */
+    private suspend fun partyFor(kind: String, name: String, phone: String, now: Long): Long? {
+        if (!isNamedParty(name)) return null
+        val n = name.trim()
+        val ph = phone.trim()
+        return parties.find(kind, n, ph)?.id ?: parties.insert(Party(kind = kind, name = n, phone = ph, openingBalance = 0L, createdAt = now))
+    }
+
+    /** The cash account is created on first use so a new shop works without any setup. */
+    private suspend fun accountOrDefault(accountId: Long?, now: Long): Long {
+        if (accountId != null) accounts.getById(accountId)?.let { return it.id }
+        return accounts.firstCash()?.id ?: accounts.insert(Account(name = "Cash", type = AccountType.CASH, openingBalance = 0L, createdAt = now))
+    }
+
+    private suspend fun newPayment(
+        kind: String, amount: Long, saleId: Long?, purchaseId: Long?, partyId: Long?,
+        accountId: Long?, method: String, reference: String, note: String, paidAt: Long, now: Long
+    ) = Payment(
+        kind = kind, amount = amount, saleId = saleId, purchaseId = purchaseId, partyId = partyId,
+        accountId = accountOrDefault(accountId, now), method = method, reference = reference.trim(),
+        note = note.trim(), paidAt = paidAt, createdAt = now
+    )
 
     private suspend fun rememberPartner(partner: PartnerDeal?, now: Long) {
         if (partner != null) partners.insertIgnore(Partner(name = partner.name, createdAt = now))

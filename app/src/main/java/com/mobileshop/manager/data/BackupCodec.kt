@@ -11,7 +11,7 @@ class BackupException(message: String) : Exception(message)
  */
 object BackupCodec {
     const val APP = "MobileShopManager"
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     fun encode(data: BackupData, exportedAt: Long): String {
         val root = linkedMapOf<String, Any?>(
@@ -33,7 +33,8 @@ object BackupCodec {
                     "customerName" to s.customerName, "customerPhone" to s.customerPhone, "quantity" to s.quantity,
                     "unitCost" to s.unitCost, "unitPrice" to s.unitPrice, "amountPaid" to s.amountPaid, "soldAt" to s.soldAt,
                     "note" to s.note, "voided" to s.voided, "voidedAt" to s.voidedAt, "createdAt" to s.createdAt,
-                    "partnerName" to s.partnerName, "partnerCapital" to s.partnerCapital, "partnerSharePct" to s.partnerSharePct
+                    "partnerName" to s.partnerName, "partnerCapital" to s.partnerCapital, "partnerSharePct" to s.partnerSharePct,
+                    "partyId" to s.partyId
                 )
             },
             "purchases" to data.purchases.map { p ->
@@ -41,11 +42,25 @@ object BackupCodec {
                     "id" to p.id, "productId" to p.productId, "itemLabel" to p.itemLabel, "imei1" to p.imei1, "imei2" to p.imei2,
                     "supplierName" to p.supplierName, "supplierPhone" to p.supplierPhone, "quantity" to p.quantity,
                     "unitCost" to p.unitCost, "purchasedAt" to p.purchasedAt, "note" to p.note, "createdAt" to p.createdAt,
-                    "partnerName" to p.partnerName, "partnerCapital" to p.partnerCapital, "partnerSharePct" to p.partnerSharePct
+                    "partnerName" to p.partnerName, "partnerCapital" to p.partnerCapital, "partnerSharePct" to p.partnerSharePct,
+                    "partyId" to p.partyId, "amountPaid" to p.amountPaid
                 )
             },
             "partners" to data.partners.map { p ->
                 linkedMapOf<String, Any?>("id" to p.id, "name" to p.name, "createdAt" to p.createdAt)
+            },
+            "accounts" to data.accounts.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "name" to a.name, "type" to a.type, "openingBalance" to a.openingBalance, "createdAt" to a.createdAt)
+            },
+            "parties" to data.parties.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "kind" to a.kind, "name" to a.name, "phone" to a.phone, "openingBalance" to a.openingBalance, "createdAt" to a.createdAt)
+            },
+            "payments" to data.payments.map { a ->
+                linkedMapOf<String, Any?>(
+                    "id" to a.id, "kind" to a.kind, "amount" to a.amount, "saleId" to a.saleId, "purchaseId" to a.purchaseId,
+                    "partyId" to a.partyId, "accountId" to a.accountId, "method" to a.method, "reference" to a.reference,
+                    "note" to a.note, "paidAt" to a.paidAt, "createdAt" to a.createdAt, "createdBy" to a.createdBy, "reversalOf" to a.reversalOf
+                )
             }
         )
         return Json.write(root)
@@ -53,7 +68,7 @@ object BackupCodec {
 
     /** Counts shown to the user before they confirm a restore. */
     fun summary(d: BackupData): String =
-        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners"
+        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments"
 
     fun decode(text: String): BackupData {
         val parsed: Any? = try {
@@ -75,6 +90,40 @@ object BackupCodec {
             Partner(id = r.id(), name = r.text("name"), createdAt = r.long("createdAt"))
         }
 
+        val accounts = (root["accounts"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "account #${i + 1}")
+            Account(id = r.id(), name = r.text("name"), type = r.oneOf("type", "CASH", "BANK"), openingBalance = r.long("openingBalance"), createdAt = r.long("createdAt"))
+        }
+        val parties = (root["parties"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "customer/supplier #${i + 1}")
+            Party(id = r.id(), kind = r.oneOf("kind", "CUSTOMER", "SUPPLIER"), name = r.text("name"), phone = r.text("phone"), openingBalance = r.long("openingBalance"), createdAt = r.long("createdAt"))
+        }
+        val payments = (root["payments"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "payment #${i + 1}")
+            Payment(
+                id = r.id(), kind = r.oneOf("kind", "RECEIPT", "PAYOUT"), amount = r.long("amount"),
+                saleId = r.longOrNull("saleId"), purchaseId = r.longOrNull("purchaseId"), partyId = r.longOrNull("partyId"),
+                accountId = r.long("accountId"), method = r.text("method"), reference = r.text("reference"), note = r.text("note"),
+                paidAt = r.long("paidAt"), createdAt = r.long("createdAt"), createdBy = r.text("createdBy"), reversalOf = r.longOrNull("reversalOf")
+            )
+        }
+        requireUnique(accounts.map { it.id }, "account ids")
+        requireUnique(accounts.map { it.name.lowercase() }, "account names")
+        requireUnique(parties.map { it.id }, "customer/supplier ids")
+        requireUnique(payments.map { it.id }, "payment ids")
+        val accountIds = accounts.map { it.id }.toSet()
+        val partyIds = parties.map { it.id }.toSet()
+        val saleIds = sales.map { it.id }.toSet()
+        val purchaseIds = purchases.map { it.id }.toSet()
+        for (p in payments) {
+            if (p.accountId !in accountIds) throw BackupException("A payment points to an account that is not in the backup")
+            if (p.saleId != null && p.saleId !in saleIds) throw BackupException("A payment points to a sale that is not in the backup")
+            if (p.purchaseId != null && p.purchaseId !in purchaseIds) throw BackupException("A payment points to a purchase that is not in the backup")
+            if (p.partyId != null && p.partyId !in partyIds) throw BackupException("A payment points to a customer/supplier that is not in the backup")
+        }
+        for (s in sales) if (s.partyId != null && s.partyId !in partyIds) throw BackupException("A sale points to a customer that is not in the backup")
+        for (p in purchases) if (p.partyId != null && p.partyId !in partyIds) throw BackupException("A purchase points to a supplier that is not in the backup")
+
         requireUnique(products.map { it.id }, "phone ids")
         requireUnique(sales.map { it.id }, "sale ids")
         requireUnique(purchases.map { it.id }, "purchase ids")
@@ -82,7 +131,30 @@ object BackupCodec {
         requireUnique(partners.map { it.name.lowercase() }, "partner names")
         val imeis = products.flatMap { listOfNotNull(it.imei1, it.imei2) }
         requireUnique(imeis, "IMEI numbers")
-        return BackupData(products, sales, purchases, partners)
+        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments)
+        return if (version < 2L) upgradeV1(data) else data
+    }
+
+    /**
+     * A version-1 backup has no payment records. Same rule as the database upgrade: a Cash account
+     * is created, money received on non-cancelled sales becomes receipts, and purchases are assumed
+     * paid in full in cash.
+     */
+    internal fun upgradeV1(d: BackupData): BackupData {
+        val cash = Account(id = 1L, name = "Cash", type = "CASH", openingBalance = 0L, createdAt = 0L)
+        var nextId = 1L
+        val pays = mutableListOf<Payment>()
+        val sales = d.sales.map { s ->
+            val paid = if (s.voided) 0L else s.amountPaid
+            if (paid > 0L) pays += Payment(id = nextId++, kind = "RECEIPT", amount = paid, saleId = s.id, accountId = 1L, note = "Carried over from earlier version", paidAt = s.soldAt, createdAt = s.createdAt)
+            s.copy(amountPaid = paid)
+        }
+        val purchases = d.purchases.map { p ->
+            val paid = p.unitCost * p.quantity
+            if (paid > 0L) pays += Payment(id = nextId++, kind = "PAYOUT", amount = paid, purchaseId = p.id, accountId = 1L, note = "Assumed paid in cash (earlier version)", paidAt = p.purchasedAt, createdAt = p.createdAt)
+            p.copy(amountPaid = paid)
+        }
+        return d.copy(sales = sales, purchases = purchases, accounts = listOf(cash), payments = pays)
     }
 
     private fun list(root: Map<*, *>, key: String): List<Any?> =
@@ -116,7 +188,8 @@ object BackupCodec {
             quantity = r.int("quantity"), unitCost = r.long("unitCost"), unitPrice = r.long("unitPrice"),
             amountPaid = r.long("amountPaid"), soldAt = r.long("soldAt"), note = r.text("note"),
             voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"), createdAt = r.long("createdAt"),
-            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct")
+            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct"),
+            partyId = r.longOrNull("partyId")
         )
         r.nonNegative(s.unitCost, "unitCost"); r.nonNegative(s.unitPrice, "unitPrice")
         r.nonNegative(s.amountPaid, "amountPaid"); r.nonNegative(s.quantity.toLong(), "quantity")
@@ -131,9 +204,10 @@ object BackupCodec {
             supplierName = r.text("supplierName"), supplierPhone = r.text("supplierPhone"),
             quantity = r.int("quantity"), unitCost = r.long("unitCost"), purchasedAt = r.long("purchasedAt"),
             note = r.text("note"), createdAt = r.long("createdAt"),
-            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct")
+            partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct"),
+            partyId = r.longOrNull("partyId"), amountPaid = r.longOr("amountPaid", 0)
         )
-        r.nonNegative(p.unitCost, "unitCost"); r.nonNegative(p.quantity.toLong(), "quantity")
+        r.nonNegative(p.unitCost, "unitCost"); r.nonNegative(p.quantity.toLong(), "quantity"); r.nonNegative(p.amountPaid, "amountPaid")
         return p
     }
 
@@ -156,6 +230,7 @@ object BackupCodec {
             if (v.length != 15 || !v.all { it in '0'..'9' }) bad(f)
             return v
         }
+        fun oneOf(f: String, vararg allowed: String): String = text(f).also { if (it !in allowed) bad(f) }
         fun nonNegative(v: Long, f: String) { if (v < 0L) bad(f) }
     }
 }

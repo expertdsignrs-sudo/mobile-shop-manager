@@ -75,7 +75,11 @@ data class SaleData(
     val imei: String?,
     val soldAt: Long,
     val note: String,
-    val partner: PartnerDeal? = null
+    val partner: PartnerDeal? = null,
+    /** Where the money received goes; null = the default cash account. */
+    val accountId: Long? = null,
+    val method: String = "CASH",
+    val reference: String = ""
 )
 
 /** [product] is set for a brand-new phone; [existingProductId] for a restock of a bulk item. */
@@ -87,7 +91,12 @@ data class PurchaseData(
     val supplierName: String,
     val supplierPhone: String,
     val purchasedAt: Long,
-    val note: String
+    val note: String,
+    /** How much is paid now; null = paid in full. */
+    val amountPaid: Long? = null,
+    val accountId: Long? = null,
+    val method: String = "CASH",
+    val reference: String = ""
 )
 
 /* ---------- validators ---------- */

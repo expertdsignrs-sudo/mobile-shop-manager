@@ -1,6 +1,12 @@
 package com.mobileshop.manager
 
+import com.mobileshop.manager.data.Account
+import com.mobileshop.manager.data.AccountDao
 import com.mobileshop.manager.data.BackupData
+import com.mobileshop.manager.data.Party
+import com.mobileshop.manager.data.PartyDao
+import com.mobileshop.manager.data.Payment
+import com.mobileshop.manager.data.PaymentDao
 import com.mobileshop.manager.data.Partner
 import com.mobileshop.manager.data.PartnerDao
 import com.mobileshop.manager.data.Product
@@ -27,7 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** In-memory stand-ins for the Room DAOs, so the business rules can be tested without Android. */
-private class FakeProducts : ProductDao {
+internal class FakeProducts : ProductDao {
     val rows = MutableStateFlow<List<Product>>(emptyList())
     var nextId = 1L
     var onDelete: (Long) -> Unit = {}
@@ -59,7 +65,7 @@ private class FakeProducts : ProductDao {
     override suspend fun insertAll(products: List<Product>) { rows.value = rows.value + products }
 }
 
-private class FakeSales : SaleDao {
+internal class FakeSales : SaleDao {
     val rows = MutableStateFlow<List<Sale>>(emptyList())
     var nextId = 1L
     override fun observeAll(): Flow<List<Sale>> = rows
@@ -83,17 +89,23 @@ private class FakeSales : SaleDao {
     override suspend fun insertAll(sales: List<Sale>) { rows.value = rows.value + sales }
 }
 
-private class FakePurchases : PurchaseDao {
+internal class FakePurchases : PurchaseDao {
     val rows = MutableStateFlow<List<Purchase>>(emptyList())
     var nextId = 1L
     override fun observeAll(): Flow<List<Purchase>> = rows
     override suspend fun insert(purchase: Purchase): Long { val id = nextId++; rows.value = rows.value + purchase.copy(id = id); return id }
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun updatePaid(id: Long, paid: Long): Int {
+        if (getById(id) == null) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(amountPaid = paid) else it }
+        return 1
+    }
     override suspend fun getAll() = rows.value
     override suspend fun deleteAll() { rows.value = emptyList() }
     override suspend fun insertAll(purchases: List<Purchase>) { rows.value = rows.value + purchases }
 }
 
-private class FakePartners : PartnerDao {
+internal class FakePartners : PartnerDao {
     val rows = MutableStateFlow<List<Partner>>(emptyList())
     var nextId = 1L
     override fun observeAll(): Flow<List<Partner>> = rows
@@ -106,12 +118,76 @@ private class FakePartners : PartnerDao {
     override suspend fun insertAll(partners: List<Partner>) { rows.value = rows.value + partners }
 }
 
+internal class FakeAccounts : AccountDao {
+    val rows = MutableStateFlow<List<Account>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Account>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun firstCash() = rows.value.firstOrNull { it.type == "CASH" }
+    override suspend fun insert(account: Account): Long {
+        if (rows.value.any { it.name == account.name }) throw android.database.sqlite.SQLiteConstraintException("dup account")
+        val id = nextId++; rows.value = rows.value + account.copy(id = id); return id
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(accounts: List<Account>) { rows.value = rows.value + accounts }
+}
+
+internal class FakeParties : PartyDao {
+    val rows = MutableStateFlow<List<Party>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Party>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun find(kind: String, name: String, phone: String) =
+        rows.value.firstOrNull { it.kind == kind && it.name.equals(name, ignoreCase = true) && it.phone == phone }
+    override suspend fun insert(party: Party): Long { val id = nextId++; rows.value = rows.value + party.copy(id = id); return id }
+    override suspend fun setOpening(id: Long, opening: Long): Int {
+        if (getById(id) == null) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(openingBalance = opening) else it }
+        return 1
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(parties: List<Party>) { rows.value = rows.value + parties }
+}
+
+internal class FakePayments : PaymentDao {
+    val rows = MutableStateFlow<List<Payment>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Payment>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun findReversalOf(id: Long) = rows.value.firstOrNull { it.reversalOf == id }
+    override suspend fun forSale(saleId: Long) = rows.value.filter { it.saleId == saleId }
+    override suspend fun forPurchase(purchaseId: Long) = rows.value.filter { it.purchaseId == purchaseId }
+    override suspend fun insert(payment: Payment): Long { val id = nextId++; rows.value = rows.value + payment.copy(id = id); return id }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(payments: List<Payment>) { rows.value = rows.value + payments }
+}
+
+/** A whole repository on in-memory fakes, with handles to look at what was stored. */
+internal class Shop(clockValue: Long = 1_000L) {
+    val products = FakeProducts()
+    val sales = FakeSales()
+    val purchases = FakePurchases()
+    val partners = FakePartners()
+    val accounts = FakeAccounts()
+    val parties = FakeParties()
+    val payments = FakePayments()
+    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, object : Transactor {
+        override suspend fun <T> run(block: suspend () -> T): T = block()
+    }, clock = { clockValue })
+    init {
+        products.onDelete = { id -> sales.rows.value = sales.rows.value.map { if (it.productId == id) it.copy(productId = null) else it } }
+    }
+}
+
 class RepositoryTest {
     private val products = FakeProducts()
     private val sales = FakeSales()
     private val purchases = FakePurchases()
     private val partners = FakePartners()
-    private val repo = ShopRepository(products, sales, purchases, partners, object : Transactor {
+    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { 1_000L })
 

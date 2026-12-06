@@ -130,7 +130,10 @@ data class BackupData(
     val products: List<Product>,
     val sales: List<Sale>,
     val purchases: List<Purchase>,
-    val partners: List<Partner>
+    val partners: List<Partner>,
+    val accounts: List<Account> = emptyList(),
+    val parties: List<Party> = emptyList(),
+    val payments: List<Payment> = emptyList()
 )
 
 /** A place money is kept: the cash drawer or a bank / mobile-wallet account. */
