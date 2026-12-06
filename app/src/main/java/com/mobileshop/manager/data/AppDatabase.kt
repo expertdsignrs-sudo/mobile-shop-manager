@@ -89,9 +89,25 @@ val MIGRATION_2_3_SQL: List<String> = listOf(
     // data conversion
     "INSERT INTO `accounts` (`name`, `type`, `openingBalance`, `createdAt`) VALUES ('Cash', 'CASH', 0, CAST(strftime('%s','now') AS INTEGER) * 1000)",
     "UPDATE `sales` SET `amountPaid` = 0 WHERE `voided` = 1",
+    // customers: every named customer, plus an unnamed / walk-in sale that still owes money
+    "INSERT INTO `parties` (`kind`, `name`, `phone`, `openingBalance`, `createdAt`) " +
+        "SELECT 'CUSTOMER', CASE WHEN TRIM(`customerName`) = '' THEN 'Walk-in customer' ELSE TRIM(`customerName`) END, TRIM(`customerPhone`), 0, CAST(strftime('%s','now') AS INTEGER) * 1000 " +
+        "FROM `sales` WHERE (LOWER(TRIM(`customerName`)) NOT IN ('', 'walk-in customer') OR (`voided` = 0 AND `unitPrice` * `quantity` > `amountPaid`)) " +
+        "GROUP BY LOWER(CASE WHEN TRIM(`customerName`) = '' THEN 'Walk-in customer' ELSE TRIM(`customerName`) END), TRIM(`customerPhone`)",
+    "UPDATE `sales` SET `partyId` = (SELECT `id` FROM `parties` WHERE `kind` = 'CUSTOMER' " +
+        "AND LOWER(`name`) = LOWER(CASE WHEN TRIM(`sales`.`customerName`) = '' THEN 'Walk-in customer' ELSE TRIM(`sales`.`customerName`) END) AND `phone` = TRIM(`sales`.`customerPhone`)) " +
+        "WHERE (LOWER(TRIM(`customerName`)) NOT IN ('', 'walk-in customer') OR (`voided` = 0 AND `unitPrice` * `quantity` > `amountPaid`))",
+    "INSERT INTO `parties` (`kind`, `name`, `phone`, `openingBalance`, `createdAt`) " +
+        "SELECT 'SUPPLIER', TRIM(`supplierName`), TRIM(`supplierPhone`), 0, CAST(strftime('%s','now') AS INTEGER) * 1000 " +
+        "FROM `purchases` WHERE TRIM(`supplierName`) != '' GROUP BY LOWER(TRIM(`supplierName`)), TRIM(`supplierPhone`)",
+    "UPDATE `purchases` SET `partyId` = (SELECT `id` FROM `parties` WHERE `kind` = 'SUPPLIER' " +
+        "AND LOWER(`name`) = LOWER(TRIM(`purchases`.`supplierName`)) AND `phone` = TRIM(`purchases`.`supplierPhone`)) WHERE TRIM(`supplierName`) != ''",
     "INSERT INTO `payments` (`kind`, `amount`, `saleId`, `purchaseId`, `partyId`, `accountId`, `method`, `reference`, `note`, `paidAt`, `createdAt`, `createdBy`, `reversalOf`) " +
         "SELECT 'RECEIPT', `amountPaid`, `id`, NULL, NULL, (SELECT `id` FROM `accounts` WHERE `name` = 'Cash'), 'CASH', '', 'Carried over from earlier version', `soldAt`, `createdAt`, 'owner', NULL FROM `sales` WHERE `voided` = 0 AND `amountPaid` > 0",
     "UPDATE `purchases` SET `amountPaid` = `quantity` * `unitCost`",
     "INSERT INTO `payments` (`kind`, `amount`, `saleId`, `purchaseId`, `partyId`, `accountId`, `method`, `reference`, `note`, `paidAt`, `createdAt`, `createdBy`, `reversalOf`) " +
         "SELECT 'PAYOUT', `amountPaid`, NULL, `id`, NULL, (SELECT `id` FROM `accounts` WHERE `name` = 'Cash'), 'CASH', '', 'Assumed paid in cash (earlier version)', `purchasedAt`, `createdAt`, 'owner', NULL FROM `purchases` WHERE `amountPaid` > 0"
+,
+    "UPDATE `payments` SET `partyId` = (SELECT `partyId` FROM `sales` WHERE `sales`.`id` = `payments`.`saleId`) WHERE `saleId` IS NOT NULL",
+    "UPDATE `payments` SET `partyId` = (SELECT `partyId` FROM `purchases` WHERE `purchases`.`id` = `payments`.`purchaseId`) WHERE `purchaseId` IS NOT NULL"
 )

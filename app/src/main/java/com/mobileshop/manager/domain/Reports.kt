@@ -107,7 +107,7 @@ object Calc {
                 if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
                 if (p.partnerName != null) "Partner ${p.partnerName} ${p.partnerSharePct}%" else null
             ).joinToString(" · "),
-            amount = p.total, status = null, voided = false,
+            amount = p.total, status = PaymentStatus.of(p.total, p.amountPaid), voided = false,
             searchText = listOf(p.itemLabel, p.supplierName, p.supplierPhone, p.imei1, p.imei2, p.note, p.partnerName, "purchase")
                 .filterNotNull().joinToString(" ").lowercase()
         )

@@ -142,19 +142,34 @@ object BackupCodec {
      */
     internal fun upgradeV1(d: BackupData): BackupData {
         val cash = Account(id = 1L, name = "Cash", type = "CASH", openingBalance = 0L, createdAt = 0L)
+        val walkIn = "walk-in customer"
+        val parties = mutableListOf<Party>()
+        fun party(kind: String, name: String, phone: String): Long {
+            val n = name.trim().ifEmpty { "Walk-in customer" }
+            val ph = phone.trim()
+            val hit = parties.firstOrNull { it.kind == kind && it.name.equals(n, ignoreCase = true) && it.phone == ph }
+            if (hit != null) return hit.id
+            val id = parties.size + 1L
+            parties += Party(id = id, kind = kind, name = n, phone = ph, openingBalance = 0L, createdAt = 0L)
+            return id
+        }
         var nextId = 1L
         val pays = mutableListOf<Payment>()
         val sales = d.sales.map { s ->
             val paid = if (s.voided) 0L else s.amountPaid
-            if (paid > 0L) pays += Payment(id = nextId++, kind = "RECEIPT", amount = paid, saleId = s.id, accountId = 1L, note = "Carried over from earlier version", paidAt = s.soldAt, createdAt = s.createdAt)
-            s.copy(amountPaid = paid)
+            val named = s.customerName.trim().lowercase().let { it.isNotEmpty() && it != walkIn }
+            val owes = !s.voided && s.unitPrice * s.quantity > paid
+            val pid = if (named || owes) party("CUSTOMER", s.customerName, s.customerPhone) else null
+            if (paid > 0L) pays += Payment(id = nextId++, kind = "RECEIPT", amount = paid, saleId = s.id, partyId = pid, accountId = 1L, note = "Carried over from earlier version", paidAt = s.soldAt, createdAt = s.createdAt)
+            s.copy(amountPaid = paid, partyId = pid)
         }
         val purchases = d.purchases.map { p ->
             val paid = p.unitCost * p.quantity
-            if (paid > 0L) pays += Payment(id = nextId++, kind = "PAYOUT", amount = paid, purchaseId = p.id, accountId = 1L, note = "Assumed paid in cash (earlier version)", paidAt = p.purchasedAt, createdAt = p.createdAt)
-            p.copy(amountPaid = paid)
+            val pid = if (p.supplierName.isNotBlank()) party("SUPPLIER", p.supplierName, p.supplierPhone) else null
+            if (paid > 0L) pays += Payment(id = nextId++, kind = "PAYOUT", amount = paid, purchaseId = p.id, partyId = pid, accountId = 1L, note = "Assumed paid in cash (earlier version)", paidAt = p.purchasedAt, createdAt = p.createdAt)
+            p.copy(amountPaid = paid, partyId = pid)
         }
-        return d.copy(sales = sales, purchases = purchases, accounts = listOf(cash), payments = pays)
+        return d.copy(sales = sales, purchases = purchases, accounts = listOf(cash), parties = parties, payments = pays)
     }
 
     private fun list(root: Map<*, *>, key: String): List<Any?> =

@@ -1,0 +1,208 @@
+package com.mobileshop.manager.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.mobileshop.manager.data.Party
+import com.mobileshop.manager.data.Payment
+import com.mobileshop.manager.domain.Ledger
+import com.mobileshop.manager.domain.PartyKind
+import com.mobileshop.manager.domain.PayKind
+import com.mobileshop.manager.ui.components.AppTopBar
+import com.mobileshop.manager.ui.components.CenteredProgress
+import com.mobileshop.manager.ui.components.ChipRow
+import com.mobileshop.manager.ui.components.ConfirmDialog
+import com.mobileshop.manager.ui.components.EmptyState
+import com.mobileshop.manager.ui.components.MessageEffect
+import com.mobileshop.manager.ui.components.SectionTitle
+import com.mobileshop.manager.ui.components.StatCard
+import com.mobileshop.manager.ui.viewmodel.AccountsViewModel
+import com.mobileshop.manager.util.Fmt
+
+private enum class AccountsTab(val label: String) {
+    CASH("Cash & bank"), CUSTOMERS("Customers"), SUPPLIERS("Suppliers"), PAYMENTS("Payments")
+}
+
+@Composable
+fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
+    val state by vm.state.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(AccountsTab.CASH) }
+    var statementFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reverseFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    MessageEffect(vm.message, vm::consumeMessage)
+
+    Column(Modifier.fillMaxSize()) {
+        AppTopBar("Accounts & ledgers", onBack = onBack)
+        val s = state
+        if (s == null) {
+            CenteredProgress()
+            return@Column
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item { ChipRow(AccountsTab.values().toList(), tab, { it.label }, { tab = it }) }
+            when (tab) {
+                AccountsTab.CASH -> {
+                    item {
+                        StatCard(
+                            "Total cash & bank", Fmt.money(s.accountBalances.sumOf { it.balance }),
+                            highlight = true, caption = "opening balance + money received - money paid out"
+                        )
+                    }
+                    if (s.accountBalances.isEmpty()) {
+                        item { EmptyState("No money recorded yet", "The Cash account is created with your first sale or purchase.") }
+                    }
+                    items(s.accountBalances, key = { it.account.id }) { ab ->
+                        LedgerRow(ab.account.name, ab.account.type.lowercase().replaceFirstChar { it.uppercase() }, ab.balance, null)
+                    }
+                    item {
+                        TextButton(onClick = { vm.runCheck() }) { Text("Check data for mistakes") }
+                    }
+                }
+                AccountsTab.CUSTOMERS -> {
+                    val rows = s.partyBalances.filter { it.party.kind == PartyKind.CUSTOMER }
+                    item { StatCard("Customers owe you", Fmt.money(rows.sumOf { it.balance })) }
+                    if (rows.isEmpty()) item { EmptyState("No credit customers", "A customer appears here when a sale is not paid in full.") }
+                    items(rows, key = { it.party.id }) { pb ->
+                        LedgerRow(pb.party.name, pb.party.phone, pb.balance, { statementFor = pb.party.id })
+                    }
+                }
+                AccountsTab.SUPPLIERS -> {
+                    val rows = s.partyBalances.filter { it.party.kind == PartyKind.SUPPLIER }
+                    item { StatCard("You owe suppliers", Fmt.money(rows.sumOf { it.balance })) }
+                    if (rows.isEmpty()) item { EmptyState("No suppliers yet", "Suppliers appear when you enter a supplier name on a purchase.") }
+                    items(rows, key = { it.party.id }) { pb ->
+                        LedgerRow(pb.party.name, pb.party.phone, pb.balance, { statementFor = pb.party.id })
+                    }
+                }
+                AccountsTab.PAYMENTS -> {
+                    item { SectionTitle("Every payment, newest first") }
+                    if (s.payments.isEmpty()) item { EmptyState("No payments yet", "Payments are recorded with each sale and purchase.") }
+                    val reversedIds = s.payments.mapNotNull { it.reversalOf }.toSet()
+                    items(s.payments.sortedByDescending { it.paidAt * 1000 + it.id }, key = { it.id }) { p ->
+                        PaymentRow(p, s.accounts.firstOrNull { it.id == p.accountId }?.name ?: "?", canReverse = p.reversalOf == null && p.id !in reversedIds) {
+                            reverseFor = p.id
+                        }
+                    }
+                }
+            }
+        }
+
+        val party = statementFor?.let { id -> s.parties.firstOrNull { it.id == id } }
+        if (party != null) {
+            StatementDialog(party, Ledger.statement(party, s.sales, s.purchases, s.payments)) { statementFor = null }
+        }
+        val rev = reverseFor
+        if (rev != null) {
+            ConfirmDialog(
+                title = "Reverse this payment?",
+                text = "A matching negative entry is added so the balances go back as before. The original stays in history.",
+                confirmLabel = "Reverse",
+                destructive = true,
+                onConfirm = { vm.reverse(rev, ""); reverseFor = null },
+                onDismiss = { reverseFor = null }
+            )
+        }
+        val check = vm.checkResult
+        if (check != null) {
+            AlertDialog(
+                onDismissRequest = vm::closeCheck,
+                title = { Text(if (check.isEmpty()) "All numbers agree" else "${check.size} problem(s) found") },
+                text = {
+                    Text(
+                        if (check.isEmpty()) "Stock, payments, customer and supplier balances and cash all match."
+                        else check.take(12).joinToString("\n") { "${it.where}: ${it.message}" }
+                    )
+                },
+                confirmButton = { TextButton(onClick = vm::closeCheck) { Text("OK") } }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LedgerRow(title: String, subtitle: String, balance: Long, onClick: (() -> Unit)?) {
+    Card(
+        modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(Fmt.money(balance), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun PaymentRow(p: Payment, accountName: String, canReverse: Boolean, onReverse: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                val what = if (p.kind == PayKind.RECEIPT) "Received" else "Paid out"
+                Text(if (p.amount < 0) "$what (reversal)" else what, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    listOf(accountName, Fmt.date(p.paidAt), p.note).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (canReverse) TextButton(onClick = onReverse) { Text("Reverse", color = MaterialTheme.colorScheme.error) }
+            }
+            Text(Fmt.money(p.amount), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun StatementDialog(party: Party, lines: List<Ledger.StatementLine>, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(party.name) },
+        text = {
+            Column {
+                if (party.openingBalance != 0L) Text("Opening balance ${Fmt.money(party.openingBalance)}", style = MaterialTheme.typography.bodySmall)
+                if (lines.isEmpty()) Text("Nothing recorded yet.")
+                lines.takeLast(30).forEach {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(it.text, style = MaterialTheme.typography.bodyMedium)
+                            Text(Fmt.date(it.at), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(
+                            (if (it.debit > 0) "+" else "-") + Fmt.money(if (it.debit > 0) it.debit else it.credit) + "\n= " + Fmt.money(it.balance),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}

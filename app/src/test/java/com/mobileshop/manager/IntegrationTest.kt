@@ -175,7 +175,7 @@ class IntegrationTest {
 
     @Test fun oldBackupWithoutPaymentsIsUpgradedConsistently() = runBlocking {
         val prod = productOf(id(buy("490154203237518")))
-        sell(prod, paid = 20_000, customer = "Walk-in customer".let { "Ali Raza" })
+        sell(prod, paid = 20_000, customer = "Ali Raza")
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
@@ -183,6 +183,9 @@ class IntegrationTest {
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)
+        assertEquals(2, up.parties.size) // Ali Raza (customer) + Haji Traders (supplier)
+        assertEquals(16_000L, Ledger.totalReceivable(up.parties, up.sales, up.payments))
+        assertEquals(0L, Ledger.totalPayable(up.parties, up.purchases, up.payments))
         val t = Shop()
         assertTrue(t.repo.restoreAll(up) is SaveResult.Success)
         assertTrue(runBlocking { t.repo.integrityIssues() }.isEmpty())

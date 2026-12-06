@@ -2,6 +2,9 @@ package com.mobileshop.manager.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobileshop.manager.domain.Calc
 import com.mobileshop.manager.domain.KindFilter
+import com.mobileshop.manager.domain.total
+import com.mobileshop.manager.ui.components.MessageEffect
+import com.mobileshop.manager.util.Fmt
 import com.mobileshop.manager.ui.components.CenteredProgress
 import com.mobileshop.manager.ui.components.EmptyState
 import com.mobileshop.manager.ui.components.ScreenHeader
@@ -36,6 +42,8 @@ import com.mobileshop.manager.ui.viewmodel.PurchasesViewModel
 fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
     val purchases by vm.purchases.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var payFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    MessageEffect(vm.message, vm::consumeMessage)
     val all = purchases
     if (all == null) {
         CenteredProgress()
@@ -44,6 +52,7 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
     val shown = remember(all, query) {
         Calc.filterRows(all.map { Calc.purchaseRow(it) }, query, KindFilter.ALL, null)
     }
+    val byId = remember(all) { all.associateBy { it.id } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -58,7 +67,16 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
                     else EmptyState("No matches", "Try a different search.")
                 }
             } else {
-                items(shown, key = { it.key }) { row -> TxnItem(row) }
+                items(shown, key = { it.key }) { row ->
+                    val purchase = byId[row.id]
+                    TxnItem(row) {
+                        if (purchase != null && purchase.total - purchase.amountPaid > 0) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { payFor = purchase.id }) { Text("Pay supplier") }
+                            }
+                        }
+                    }
+                }
             }
         }
         ExtendedFloatingActionButton(
@@ -68,6 +86,18 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             text = { Text("New purchase") }
+        )
+    }
+    val target = payFor?.let { byId[it] }
+    if (target != null) {
+        AmountDialog(
+            key = target.id,
+            title = "Pay supplier",
+            info = "${target.supplierName.ifBlank { "Supplier" }} - ${target.itemLabel}, total ${Fmt.money(target.total)}, paid so far ${Fmt.money(target.amountPaid)}",
+            label = "Amount paid now",
+            outstanding = target.total - target.amountPaid,
+            onSave = { amount -> vm.pay(target.id, amount); payFor = null },
+            onDismiss = { payFor = null }
         )
     }
 }

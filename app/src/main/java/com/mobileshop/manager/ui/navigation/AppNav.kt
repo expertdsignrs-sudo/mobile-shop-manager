@@ -34,6 +34,7 @@ import androidx.navigation.navArgument
 import com.mobileshop.manager.data.ShopRepository
 import com.mobileshop.manager.security.BackupPrefs
 import com.mobileshop.manager.security.LockController
+import com.mobileshop.manager.ui.screens.AccountsScreen
 import com.mobileshop.manager.ui.screens.DashboardScreen
 import com.mobileshop.manager.ui.screens.InventoryScreen
 import com.mobileshop.manager.ui.screens.ProductFormScreen
@@ -43,6 +44,7 @@ import com.mobileshop.manager.ui.screens.ReportsScreen
 import com.mobileshop.manager.ui.screens.SaleFormScreen
 import com.mobileshop.manager.ui.screens.SalesScreen
 import com.mobileshop.manager.ui.screens.SettingsScreen
+import com.mobileshop.manager.ui.viewmodel.AccountsViewModel
 import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
 import com.mobileshop.manager.ui.viewmodel.ProductFormViewModel
@@ -63,6 +65,7 @@ object Routes {
     const val PRODUCT_FORM = "product_form?productId={productId}"
     const val SALE_FORM = "sale_form?productId={productId}"
     const val SETTINGS = "settings"
+    const val ACCOUNTS = "accounts"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
@@ -121,7 +124,11 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
             popExitTransition = { fadeOut(tween(160)) }
         ) {
             composable(Routes.DASHBOARD) {
-                DashboardScreen(viewModel<DashboardViewModel>(factory = factory), onSettings = { nav.navigate(Routes.SETTINGS) })
+                DashboardScreen(
+                    viewModel<DashboardViewModel>(factory = factory),
+                    onSettings = { nav.navigate(Routes.SETTINGS) },
+                    onAccounts = { nav.navigate(Routes.ACCOUNTS) }
+                )
             }
             composable(Routes.INVENTORY) {
                 InventoryScreen(
@@ -160,6 +167,9 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                 val id = entry.arguments?.getLong("productId") ?: 0L
                 val vm = viewModel<SaleFormViewModel>(factory = ShopViewModelFactory(repo, id))
                 SaleFormScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.ACCOUNTS) {
+                AccountsScreen(viewModel<AccountsViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(viewModel<SettingsViewModel>(factory = factory), lock, onBack = { nav.popBackStack() })

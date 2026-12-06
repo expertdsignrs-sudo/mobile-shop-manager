@@ -6,7 +6,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.mobileshop.manager.data.Account
 import com.mobileshop.manager.data.BackupCodec
+import com.mobileshop.manager.data.Party
+import com.mobileshop.manager.data.Payment
+import com.mobileshop.manager.domain.AccountBalance
+import com.mobileshop.manager.domain.Issue
+import com.mobileshop.manager.domain.Ledger
+import com.mobileshop.manager.domain.PartyBalance
 import com.mobileshop.manager.data.BackupData
 import com.mobileshop.manager.data.BackupException
 import com.mobileshop.manager.data.Partner
@@ -42,20 +49,90 @@ private val WhileVisible = SharingStarted.WhileSubscribed(5_000)
 
 /** `null` while the first database read is still loading. */
 
+/** Money position taken from the ledgers: what is in cash/bank, what customers owe, what is owed to suppliers. */
+data class LedgerStats(val cashAndBank: Long, val receivable: Long, val payable: Long)
+
 class DashboardViewModel(repo: ShopRepository) : ViewModel() {
     val stats: StateFlow<DashboardStats?> =
         combine(repo.allProducts, repo.allSales, repo.allPurchases) { p, s, pu -> Calc.dashboard(p, s, pu) as DashboardStats? }
             .stateIn(viewModelScope, WhileVisible, null)
+
+    val ledger: StateFlow<LedgerStats?> =
+        combine(repo.allAccounts, repo.allParties, repo.allSales, repo.allPurchases, repo.allPayments) { a, pa, s, pu, pay ->
+            LedgerStats(
+                Ledger.accountBalances(a, pay).sumOf { it.balance },
+                Ledger.totalReceivable(pa, s, pay),
+                Ledger.totalPayable(pa, pu, pay)
+            ) as LedgerStats?
+        }.stateIn(viewModelScope, WhileVisible, null)
 }
+
+class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
+    val state: StateFlow<AccountsState?> =
+        combine(repo.allAccounts, repo.allParties, repo.allSales, repo.allPurchases, repo.allPayments) { a, pa, s, pu, pay ->
+            AccountsState(a, Ledger.accountBalances(a, pay), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay) as AccountsState?
+        }.stateIn(viewModelScope, WhileVisible, null)
+
+    var message by mutableStateOf<String?>(null)
+        private set
+    var checkResult by mutableStateOf<List<Issue>?>(null)
+        private set
+
+    fun consumeMessage() { message = null }
+    fun closeCheck() { checkResult = null }
+
+    fun reverse(paymentId: Long, reason: String) {
+        viewModelScope.launch {
+            val r = try { repo.reversePayment(paymentId, reason) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, "Something went wrong - nothing was changed")
+            }
+            message = if (r is SaveResult.Rejected) r.errors.values.firstOrNull() else "Payment reversed"
+        }
+    }
+
+    fun runCheck() {
+        viewModelScope.launch {
+            checkResult = try { repo.integrityIssues() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                listOf(Issue("Check", "Could not read the data: ${e.message}"))
+            }
+        }
+    }
+}
+
+data class AccountsState(
+    val accounts: List<Account>,
+    val accountBalances: List<AccountBalance>,
+    val partyBalances: List<PartyBalance>,
+    val parties: List<Party>,
+    val sales: List<Sale>,
+    val purchases: List<Purchase>,
+    val payments: List<Payment>
+)
 
 class InventoryViewModel(repo: ShopRepository) : ViewModel() {
     val products: StateFlow<List<Product>?> =
         repo.allProducts.map<List<Product>, List<Product>?> { it }.stateIn(viewModelScope, WhileVisible, null)
 }
 
-class PurchasesViewModel(repo: ShopRepository) : ViewModel() {
+class PurchasesViewModel(private val repo: ShopRepository) : ViewModel() {
     val purchases: StateFlow<List<Purchase>?> =
         repo.allPurchases.map<List<Purchase>, List<Purchase>?> { it }.stateIn(viewModelScope, WhileVisible, null)
+
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    fun consumeMessage() { message = null }
+
+    fun pay(purchaseId: Long, amount: Long) {
+        viewModelScope.launch {
+            val r = try {
+                repo.payPurchase(purchaseId, amount, null, "CASH", "", "", System.currentTimeMillis())
+            } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, "Something went wrong - nothing was changed")
+            }
+            if (r is SaveResult.Rejected) message = r.errors.values.firstOrNull()
+        }
+    }
 }
 
 class SalesViewModel(private val repo: ShopRepository) : ViewModel() {
@@ -69,7 +146,8 @@ class SalesViewModel(private val repo: ShopRepository) : ViewModel() {
 
     fun cancelSale(id: Long) = launchWrite { repo.voidSale(id) }
 
-    fun updatePayment(id: Long, amount: Long) = launchWrite { repo.updatePayment(id, amount) }
+    fun receive(id: Long, amount: Long) =
+        launchWrite { repo.receivePayment(id, amount, null, "CASH", "", "", System.currentTimeMillis()) }
 
     private fun launchWrite(block: suspend () -> SaveResult) {
         viewModelScope.launch {
@@ -472,6 +550,7 @@ class ShopViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val vm: ViewModel = when {
             modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(repo)
+            modelClass.isAssignableFrom(AccountsViewModel::class.java) -> AccountsViewModel(repo)
             modelClass.isAssignableFrom(InventoryViewModel::class.java) -> InventoryViewModel(repo)
             modelClass.isAssignableFrom(SalesViewModel::class.java) -> SalesViewModel(repo)
             modelClass.isAssignableFrom(PurchasesViewModel::class.java) -> PurchasesViewModel(repo)

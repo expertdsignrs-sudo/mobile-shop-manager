@@ -96,7 +96,7 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
                         if (sale != null && !sale.voided) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 if (sale.outstanding > 0) {
-                                    TextButton(onClick = { paymentFor = sale.id }) { Text("Update payment") }
+                                    TextButton(onClick = { paymentFor = sale.id }) { Text("Receive payment") }
                                 }
                                 TextButton(onClick = { cancelFor = sale.id }) {
                                     Text("Cancel sale", color = MaterialTheme.colorScheme.error)
@@ -119,9 +119,13 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
 
     val payTarget = paymentFor?.let { byId[it] }
     if (payTarget != null) {
-        PaymentDialog(
-            sale = payTarget,
-            onSave = { amount -> vm.updatePayment(payTarget.id, amount); paymentFor = null },
+        AmountDialog(
+            key = payTarget.id,
+            title = "Receive payment",
+            info = "${payTarget.customerName} - total ${Fmt.money(payTarget.total)}, received so far ${Fmt.money(payTarget.amountPaid)}",
+            label = "Amount received now",
+            outstanding = payTarget.outstanding,
+            onSave = { amount -> vm.receive(payTarget.id, amount); paymentFor = null },
             onDismiss = { paymentFor = null }
         )
     }
@@ -136,36 +140,4 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
             onDismiss = { cancelFor = null }
         )
     }
-}
-
-@Composable
-private fun PaymentDialog(sale: Sale, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
-    var amount by rememberSaveable(sale.id) { mutableStateOf(sale.amountPaid.toString()) }
-    var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Update payment") },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                Text(
-                    "Total ${Fmt.money(sale.total)} · received so far ${Fmt.money(sale.amountPaid)}",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                MoneyField(
-                    amount, { amount = it; error = null }, "Total amount received",
-                    error = error, imeAction = androidx.compose.ui.text.input.ImeAction.Done
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                when (val v = Validators.validatePaymentAmount(amount, sale.total)) {
-                    is Validated.Valid -> onSave(v.value)
-                    is Validated.Invalid -> error = v.errors[Field.AMOUNT_PAID]
-                }
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } }
-    )
 }

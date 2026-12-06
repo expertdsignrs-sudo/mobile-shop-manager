@@ -43,7 +43,9 @@ data class PurchaseInput(
     val supplierName: String = "",
     val supplierPhone: String = "",
     val purchasedAt: Long = System.currentTimeMillis(),
-    val note: String = ""
+    val note: String = "",
+    val paymentStatus: PaymentStatus = PaymentStatus.PAID,
+    val amountPaid: String = ""
 )
 
 /* ---------- validated data ---------- */
@@ -325,6 +327,22 @@ object Validators {
         if (input.purchasedAt > now + FUTURE_GRACE_MS) e[Field.DATE] = "The purchase date cannot be in the future"
         if (input.note.trim().length > 200) e[Field.NOTE] = "Note is too long (max 200 characters)"
 
+        val purchaseTotal = quantity.toLong() * unitCost
+        var paidNow: Long? = null
+        when (input.paymentStatus) {
+            PaymentStatus.PAID -> paidNow = null
+            PaymentStatus.PENDING -> paidNow = 0L
+            PaymentStatus.PARTIAL -> {
+                val p = parseMoney(input.amountPaid)
+                if (p == null || p <= 0L) e[Field.AMOUNT_PAID] = "Enter the amount paid so far"
+                else if (purchaseTotal > 0 && p >= purchaseTotal) e[Field.AMOUNT_PAID] = "Partial payment must be less than the total ($purchaseTotal)"
+                else paidNow = p
+            }
+        }
+        if (paidNow != null && paidNow < purchaseTotal && supplier.isEmpty()) {
+            e[Field.SUPPLIER_NAME] = "Enter the supplier's name when part of the amount is still owed"
+        }
+
         if (e.isNotEmpty()) return Validated.Invalid(e)
         return Validated.Valid(
             PurchaseData(
@@ -335,7 +353,8 @@ object Validators {
                 supplierName = supplier,
                 supplierPhone = input.supplierPhone.trim(),
                 purchasedAt = input.purchasedAt,
-                note = input.note.trim()
+                note = input.note.trim(),
+                amountPaid = paidNow
             )
         )
     }

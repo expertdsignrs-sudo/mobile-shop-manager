@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,8 +29,9 @@ import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit) {
+fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit) {
     val stats by vm.stats.collectAsState()
+    val ledger by vm.ledger.collectAsState()
     val s = stats
     if (s == null) {
         CenteredProgress()
@@ -76,14 +79,24 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit) {
                 }
             }
         }
-        if (s.outstanding > 0) {
+        ledger?.let { l ->
             item {
-                StatCard(
-                    "Payments still to collect", Fmt.money(s.outstanding),
-                    valueColor = MaterialTheme.colorScheme.primary
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard(
+                        "Cash & bank", Fmt.money(l.cashAndBank), Modifier.weight(1f),
+                        valueColor = if (l.cashAndBank >= 0) Success else Danger
+                    )
+                    StatCard("Customers owe you", Fmt.money(l.receivable), Modifier.weight(1f), valueColor = MaterialTheme.colorScheme.primary)
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("You owe suppliers", Fmt.money(l.payable), Modifier.weight(1f))
+                    StatCard("Net position", Fmt.money(l.cashAndBank + l.receivable - l.payable), Modifier.weight(1f), caption = "cash + owed to you - you owe")
+                }
             }
         }
+        item { TextButton(onClick = onAccounts) { Text("Open accounts & ledgers") } }
         item { SectionTitle("Recent transactions") }
         if (s.recent.isEmpty()) {
             item { EmptyState("Nothing yet", "Add phones in Inventory, then record purchases and sales.") }

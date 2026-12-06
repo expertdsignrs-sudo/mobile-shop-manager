@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mobileshop.manager.domain.Field
+import com.mobileshop.manager.domain.PaymentStatus
 import com.mobileshop.manager.domain.Labels
 import com.mobileshop.manager.domain.PurchaseMode
 import com.mobileshop.manager.ui.components.AppTextField
@@ -114,6 +115,17 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
                 input.supplierPhone, { v -> vm.edit(Field.SUPPLIER_PHONE) { it.copy(supplierPhone = v) } },
                 "Supplier phone (optional)", error = errors[Field.SUPPLIER_PHONE], keyboardType = KeyboardType.Phone
             )
+            SectionTitle("Payment to supplier")
+            ChipRow(
+                PaymentStatus.values().toList(), input.paymentStatus, { it.label },
+                { s -> vm.edit(Field.AMOUNT_PAID) { it.copy(paymentStatus = s) } }
+            )
+            if (input.paymentStatus == PaymentStatus.PARTIAL) {
+                MoneyField(
+                    input.amountPaid, { v -> vm.edit(Field.AMOUNT_PAID) { it.copy(amountPaid = v) } },
+                    "Amount paid so far", error = errors[Field.AMOUNT_PAID]
+                )
+            }
             DateField("Purchase date", input.purchasedAt, { m -> vm.edit(Field.DATE) { it.copy(purchasedAt = m) } }, error = errors[Field.DATE])
             AppTextField(
                 input.note, { v -> vm.edit(Field.NOTE) { it.copy(note = v) } }, "Note (optional)",
