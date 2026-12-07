@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * real Migration so existing shop data is never wiped.
  */
 @Database(
-    entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class, SaleReturn::class, Expense::class, Distribution::class],
-    version = 6,
+    entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class, SaleReturn::class, Expense::class, Distribution::class,
+        ShopProfile::class, Investor::class, CapitalEntry::class, InvestorPayout::class],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,6 +30,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun saleReturnDao(): SaleReturnDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun distributionDao(): DistributionDao
+    abstract fun shopProfileDao(): ShopProfileDao
+    abstract fun investorDao(): InvestorDao
+    abstract fun capitalDao(): CapitalDao
+    abstract fun investorPayoutDao(): InvestorPayoutDao
 
     companion object {
         const val FILE_NAME = "mobile_shop.db"
@@ -68,9 +73,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 7: shop profile, capital partners, cancelled purchases. */
+        val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (m in MIGRATION_6_7_SQL) db.execSQL(m)
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }
@@ -150,4 +162,18 @@ val MIGRATION_5_6_SQL: List<String> = listOf(
     "CREATE TABLE IF NOT EXISTS `distributions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `partnerName` TEXT NOT NULL, `monthStart` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, `paidAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `voided` INTEGER NOT NULL, `voidedAt` INTEGER, FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
     "CREATE INDEX IF NOT EXISTS `index_distributions_accountId` ON `distributions` (`accountId`)",
     "CREATE INDEX IF NOT EXISTS `index_distributions_monthStart` ON `distributions` (`monthStart`)"
+)
+
+val MIGRATION_6_7_SQL: List<String> = listOf(
+    "ALTER TABLE `purchases` ADD COLUMN `voided` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `purchases` ADD COLUMN `voidedAt` INTEGER",
+    "CREATE TABLE IF NOT EXISTS `shop_profile` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `owner` TEXT NOT NULL, `address` TEXT NOT NULL, `phone` TEXT NOT NULL, `whatsapp` TEXT NOT NULL, `ntn` TEXT NOT NULL, `footer` TEXT NOT NULL, `logoFile` TEXT, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `investors` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `phone` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_investors_name` ON `investors` (`name`)",
+    "CREATE TABLE IF NOT EXISTS `capital_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `investorId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, `effectiveAt` INTEGER NOT NULL, `description` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `voided` INTEGER NOT NULL, `voidedAt` INTEGER, FOREIGN KEY(`investorId`) REFERENCES `investors`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_capital_entries_investorId` ON `capital_entries` (`investorId`)",
+    "CREATE INDEX IF NOT EXISTS `index_capital_entries_accountId` ON `capital_entries` (`accountId`)",
+    "CREATE TABLE IF NOT EXISTS `investor_payouts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `investorId` INTEGER NOT NULL, `monthStart` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, `paidAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `voided` INTEGER NOT NULL, `voidedAt` INTEGER, FOREIGN KEY(`investorId`) REFERENCES `investors`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_investor_payouts_investorId` ON `investor_payouts` (`investorId`)",
+    "CREATE INDEX IF NOT EXISTS `index_investor_payouts_accountId` ON `investor_payouts` (`accountId`)"
 )

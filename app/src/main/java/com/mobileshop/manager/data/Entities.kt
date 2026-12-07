@@ -118,7 +118,10 @@ data class Purchase(
     /** Supplier ledger this purchase is booked to (null = paid-in-full cash purchase, no supplier kept). */
     val partyId: Long? = null,
     /** Cached total of the non-reversed payments of this purchase; the payments table is the truth. */
-    val amountPaid: Long = 0
+    val amountPaid: Long = 0,
+    /** A wrong purchase is cancelled, not deleted: it stays in history but no longer counts anywhere. */
+    val voided: Boolean = false,
+    val voidedAt: Long? = null
 )
 
 /** Names of partners / investors used before, so they can be picked again with one tap. */
@@ -184,6 +187,73 @@ data class Distribution(
     val voidedAt: Long? = null
 )
 
+/** The shop's own details, printed on every invoice and report. There is only ever one row (id = 1). */
+@Entity(tableName = "shop_profile")
+data class ShopProfile(
+    @PrimaryKey val id: Long = 1,
+    val name: String = "",
+    val owner: String = "",
+    val address: String = "",
+    val phone: String = "",
+    val whatsapp: String = "",
+    val ntn: String = "",
+    val footer: String = "",
+    /** File name of the logo inside the app's private folder, or null. */
+    val logoFile: String? = null
+)
+
+/** A person who has money invested in the shop (a capital partner). */
+@Entity(tableName = "investors", indices = [Index(value = ["name"], unique = true)])
+data class Investor(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String,
+    val createdAt: Long
+)
+
+/** Money a partner puts into the shop (INVEST) or takes back out (WITHDRAW). Moves cash in or out of an account. */
+@Entity(
+    tableName = "capital_entries",
+    foreignKeys = [
+        ForeignKey(entity = Investor::class, parentColumns = ["id"], childColumns = ["investorId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Account::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT)
+    ],
+    indices = [Index("investorId"), Index("accountId")]
+)
+data class CapitalEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val investorId: Long,
+    val kind: String,
+    val amount: Long,
+    val accountId: Long,
+    val effectiveAt: Long,
+    val description: String,
+    val createdAt: Long,
+    val voided: Boolean = false,
+    val voidedAt: Long? = null
+)
+
+/** Profit actually paid out to a capital partner for one month. Separate from capital withdrawals. */
+@Entity(
+    tableName = "investor_payouts",
+    foreignKeys = [
+        ForeignKey(entity = Investor::class, parentColumns = ["id"], childColumns = ["investorId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Account::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT)
+    ],
+    indices = [Index("investorId"), Index("accountId")]
+)
+data class InvestorPayout(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val investorId: Long,
+    val monthStart: Long,
+    val amount: Long,
+    val accountId: Long,
+    val paidAt: Long,
+    val createdAt: Long,
+    val voided: Boolean = false,
+    val voidedAt: Long? = null
+)
+
 /** Everything the app stores, as one unit (used for backup and restore). */
 data class BackupData(
     val products: List<Product>,
@@ -195,7 +265,11 @@ data class BackupData(
     val payments: List<Payment> = emptyList(),
     val saleReturns: List<SaleReturn> = emptyList(),
     val expenses: List<Expense> = emptyList(),
-    val distributions: List<Distribution> = emptyList()
+    val distributions: List<Distribution> = emptyList(),
+    val shopProfile: ShopProfile? = null,
+    val investors: List<Investor> = emptyList(),
+    val capitalEntries: List<CapitalEntry> = emptyList(),
+    val investorPayouts: List<InvestorPayout> = emptyList()
 )
 
 /** A place money is kept: the cash drawer or a bank / mobile-wallet account. */

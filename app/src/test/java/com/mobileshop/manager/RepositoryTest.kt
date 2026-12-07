@@ -1,5 +1,13 @@
 package com.mobileshop.manager
 
+import com.mobileshop.manager.data.ShopProfile
+import com.mobileshop.manager.data.ShopProfileDao
+import com.mobileshop.manager.data.Investor
+import com.mobileshop.manager.data.InvestorDao
+import com.mobileshop.manager.data.CapitalEntry
+import com.mobileshop.manager.data.CapitalDao
+import com.mobileshop.manager.data.InvestorPayout
+import com.mobileshop.manager.data.InvestorPayoutDao
 import com.mobileshop.manager.data.Account
 import com.mobileshop.manager.data.AccountDao
 import com.mobileshop.manager.data.BackupData
@@ -115,6 +123,11 @@ internal class FakePurchases : PurchaseDao {
         rows.value = rows.value.map { if (it.id == id) it.copy(amountPaid = paid) else it }
         return 1
     }
+    override suspend fun markVoided(id: Long, now: Long): Int {
+        if (rows.value.none { it.id == id && !it.voided }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(voided = true, voidedAt = now) else it }
+        return 1
+    }
     override suspend fun getAll() = rows.value
     override suspend fun deleteAll() { rows.value = emptyList() }
     override suspend fun insertAll(purchases: List<Purchase>) { rows.value = rows.value + purchases }
@@ -221,6 +234,57 @@ internal class FakeDistributions : DistributionDao {
 }
 
 /** A whole repository on in-memory fakes, with handles to look at what was stored. */
+internal class FakeShopProfile : ShopProfileDao {
+    val row = MutableStateFlow<ShopProfile?>(null)
+    override fun observe(): Flow<ShopProfile?> = row
+    override suspend fun get() = row.value
+    override suspend fun save(p: ShopProfile) { row.value = p }
+    override suspend fun deleteAll() { row.value = null }
+}
+
+internal class FakeInvestors : InvestorDao {
+    val rows = MutableStateFlow<List<Investor>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Investor>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun findByName(name: String) = rows.value.firstOrNull { it.name.equals(name, ignoreCase = false) }
+    override suspend fun insert(i: Investor): Long { val id = nextId++; rows.value = rows.value + i.copy(id = id); return id }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(list: List<Investor>) { rows.value = rows.value + list }
+}
+
+internal class FakeCapital : CapitalDao {
+    val rows = MutableStateFlow<List<CapitalEntry>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<CapitalEntry>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insert(c: CapitalEntry): Long { val id = nextId++; rows.value = rows.value + c.copy(id = id); return id }
+    override suspend fun markVoided(id: Long, now: Long): Int {
+        if (rows.value.none { it.id == id && !it.voided }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(voided = true, voidedAt = now) else it }
+        return 1
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(list: List<CapitalEntry>) { rows.value = rows.value + list }
+}
+
+internal class FakeInvestorPayouts : InvestorPayoutDao {
+    val rows = MutableStateFlow<List<InvestorPayout>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<InvestorPayout>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insert(p: InvestorPayout): Long { val id = nextId++; rows.value = rows.value + p.copy(id = id); return id }
+    override suspend fun markVoided(id: Long, now: Long): Int {
+        if (rows.value.none { it.id == id && !it.voided }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(voided = true, voidedAt = now) else it }
+        return 1
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(list: List<InvestorPayout>) { rows.value = rows.value + list }
+}
+
+
 internal class Shop(clockValue: Long = 1_000L) {
     val products = FakeProducts()
     val sales = FakeSales()
@@ -232,7 +296,11 @@ internal class Shop(clockValue: Long = 1_000L) {
     val returns = FakeReturns()
     val expenses = FakeExpenses()
     val distributions = FakeDistributions()
-    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, expenses, distributions, object : Transactor {
+    val shopProfile = FakeShopProfile()
+    val investors = FakeInvestors()
+    val capital = FakeCapital()
+    val investorPayouts = FakeInvestorPayouts()
+    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, expenses, distributions, shopProfile, investors, capital, investorPayouts, object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { clockValue })
     init {
@@ -245,7 +313,7 @@ class RepositoryTest {
     private val sales = FakeSales()
     private val purchases = FakePurchases()
     private val partners = FakePartners()
-    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), FakeReturns(), FakeExpenses(), FakeDistributions(), object : Transactor {
+    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), FakeReturns(), FakeExpenses(), FakeDistributions(), FakeShopProfile(), FakeInvestors(), FakeCapital(), FakeInvestorPayouts(), object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { 1_000L })
 
@@ -373,13 +441,17 @@ class RepositoryTest {
     @Test fun deletingAProductKeepsSalesHistory() = runBlocking {
         val pid = id(repo.addProduct(phone()))
         val sid = id(repo.recordSale(sale(pid)))
-        repo.deleteProduct(pid)
+        // an item that still has a live sale cannot be deleted
+        assertTrue(repo.deleteProduct(pid) is SaveResult.Rejected)
+        assertEquals(1, products.rows.value.size)
+        // once the sale is cancelled the item can go, and the sale keeps its history
+        assertTrue(repo.voidSale(sid) is SaveResult.Success)
+        assertTrue(repo.deleteProduct(pid) is SaveResult.Success)
         assertEquals(0, products.rows.value.size)
         val s = sales.rows.value.single()
         assertEquals(sid, s.id)
         assertNull(s.productId)
         assertEquals("Samsung Galaxy A15 · 8/128 GB · Black", s.itemLabel)
-        assertTrue(repo.voidSale(sid) is SaveResult.Success) // cancelling after deletion must not crash
     }
 
     @Test fun quickBuyThenOneTapSellUpdatesStatusAndProfit() = runBlocking {

@@ -4,6 +4,9 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import com.mobileshop.manager.domain.AccountType
 import com.mobileshop.manager.domain.Costing
+import com.mobileshop.manager.domain.CapitalKind
+import com.mobileshop.manager.domain.InvestmentMath
+import com.mobileshop.manager.domain.InvestorMonth
 import com.mobileshop.manager.domain.Integrity
 import com.mobileshop.manager.domain.Issue
 import com.mobileshop.manager.domain.Ledger
@@ -38,10 +41,14 @@ class ShopRepository(
     private val saleReturns: SaleReturnDao,
     private val expenses: ExpenseDao,
     private val distributions: DistributionDao,
+    private val shopProfiles: ShopProfileDao,
+    private val investors: InvestorDao,
+    private val capital: CapitalDao,
+    private val investorPayouts: InvestorPayoutDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), RoomTransactor(db))
+    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), db.shopProfileDao(), db.investorDao(), db.capitalDao(), db.investorPayoutDao(), RoomTransactor(db))
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
@@ -53,6 +60,10 @@ class ShopRepository(
     val allReturns: Flow<List<SaleReturn>> = saleReturns.observeAll()
     val allExpenses: Flow<List<Expense>> = expenses.observeAll()
     val allDistributions: Flow<List<Distribution>> = distributions.observeAll()
+    val shopProfile: Flow<ShopProfile?> = shopProfiles.observe()
+    val allInvestors: Flow<List<Investor>> = investors.observeAll()
+    val allCapital: Flow<List<CapitalEntry>> = capital.observeAll()
+    val allInvestorPayouts: Flow<List<InvestorPayout>> = investorPayouts.observeAll()
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -78,8 +89,13 @@ class ShopRepository(
                 SaveResult.Rejected(Field.PRODUCT, "This item no longer exists")
             } else {
                 val conflict = imeiConflict(d.imei1, d.imei2, excludeId = id)
+                val hasHistory = purchases.getAll().any { it.productId == id && !it.voided }
                 if (conflict != null) {
                     conflict
+                } else if (hasHistory && d.quantity != current.quantity) {
+                    SaveResult.Rejected(Field.QUANTITY, "Stock of an item that was bought changes only through purchases, sales and returns")
+                } else if (current.imei1 != null && d.quantity != current.quantity) {
+                    SaveResult.Rejected(Field.QUANTITY, "Stock of a phone with an IMEI changes only through purchases, sales and returns")
                 } else {
                     val now = clock()
                     rememberPartner(d.partner, now)
@@ -91,8 +107,46 @@ class ShopRepository(
     }
 
     /** Deletes the stock record only; past sales and purchases keep their own copy of the details. */
-    suspend fun deleteProduct(id: Long) {
-        products.deleteById(id)
+    suspend fun deleteProduct(id: Long): SaveResult = transactor.run {
+        val used = purchases.getAll().any { it.productId == id && !it.voided } || sales.getAll().any { it.productId == id && !it.voided }
+        if (used) {
+            SaveResult.Rejected(Field.PRODUCT, "This item has purchases or sales. Cancel those first (or keep the item with stock 0)")
+        } else {
+            products.deleteById(id)
+            SaveResult.Success(id)
+        }
+    }
+
+    /**
+     * Cancels a purchase made by mistake: it stays in history, the stock it added is taken off, and
+     * every payment made to the supplier is reversed so the supplier balance and cash follow.
+     * Not possible once some of those units were sold (cancel or return those sales first).
+     */
+    suspend fun voidPurchase(id: Long): SaveResult = guarded {
+        transactor.run {
+            val p = purchases.getById(id)
+            if (p == null) {
+                SaveResult.Rejected(Field.PRODUCT, "Purchase not found")
+            } else if (p.voided) {
+                SaveResult.Rejected(Field.PRODUCT, "This purchase is already cancelled")
+            } else {
+                val now = clock()
+                val product = p.productId?.let { products.getById(it) }
+                if (product != null && product.quantity < p.quantity) {
+                    SaveResult.Rejected(Field.PRODUCT, "Some of these units were already sold. Cancel or return those sales first")
+                } else {
+                    for (pay in payments.forPurchase(id)) {
+                        if (pay.reversalOf == null && payments.findReversalOf(pay.id) == null) {
+                            payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = "Purchase cancelled", paidAt = now, createdAt = now))
+                        }
+                    }
+                    purchases.updatePaid(id, 0L)
+                    purchases.markVoided(id, now)
+                    if (product != null) products.decrementStock(product.id, p.quantity, now)
+                    SaveResult.Success(id)
+                }
+            }
+        }
     }
 
     /* ---------------- purchases ---------------- */
@@ -368,6 +422,8 @@ class ShopRepository(
                     val newPaid = if (sale != null) sale.amountPaid - PayKind.paidEffect(pay.kind, pay.amount) else 0L
                     if (sale != null && (newPaid < 0L || newPaid > Ledger.saleTotal(sale))) {
                         SaveResult.Rejected(Field.AMOUNT_PAID, "This payment cannot be reversed because of the returns on this sale")
+                    } else if (sale != null && sale.partyId == null && newPaid < Ledger.saleTotal(sale)) {
+                        SaveResult.Rejected(Field.AMOUNT_PAID, "A walk-in sale must stay fully paid. Cancel the sale instead")
                     } else {
                         val rid = payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = reason.ifBlank { "Reversed" }, paidAt = now, createdAt = now))
                         if (sale != null) sales.updatePaid(sale.id, newPaid)
@@ -448,6 +504,103 @@ class ShopRepository(
         if (distributions.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
     }
 
+
+    /* ---------------- shop profile ---------------- */
+
+    suspend fun saveShopProfile(profile: ShopProfile): SaveResult = transactor.run {
+        if (profile.name.trim().isEmpty()) {
+            SaveResult.Rejected(Field.PARTNER_NAME, "Enter the shop name")
+        } else {
+            shopProfiles.save(profile.copy(id = 1, name = profile.name.trim(), owner = profile.owner.trim(), address = profile.address.trim(), phone = profile.phone.trim(), whatsapp = profile.whatsapp.trim(), ntn = profile.ntn.trim(), footer = profile.footer.trim()))
+            SaveResult.Success(1L)
+        }
+    }
+
+    /* ---------------- capital partners ---------------- */
+
+    /** Adds a partner. A first investment above 0 is booked as an INVEST entry that brings cash into [accountId]. */
+    suspend fun addInvestor(name: String, phone: String, initial: Long, accountId: Long?, at: Long): SaveResult = guarded {
+        transactor.run {
+            val n = name.trim()
+            if (n.isEmpty()) SaveResult.Rejected(Field.PARTNER_NAME, "Enter the partner's name")
+            else if (n.length > 60) SaveResult.Rejected(Field.PARTNER_NAME, "Partner name is too long (max 60 characters)")
+            else if (initial < 0L) SaveResult.Rejected(Field.PARTNER_CAPITAL, "Investment cannot be negative")
+            else if (investors.findByName(n) != null) SaveResult.Rejected(Field.PARTNER_NAME, "A partner with this name already exists")
+            else {
+                val now = clock()
+                val id = investors.insert(Investor(name = n, phone = phone.trim(), createdAt = now))
+                if (initial > 0L) {
+                    capital.insert(CapitalEntry(investorId = id, kind = CapitalKind.INVEST, amount = initial, accountId = accountOrDefault(accountId, now), effectiveAt = at, description = "Initial investment", createdAt = now))
+                }
+                SaveResult.Success(id)
+            }
+        }
+    }
+
+    /** Partner puts in more money ([invest] = true) or takes some back. A withdrawal cannot exceed the partner's capital. */
+    suspend fun changeCapital(investorId: Long, invest: Boolean, amount: Long, accountId: Long?, at: Long, description: String): SaveResult = guarded {
+        transactor.run {
+            val inv = investors.getById(investorId)
+            if (inv == null) SaveResult.Rejected(Field.PARTNER_NAME, "Partner not found")
+            else if (amount <= 0L) SaveResult.Rejected(Field.PARTNER_CAPITAL, "Enter an amount above 0")
+            else {
+                val now = clock()
+                val current = InvestmentMath.currentCapital(investorId, capital.getAll())
+                if (!invest && amount > current) {
+                    SaveResult.Rejected(Field.PARTNER_CAPITAL, "Only $current is invested by this partner")
+                } else {
+                    val acc = accountOrDefault(accountId, now)
+                    val cash = Ledger.accountBalance(accounts.getById(acc)!!, payments.getAll(), expenses.getAll(), distributions.getAll(), capital.getAll(), investorPayouts.getAll())
+                    if (!invest && amount > cash) {
+                        SaveResult.Rejected(Field.PARTNER_CAPITAL, "That account only has $cash")
+                    } else {
+                        val desc = description.trim().ifEmpty { if (invest) "Investment increased" else "Investment withdrawn" }
+                        SaveResult.Success(capital.insert(CapitalEntry(investorId = investorId, kind = if (invest) CapitalKind.INVEST else CapitalKind.WITHDRAW, amount = amount, accountId = acc, effectiveAt = at, description = desc, createdAt = now)))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Cancels a capital entry made by mistake. Rejected if it would leave a partner with negative capital. */
+    suspend fun voidCapitalEntry(id: Long): SaveResult = transactor.run {
+        val all = capital.getAll()
+        val e = all.firstOrNull { it.id == id }
+        if (e == null || e.voided) {
+            SaveResult.Rejected(Field.PARTNER_CAPITAL, "Entry not found or already cancelled")
+        } else if (InvestmentMath.currentCapital(e.investorId, all.filter { it.id != id }) < 0L) {
+            SaveResult.Rejected(Field.PARTNER_CAPITAL, "Cancelling this would leave the partner with negative capital")
+        } else {
+            capital.markVoided(id, clock())
+            SaveResult.Success(id)
+        }
+    }
+
+    /** The profit pool for a month: net profit after expenses and after per-deal partners' shares. */
+    private suspend fun investorMonth(monthStart: Long): InvestorMonth {
+        val range = ProfitMath.monthRange(monthStart)
+        val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll())
+        return InvestmentMath.month(range, report.shopShare, investors.getAll(), capital.getAll(), investorPayouts.getAll())
+    }
+
+    /** Pays a capital partner (part of) the profit of a month. Cannot exceed what is still due; never touches capital. */
+    suspend fun payInvestorProfit(investorId: Long, monthStart: Long, amount: Long, accountId: Long?, paidAt: Long): SaveResult = guarded {
+        transactor.run {
+            val line = investorMonth(monthStart).lines.firstOrNull { it.investor.id == investorId }
+            if (line == null) SaveResult.Rejected(Field.PARTNER_NAME, "This partner has no share in that month")
+            else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
+            else if (amount > line.remaining) SaveResult.Rejected(Field.AMOUNT_PAID, "Only ${maxOf(0L, line.remaining)} is still due to this partner for the month")
+            else {
+                val now = clock()
+                SaveResult.Success(investorPayouts.insert(InvestorPayout(investorId = investorId, monthStart = ProfitMath.monthRange(monthStart).startInclusive, amount = amount, accountId = accountOrDefault(accountId, now), paidAt = paidAt, createdAt = now)))
+            }
+        }
+    }
+
+    suspend fun voidInvestorPayout(id: Long): SaveResult = transactor.run {
+        if (investorPayouts.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
+    }
+
     /** Sets the opening balance of the cash account or of a customer / supplier (money carried in). */
     suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = transactor.run {
         if (parties.setOpening(partyId, opening) == 0) SaveResult.Rejected(Field.PRODUCT, "Not found") else SaveResult.Success(partyId)
@@ -455,14 +608,14 @@ class ShopRepository(
 
     /** Looks at every record and reports anything where two places disagree. Empty = all consistent. */
     suspend fun integrityIssues(): List<Issue> = transactor.run {
-        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll())
+        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll(), investors.getAll(), capital.getAll())
     }
 
     /* ---------------- backup ---------------- */
 
     /** A consistent copy of every record, read inside one transaction. */
     suspend fun exportAll(): BackupData = transactor.run {
-        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll())
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll(), shopProfiles.get(), investors.getAll(), capital.getAll(), investorPayouts.getAll())
     }
 
     /**
@@ -473,6 +626,10 @@ class ShopRepository(
         try {
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
+                investorPayouts.deleteAll()
+                capital.deleteAll()
+                investors.deleteAll()
+                shopProfiles.deleteAll()
                 distributions.deleteAll()
                 expenses.deleteAll()
                 payments.deleteAll()
@@ -491,6 +648,10 @@ class ShopRepository(
                 partners.insertAll(data.partners)
                 saleReturns.insertAll(data.saleReturns)
                 expenses.insertAll(data.expenses)
+                data.shopProfile?.let { shopProfiles.save(it) }
+                investors.insertAll(data.investors)
+                capital.insertAll(data.capitalEntries)
+                investorPayouts.insertAll(data.investorPayouts)
                 distributions.insertAll(data.distributions)
                 payments.insertAll(data.payments)
                 SaveResult.Success()

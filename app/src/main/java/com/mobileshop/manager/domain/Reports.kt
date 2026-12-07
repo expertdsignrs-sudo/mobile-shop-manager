@@ -111,7 +111,7 @@ object Calc {
                 if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
                 if (p.partnerName != null) "Partner ${p.partnerName} ${p.partnerSharePct}%" else null
             ).joinToString(" · "),
-            amount = p.total, status = PaymentStatus.of(p.total, p.amountPaid), voided = false,
+            amount = p.total, status = PaymentStatus.of(p.total, p.amountPaid), voided = p.voided,
             searchText = listOf(p.itemLabel, p.supplierName, p.supplierPhone, p.imei1, p.imei2, p.note, p.partnerName, "purchase")
                 .filterNotNull().joinToString(" ").lowercase()
         )
@@ -127,9 +127,9 @@ object Calc {
             salesTotal = salesTotal,
             costOfGoods = cogs,
             grossProfit = salesTotal - cogs,
-            purchasesCount = purchases.size,
-            unitsPurchased = purchases.sumOf { it.quantity },
-            purchasesTotal = purchases.sumOf { it.total },
+            purchasesCount = purchases.count { !it.voided },
+            unitsPurchased = purchases.filter { !it.voided }.sumOf { it.quantity },
+            purchasesTotal = purchases.filter { !it.voided }.sumOf { it.total },
             collected = active.sumOf { it.amountPaid },
             outstanding = active.sumOf { it.outstanding },
             partnerShare = active.sumOf { it.partnerShare },

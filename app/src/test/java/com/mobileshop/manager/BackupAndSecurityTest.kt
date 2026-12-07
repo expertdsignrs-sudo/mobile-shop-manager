@@ -41,7 +41,7 @@ class BackupAndSecurityTest {
         val text = BackupCodec.encode(data, exportedAt = 123)
         val back = BackupCodec.decode(text)
         assertEquals(data, back)
-        assertEquals("1 phones, 1 sales, 1 purchases, 1 partners, 0 accounts, 0 customers/suppliers, 0 payments, 0 returns, 0 expenses, 0 partner payouts", BackupCodec.summary(back))
+        assertEquals("1 phones, 1 sales, 1 purchases, 1 partners, 0 accounts, 0 customers/suppliers, 0 payments, 0 returns, 0 expenses, 0 partner payouts, 0 capital partners, 0 capital entries", BackupCodec.summary(back))
     }
 
     @Test fun damagedOrForeignFilesAreRejected() {
@@ -51,7 +51,7 @@ class BackupAndSecurityTest {
         assertTrue(fails("[1,2]").contains("not a Mobile Shop Manager"))
         assertTrue(fails("{\"app\":\"Other\"}").contains("not a Mobile Shop Manager"))
         val good = BackupCodec.encode(data, 1)
-        assertTrue(fails(good.replace("\"formatVersion\":5", "\"formatVersion\":99")).contains("newer version"))
+        assertTrue(fails(good.replace("\"formatVersion\":6", "\"formatVersion\":99")).contains("newer version"))
         assertTrue(fails(good.replace("\"imei1\":\"354648879797994\"", "\"imei1\":\"123\"")).contains("imei1"))
         assertTrue(fails(good.replace("\"purchasePrice\":90000", "\"purchasePrice\":-5")).contains("purchasePrice"))
         assertTrue(fails(good.replace("\"partnerSharePct\":40", "\"partnerSharePct\":400")).contains("partnerSharePct"))

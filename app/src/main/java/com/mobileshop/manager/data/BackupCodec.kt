@@ -11,7 +11,7 @@ class BackupException(message: String) : Exception(message)
  */
 object BackupCodec {
     const val APP = "MobileShopManager"
-    const val FORMAT_VERSION = 5
+    const val FORMAT_VERSION = 6
 
     fun encode(data: BackupData, exportedAt: Long): String {
         val root = linkedMapOf<String, Any?>(
@@ -43,7 +43,7 @@ object BackupCodec {
                     "supplierName" to p.supplierName, "supplierPhone" to p.supplierPhone, "quantity" to p.quantity,
                     "unitCost" to p.unitCost, "purchasedAt" to p.purchasedAt, "note" to p.note, "createdAt" to p.createdAt,
                     "partnerName" to p.partnerName, "partnerCapital" to p.partnerCapital, "partnerSharePct" to p.partnerSharePct,
-                    "partyId" to p.partyId, "amountPaid" to p.amountPaid
+                    "partyId" to p.partyId, "amountPaid" to p.amountPaid, "voided" to p.voided, "voidedAt" to p.voidedAt
                 )
             },
             "partners" to data.partners.map { p ->
@@ -61,6 +61,18 @@ object BackupCodec {
             "distributions" to data.distributions.map { a ->
                 linkedMapOf<String, Any?>("id" to a.id, "partnerName" to a.partnerName, "monthStart" to a.monthStart, "amount" to a.amount, "accountId" to a.accountId, "paidAt" to a.paidAt, "createdAt" to a.createdAt, "voided" to a.voided, "voidedAt" to a.voidedAt)
             },
+            "shopProfile" to data.shopProfile?.let { s ->
+                linkedMapOf<String, Any?>("name" to s.name, "owner" to s.owner, "address" to s.address, "phone" to s.phone, "whatsapp" to s.whatsapp, "ntn" to s.ntn, "footer" to s.footer)
+            },
+            "investors" to data.investors.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "name" to a.name, "phone" to a.phone, "createdAt" to a.createdAt)
+            },
+            "capitalEntries" to data.capitalEntries.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "investorId" to a.investorId, "kind" to a.kind, "amount" to a.amount, "accountId" to a.accountId, "effectiveAt" to a.effectiveAt, "description" to a.description, "createdAt" to a.createdAt, "voided" to a.voided, "voidedAt" to a.voidedAt)
+            },
+            "investorPayouts" to data.investorPayouts.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "investorId" to a.investorId, "monthStart" to a.monthStart, "amount" to a.amount, "accountId" to a.accountId, "paidAt" to a.paidAt, "createdAt" to a.createdAt, "voided" to a.voided, "voidedAt" to a.voidedAt)
+            },
             "saleReturns" to data.saleReturns.map { a ->
                 linkedMapOf<String, Any?>("id" to a.id, "saleId" to a.saleId, "quantity" to a.quantity, "refundAmount" to a.refundAmount, "reason" to a.reason, "returnedAt" to a.returnedAt, "createdAt" to a.createdAt)
             },
@@ -77,7 +89,7 @@ object BackupCodec {
 
     /** Counts shown to the user before they confirm a restore. */
     fun summary(d: BackupData): String =
-        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments, ${d.saleReturns.size} returns, ${d.expenses.size} expenses, ${d.distributions.size} partner payouts"
+        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments, ${d.saleReturns.size} returns, ${d.expenses.size} expenses, ${d.distributions.size} partner payouts, ${d.investors.size} capital partners, ${d.capitalEntries.size} capital entries"
 
     fun decode(text: String): BackupData {
         val parsed: Any? = try {
@@ -128,6 +140,37 @@ object BackupCodec {
             val r = Reader(o, "partner payout #${i + 1}")
             Distribution(id = r.id(), partnerName = r.text("partnerName"), monthStart = r.long("monthStart"), amount = r.long("amount"), accountId = r.long("accountId"), paidAt = r.long("paidAt"), createdAt = r.long("createdAt"), voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"))
         }
+        val investors = (root["investors"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "partner #${i + 1}")
+            Investor(id = r.id(), name = r.text("name"), phone = r.text("phone"), createdAt = r.long("createdAt"))
+        }
+        val capitalEntries = (root["capitalEntries"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "capital entry #${i + 1}")
+            CapitalEntry(id = r.id(), investorId = r.long("investorId"), kind = r.oneOf("kind", "INVEST", "WITHDRAW"), amount = r.long("amount"), accountId = r.long("accountId"), effectiveAt = r.long("effectiveAt"), description = r.text("description"), createdAt = r.long("createdAt"), voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"))
+        }
+        val investorPayouts = (root["investorPayouts"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "partner profit payout #${i + 1}")
+            InvestorPayout(id = r.id(), investorId = r.long("investorId"), monthStart = r.long("monthStart"), amount = r.long("amount"), accountId = r.long("accountId"), paidAt = r.long("paidAt"), createdAt = r.long("createdAt"), voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"))
+        }
+        val shopProfile = (root["shopProfile"] as? Map<*, *>)?.let { m ->
+            val r = Reader(m, "shop details")
+            ShopProfile(id = 1, name = r.text("name"), owner = r.text("owner"), address = r.text("address"), phone = r.text("phone"), whatsapp = r.text("whatsapp"), ntn = r.text("ntn"), footer = r.text("footer"), logoFile = null)
+        }
+        requireUnique(investors.map { it.id }, "partner ids")
+        requireUnique(investors.map { it.name.lowercase() }, "partner names")
+        requireUnique(capitalEntries.map { it.id }, "capital entry ids")
+        requireUnique(investorPayouts.map { it.id }, "partner payout ids")
+        val investorIdSet = investors.map { it.id }.toSet()
+        val acctIdSet = accounts.map { it.id }.toSet()
+        for (c in capitalEntries) {
+            if (c.investorId !in investorIdSet) throw BackupException("A capital entry points to a partner that is not in the backup")
+            if (c.accountId !in acctIdSet) throw BackupException("A capital entry points to an account that is not in the backup")
+            if (c.amount <= 0L) throw BackupException("A capital entry has an amount that is not above 0")
+        }
+        for (c in investorPayouts) {
+            if (c.investorId !in investorIdSet) throw BackupException("A partner profit payout points to a partner that is not in the backup")
+            if (c.accountId !in acctIdSet) throw BackupException("A partner profit payout points to an account that is not in the backup")
+        }
         requireUnique(expenses.map { it.id }, "expense ids")
         requireUnique(distributions.map { it.id }, "payout ids")
         val acctIds = accounts.map { it.id }.toSet()
@@ -159,7 +202,7 @@ object BackupCodec {
         requireUnique(partners.map { it.name.lowercase() }, "partner names")
         val imeis = products.flatMap { listOfNotNull(it.imei1, it.imei2) }
         requireUnique(imeis, "IMEI numbers")
-        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments, saleReturns, expenses, distributions)
+        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments, saleReturns, expenses, distributions, shopProfile, investors, capitalEntries, investorPayouts)
         return if (version < 2L) upgradeV1(data) else data
     }
 
@@ -249,7 +292,8 @@ object BackupCodec {
             quantity = r.int("quantity"), unitCost = r.long("unitCost"), purchasedAt = r.long("purchasedAt"),
             note = r.text("note"), createdAt = r.long("createdAt"),
             partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct"),
-            partyId = r.longOrNull("partyId"), amountPaid = r.longOr("amountPaid", 0)
+            partyId = r.longOrNull("partyId"), amountPaid = r.longOr("amountPaid", 0),
+            voided = r.boolOr("voided", false), voidedAt = r.longOrNull("voidedAt")
         )
         r.nonNegative(p.unitCost, "unitCost"); r.nonNegative(p.quantity.toLong(), "quantity"); r.nonNegative(p.amountPaid, "amountPaid")
         return p
@@ -265,6 +309,7 @@ object BackupCodec {
         fun longOrNull(f: String): Long? = if (m[f] == null) null else (m[f] as? Long ?: bad(f))
         fun longOr(f: String, d: Long): Long = if (m[f] == null) d else (m[f] as? Long ?: bad(f))
         fun int(f: String): Int = long(f).let { if (it < Int.MIN_VALUE || it > Int.MAX_VALUE) bad(f) else it.toInt() }
+        fun boolOr(f: String, d: Boolean): Boolean = if (m[f] == null) d else (m[f] as? Boolean ?: bad(f))
         fun bool(f: String): Boolean = m[f] as? Boolean ?: bad(f)
         fun text(f: String): String = m[f] as? String ?: bad(f)
         fun textOrNull(f: String): String? = if (m[f] == null) null else (m[f] as? String ?: bad(f))

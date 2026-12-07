@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mobileshop.manager.data.Account
+import com.mobileshop.manager.data.CapitalEntry
+import com.mobileshop.manager.data.InvestorPayout
 import com.mobileshop.manager.data.Distribution
 import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.domain.MonthReport
@@ -68,8 +70,9 @@ class DashboardViewModel(repo: ShopRepository) : ViewModel() {
     val ledger: StateFlow<LedgerStats?> =
         combine(
             combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
-            combine(repo.allPurchases, repo.allPayments, repo.allExpenses, repo.allDistributions) { pu, pay, ex, di -> listOf(pu, pay, ex, di) }
-        ) { (a, pa, s), rest ->
+            combine(repo.allPurchases, repo.allPayments, repo.allExpenses, repo.allDistributions) { pu, pay, ex, di -> listOf(pu, pay, ex, di) },
+            combine(repo.allCapital, repo.allInvestorPayouts) { c, ip -> Pair(c, ip) }
+        ) { (a, pa, s), rest, (cap, ip) ->
             @Suppress("UNCHECKED_CAST")
             val pu = rest[0] as List<Purchase>
             @Suppress("UNCHECKED_CAST")
@@ -79,7 +82,7 @@ class DashboardViewModel(repo: ShopRepository) : ViewModel() {
             @Suppress("UNCHECKED_CAST")
             val di = rest[3] as List<Distribution>
             LedgerStats(
-                Ledger.accountBalances(a, pay, ex, di).sumOf { it.balance },
+                Ledger.accountBalances(a, pay, ex, di, cap, ip).sumOf { it.balance },
                 Ledger.totalReceivable(pa, s, pay),
                 Ledger.totalPayable(pa, pu, pay)
             ) as LedgerStats?
@@ -132,9 +135,17 @@ class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
         combine(
             combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
             combine(repo.allPurchases, repo.allPayments, repo.allReturns) { pu, pay, ret -> Triple(pu, pay, ret) },
-            combine(repo.allExpenses, repo.allDistributions) { ex, di -> Pair(ex, di) }
-        ) { (a, pa, s), (pu, pay, ret), (ex, di) ->
-            AccountsState(a, Ledger.accountBalances(a, pay, ex, di), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
+            combine(repo.allExpenses, repo.allDistributions, repo.allCapital, repo.allInvestorPayouts) { ex, di, cap, ip -> listOf(ex, di, cap, ip) }
+        ) { (a, pa, s), (pu, pay, ret), extra ->
+            @Suppress("UNCHECKED_CAST")
+            val ex = extra[0] as List<Expense>
+            @Suppress("UNCHECKED_CAST")
+            val di = extra[1] as List<Distribution>
+            @Suppress("UNCHECKED_CAST")
+            val cap = extra[2] as List<CapitalEntry>
+            @Suppress("UNCHECKED_CAST")
+            val ip = extra[3] as List<InvestorPayout>
+            AccountsState(a, Ledger.accountBalances(a, pay, ex, di, cap, ip), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
         }.stateIn(viewModelScope, WhileVisible, null)
 
     var message by mutableStateOf<String?>(null)
@@ -317,9 +328,12 @@ class ProductFormViewModel(private val repo: ShopRepository, val productId: Long
         saving = true
         viewModelScope.launch {
             try {
-                repo.deleteProduct(productId)
+                val r = repo.deleteProduct(productId)
                 saving = false
-                onDeleted()
+                when (r) {
+                    is SaveResult.Success -> onDeleted()
+                    is SaveResult.Rejected -> message = r.errors.values.firstOrNull() ?: "Could not delete"
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

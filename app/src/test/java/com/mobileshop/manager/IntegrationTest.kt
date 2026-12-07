@@ -45,7 +45,7 @@ class IntegrationTest {
     private fun productOf(purchaseId: Long) = s.purchases.rows.value.first { it.id == purchaseId }.productId!!
 
     private fun issues() = runBlocking { s.repo.integrityIssues() }
-    private fun cash() = Ledger.accountBalances(s.accounts.rows.value, s.payments.rows.value, s.expenses.rows.value, s.distributions.rows.value).sumOf { it.balance }
+    private fun cash() = Ledger.accountBalances(s.accounts.rows.value, s.payments.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.capital.rows.value, s.investorPayouts.rows.value).sumOf { it.balance }
 
     @Test fun purchaseUpdatesStockSupplierAndCash() = runBlocking {
         val pu = id(buy("490154203237518", paid = 10_000))
@@ -182,7 +182,7 @@ class IntegrationTest {
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
-        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*5"), "\"formatVersion\":1")
+        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*6"), "\"formatVersion\":1")
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)

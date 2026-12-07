@@ -98,6 +98,9 @@ interface PurchaseDao {
     @Query("SELECT * FROM purchases WHERE id = :id")
     suspend fun getById(id: Long): Purchase?
 
+    @Query("UPDATE purchases SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
+    suspend fun markVoided(id: Long, now: Long): Int
+
     @Query("UPDATE purchases SET amountPaid = :paid WHERE id = :id")
     suspend fun updatePaid(id: Long, paid: Long): Int
 
@@ -247,6 +250,87 @@ interface DistributionDao {
 
     @Insert
     suspend fun insertAll(list: List<Distribution>)
+}
+
+@Dao
+interface ShopProfileDao {
+    @Query("SELECT * FROM shop_profile WHERE id = 1")
+    fun observe(): Flow<ShopProfile?>
+
+    @Query("SELECT * FROM shop_profile WHERE id = 1")
+    suspend fun get(): ShopProfile?
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun save(profile: ShopProfile)
+
+    @Query("DELETE FROM shop_profile")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface InvestorDao {
+    @Query("SELECT * FROM investors ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<Investor>>
+
+    @Query("SELECT * FROM investors ORDER BY id")
+    suspend fun getAll(): List<Investor>
+
+    @Query("SELECT * FROM investors WHERE id = :id")
+    suspend fun getById(id: Long): Investor?
+
+    @Query("SELECT * FROM investors WHERE LOWER(name) = LOWER(:name) LIMIT 1")
+    suspend fun findByName(name: String): Investor?
+
+    @Insert
+    suspend fun insert(i: Investor): Long
+
+    @Query("DELETE FROM investors")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(list: List<Investor>)
+}
+
+@Dao
+interface CapitalDao {
+    @Query("SELECT * FROM capital_entries ORDER BY effectiveAt DESC, id DESC")
+    fun observeAll(): Flow<List<CapitalEntry>>
+
+    @Query("SELECT * FROM capital_entries ORDER BY id")
+    suspend fun getAll(): List<CapitalEntry>
+
+    @Insert
+    suspend fun insert(e: CapitalEntry): Long
+
+    @Query("UPDATE capital_entries SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
+    suspend fun markVoided(id: Long, now: Long): Int
+
+    @Query("DELETE FROM capital_entries")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(list: List<CapitalEntry>)
+}
+
+@Dao
+interface InvestorPayoutDao {
+    @Query("SELECT * FROM investor_payouts ORDER BY paidAt DESC, id DESC")
+    fun observeAll(): Flow<List<InvestorPayout>>
+
+    @Query("SELECT * FROM investor_payouts ORDER BY id")
+    suspend fun getAll(): List<InvestorPayout>
+
+    @Insert
+    suspend fun insert(p: InvestorPayout): Long
+
+    @Query("UPDATE investor_payouts SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
+    suspend fun markVoided(id: Long, now: Long): Int
+
+    @Query("DELETE FROM investor_payouts")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(list: List<InvestorPayout>)
 }
 
 @Dao
