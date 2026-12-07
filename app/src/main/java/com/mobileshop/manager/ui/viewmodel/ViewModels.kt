@@ -2,12 +2,18 @@ package com.mobileshop.manager.ui.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mobileshop.manager.data.Account
+import com.mobileshop.manager.data.Distribution
+import com.mobileshop.manager.data.Expense
+import com.mobileshop.manager.domain.MonthReport
+import com.mobileshop.manager.domain.PeriodMath
+import com.mobileshop.manager.domain.ProfitMath
 import com.mobileshop.manager.data.BackupCodec
 import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.Payment
@@ -61,22 +67,75 @@ class DashboardViewModel(repo: ShopRepository) : ViewModel() {
             .stateIn(viewModelScope, WhileVisible, null)
 
     val ledger: StateFlow<LedgerStats?> =
-        combine(repo.allAccounts, repo.allParties, repo.allSales, repo.allPurchases, repo.allPayments) { a, pa, s, pu, pay ->
+        combine(
+            combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
+            combine(repo.allPurchases, repo.allPayments, repo.allExpenses, repo.allDistributions) { pu, pay, ex, di -> listOf(pu, pay, ex, di) }
+        ) { (a, pa, s), rest ->
+            @Suppress("UNCHECKED_CAST")
+            val pu = rest[0] as List<Purchase>
+            @Suppress("UNCHECKED_CAST")
+            val pay = rest[1] as List<Payment>
+            @Suppress("UNCHECKED_CAST")
+            val ex = rest[2] as List<Expense>
+            @Suppress("UNCHECKED_CAST")
+            val di = rest[3] as List<Distribution>
             LedgerStats(
-                Ledger.accountBalances(a, pay).sumOf { it.balance },
+                Ledger.accountBalances(a, pay, ex, di).sumOf { it.balance },
                 Ledger.totalReceivable(pa, s, pay),
                 Ledger.totalPayable(pa, pu, pay)
             ) as LedgerStats?
         }.stateIn(viewModelScope, WhileVisible, null)
+
+    /** This month's net profit for the dashboard. */
+    val thisMonth: StateFlow<MonthReport?> =
+        combine(repo.allSales, repo.allExpenses, repo.allDistributions) { s, e, d ->
+            ProfitMath.month(ProfitMath.monthRange(System.currentTimeMillis()), s, e, d) as MonthReport?
+        }.stateIn(viewModelScope, WhileVisible, null)
 }
+
+class ProfitViewModel(private val repo: ShopRepository) : ViewModel() {
+    var anchor by mutableStateOf(System.currentTimeMillis())
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    val data: StateFlow<ProfitState?> =
+        combine(repo.allSales, repo.allExpenses, repo.allDistributions) { s, e, d -> Triple(s, e, d) }
+            .combine(snapshotFlow { anchor }) { (s, e, d), a ->
+                val range = ProfitMath.monthRange(a)
+                ProfitState(ProfitMath.month(range, s, e, d), e.filter { it.spentAt in range }, d.filter { it.monthStart == range.startInclusive }) as ProfitState?
+            }.stateIn(viewModelScope, WhileVisible, null)
+
+    fun shift(steps: Int) { anchor = PeriodMath.shift(ReportPeriod.MONTH, anchor, steps) }
+    fun consumeMessage() { message = null }
+
+    private fun write(block: suspend () -> SaveResult) {
+        viewModelScope.launch {
+            val r = try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, "Something went wrong - nothing was changed")
+            }
+            if (r is SaveResult.Rejected) message = r.errors.values.firstOrNull()
+        }
+    }
+
+    fun addExpense(category: String, amount: Long, note: String) =
+        write { repo.addExpense(category, amount, null, note, minOf(System.currentTimeMillis(), PeriodMath.rangeFor(ReportPeriod.MONTH, anchor).endExclusive - 1)) }
+    fun voidExpense(id: Long) = write { repo.voidExpense(id) }
+    fun payPartner(name: String, monthStart: Long, amount: Long) =
+        write { repo.payPartner(name, monthStart, amount, null, System.currentTimeMillis()) }
+    fun voidPayout(id: Long) = write { repo.voidPartnerPayout(id) }
+}
+
+data class ProfitState(val report: MonthReport, val expenses: List<Expense>, val payouts: List<Distribution>)
 
 class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
     val state: StateFlow<AccountsState?> =
         combine(
             combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
-            combine(repo.allPurchases, repo.allPayments, repo.allReturns) { pu, pay, ret -> Triple(pu, pay, ret) }
-        ) { (a, pa, s), (pu, pay, ret) ->
-            AccountsState(a, Ledger.accountBalances(a, pay), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
+            combine(repo.allPurchases, repo.allPayments, repo.allReturns) { pu, pay, ret -> Triple(pu, pay, ret) },
+            combine(repo.allExpenses, repo.allDistributions) { ex, di -> Pair(ex, di) }
+        ) { (a, pa, s), (pu, pay, ret), (ex, di) ->
+            AccountsState(a, Ledger.accountBalances(a, pay, ex, di), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
         }.stateIn(viewModelScope, WhileVisible, null)
 
     var message by mutableStateOf<String?>(null)
@@ -639,6 +698,7 @@ class ShopViewModelFactory(
         val vm: ViewModel = when {
             modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(repo)
             modelClass.isAssignableFrom(AccountsViewModel::class.java) -> AccountsViewModel(repo)
+            modelClass.isAssignableFrom(ProfitViewModel::class.java) -> ProfitViewModel(repo)
             modelClass.isAssignableFrom(InventoryViewModel::class.java) -> InventoryViewModel(repo)
             modelClass.isAssignableFrom(SalesViewModel::class.java) -> SalesViewModel(repo)
             modelClass.isAssignableFrom(PurchasesViewModel::class.java) -> PurchasesViewModel(repo)

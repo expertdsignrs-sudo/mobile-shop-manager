@@ -208,6 +208,48 @@ interface SaleReturnDao {
 }
 
 @Dao
+interface ExpenseDao {
+    @Query("SELECT * FROM expenses ORDER BY spentAt DESC, id DESC")
+    fun observeAll(): Flow<List<Expense>>
+
+    @Query("SELECT * FROM expenses ORDER BY id")
+    suspend fun getAll(): List<Expense>
+
+    @Insert
+    suspend fun insert(e: Expense): Long
+
+    @Query("UPDATE expenses SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
+    suspend fun markVoided(id: Long, now: Long): Int
+
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(list: List<Expense>)
+}
+
+@Dao
+interface DistributionDao {
+    @Query("SELECT * FROM distributions ORDER BY paidAt DESC, id DESC")
+    fun observeAll(): Flow<List<Distribution>>
+
+    @Query("SELECT * FROM distributions ORDER BY id")
+    suspend fun getAll(): List<Distribution>
+
+    @Insert
+    suspend fun insert(d: Distribution): Long
+
+    @Query("UPDATE distributions SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
+    suspend fun markVoided(id: Long, now: Long): Int
+
+    @Query("DELETE FROM distributions")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(list: List<Distribution>)
+}
+
+@Dao
 interface PartnerDao {
     @Query("SELECT * FROM partners ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<Partner>>

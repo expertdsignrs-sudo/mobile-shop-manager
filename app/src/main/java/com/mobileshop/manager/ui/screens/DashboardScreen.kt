@@ -29,9 +29,10 @@ import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit) {
+fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit, onProfit: () -> Unit) {
     val stats by vm.stats.collectAsState()
     val ledger by vm.ledger.collectAsState()
+    val month by vm.thisMonth.collectAsState()
     val s = stats
     if (s == null) {
         CenteredProgress()
@@ -96,7 +97,23 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: 
                 }
             }
         }
-        item { TextButton(onClick = onAccounts) { Text("Open accounts & ledgers") } }
+        month?.let { m ->
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("Expenses this month", Fmt.money(m.expenseTotal), Modifier.weight(1f))
+                    StatCard(
+                        "Net profit this month", Fmt.money(m.netProfit), Modifier.weight(1f),
+                        valueColor = if (m.netProfit >= 0) Success else Danger, caption = "gross profit - expenses"
+                    )
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onAccounts) { Text("Accounts & ledgers") }
+                TextButton(onClick = onProfit) { Text("Profit & expenses") }
+            }
+        }
         item { SectionTitle("Recent transactions") }
         if (s.recent.isEmpty()) {
             item { EmptyState("Nothing yet", "Add phones in Inventory, then record purchases and sales.") }

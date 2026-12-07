@@ -6,6 +6,10 @@ import com.mobileshop.manager.data.BackupData
 import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.PartyDao
 import com.mobileshop.manager.data.Payment
+import com.mobileshop.manager.data.Distribution
+import com.mobileshop.manager.data.DistributionDao
+import com.mobileshop.manager.data.Expense
+import com.mobileshop.manager.data.ExpenseDao
 import com.mobileshop.manager.data.SaleReturn
 import com.mobileshop.manager.data.SaleReturnDao
 import com.mobileshop.manager.data.PaymentDao
@@ -186,6 +190,36 @@ internal class FakeReturns : SaleReturnDao {
     override suspend fun insertAll(returns: List<SaleReturn>) { rows.value = rows.value + returns }
 }
 
+internal class FakeExpenses : ExpenseDao {
+    val rows = MutableStateFlow<List<Expense>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Expense>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insert(e: Expense): Long { val id = nextId++; rows.value = rows.value + e.copy(id = id); return id }
+    override suspend fun markVoided(id: Long, now: Long): Int {
+        if (rows.value.none { it.id == id && !it.voided }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(voided = true, voidedAt = now) else it }
+        return 1
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(list: List<Expense>) { rows.value = rows.value + list }
+}
+
+internal class FakeDistributions : DistributionDao {
+    val rows = MutableStateFlow<List<Distribution>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<Distribution>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insert(d: Distribution): Long { val id = nextId++; rows.value = rows.value + d.copy(id = id); return id }
+    override suspend fun markVoided(id: Long, now: Long): Int {
+        if (rows.value.none { it.id == id && !it.voided }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(voided = true, voidedAt = now) else it }
+        return 1
+    }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(list: List<Distribution>) { rows.value = rows.value + list }
+}
+
 /** A whole repository on in-memory fakes, with handles to look at what was stored. */
 internal class Shop(clockValue: Long = 1_000L) {
     val products = FakeProducts()
@@ -196,7 +230,9 @@ internal class Shop(clockValue: Long = 1_000L) {
     val parties = FakeParties()
     val payments = FakePayments()
     val returns = FakeReturns()
-    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, object : Transactor {
+    val expenses = FakeExpenses()
+    val distributions = FakeDistributions()
+    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, expenses, distributions, object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { clockValue })
     init {
@@ -209,7 +245,7 @@ class RepositoryTest {
     private val sales = FakeSales()
     private val purchases = FakePurchases()
     private val partners = FakePartners()
-    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), FakeReturns(), object : Transactor {
+    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), FakeReturns(), FakeExpenses(), FakeDistributions(), object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { 1_000L })
 

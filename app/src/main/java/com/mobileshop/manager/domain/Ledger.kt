@@ -1,6 +1,8 @@
 package com.mobileshop.manager.domain
 
 import com.mobileshop.manager.data.Account
+import com.mobileshop.manager.data.Distribution
+import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.Payment
 import com.mobileshop.manager.data.Product
@@ -56,11 +58,14 @@ object Ledger {
     fun purchaseTotal(p: Purchase): Long = p.unitCost * p.quantity
 
     /** Money in the account: opening + receipts - payouts. */
-    fun accountBalance(a: Account, payments: List<Payment>): Long =
-        a.openingBalance + payments.filter { it.accountId == a.id }.sumOf { PayKind.cashEffect(it.kind, it.amount) }
+    fun accountBalance(a: Account, payments: List<Payment>, expenses: List<Expense> = emptyList(), distributions: List<Distribution> = emptyList()): Long =
+        a.openingBalance +
+            payments.filter { it.accountId == a.id }.sumOf { PayKind.cashEffect(it.kind, it.amount) } -
+            expenses.filter { it.accountId == a.id && !it.voided }.sumOf { it.amount } -
+            distributions.filter { it.accountId == a.id && !it.voided }.sumOf { it.amount }
 
-    fun accountBalances(accounts: List<Account>, payments: List<Payment>): List<AccountBalance> =
-        accounts.map { AccountBalance(it, accountBalance(it, payments)) }
+    fun accountBalances(accounts: List<Account>, payments: List<Payment>, expenses: List<Expense> = emptyList(), distributions: List<Distribution> = emptyList()): List<AccountBalance> =
+        accounts.map { AccountBalance(it, accountBalance(it, payments, expenses, distributions)) }
 
     /** What the customer owes us: opening + their (not cancelled) sales - what they paid. */
     fun customerBalance(p: Party, sales: List<Sale>, payments: List<Payment>): Long =
@@ -127,7 +132,9 @@ object Integrity {
     fun check(
         products: List<Product>, sales: List<Sale>, purchases: List<Purchase>,
         accounts: List<Account>, parties: List<Party>, payments: List<Payment>,
-        returns: List<SaleReturn> = emptyList()
+        returns: List<SaleReturn> = emptyList(),
+        expenses: List<Expense> = emptyList(),
+        distributions: List<Distribution> = emptyList()
     ): List<Issue> {
         val issues = mutableListOf<Issue>()
         val accountIds = accounts.map { it.id }.toSet()
@@ -162,6 +169,14 @@ object Integrity {
                 if (orig == null) issues += Issue("Payment #${pay.id}", "reverses a payment that does not exist")
                 else if (orig.amount + pay.amount != 0L) issues += Issue("Payment #${pay.id}", "does not exactly cancel payment #${orig.id}")
             } else if (pay.amount <= 0) issues += Issue("Payment #${pay.id}", "amount must be positive")
+        }
+        for (x in expenses) {
+            if (x.amount <= 0) issues += Issue("Expense #${x.id}", "amount must be positive")
+            if (x.accountId !in accountIds) issues += Issue("Expense #${x.id}", "points to a missing account")
+        }
+        for (d in distributions) {
+            if (d.amount <= 0) issues += Issue("Partner payout #${d.id}", "amount must be positive")
+            if (d.accountId !in accountIds) issues += Issue("Partner payout #${d.id}", "points to a missing account")
         }
         for (p in products) if (p.quantity < 0) issues += Issue("Item #${p.id}", "negative stock")
 

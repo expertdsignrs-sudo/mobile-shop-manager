@@ -146,6 +146,44 @@ data class SaleReturn(
     val createdAt: Long
 )
 
+/** Money the shop spends that is not stock: rent, salary, electricity... Paid from an account. */
+@Entity(
+    tableName = "expenses",
+    foreignKeys = [ForeignKey(entity = Account::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("accountId"), Index("spentAt")]
+)
+data class Expense(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val category: String,
+    val amount: Long,
+    val accountId: Long,
+    val note: String,
+    val spentAt: Long,
+    val createdAt: Long,
+    /** A wrong entry is cancelled, not deleted; cancelled expenses do not count anywhere. */
+    val voided: Boolean = false,
+    val voidedAt: Long? = null
+)
+
+/** Profit paid out to a partner for one month. Comes out of an account. */
+@Entity(
+    tableName = "distributions",
+    foreignKeys = [ForeignKey(entity = Account::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("accountId"), Index("monthStart")]
+)
+data class Distribution(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val partnerName: String,
+    /** First millisecond of the month this payout is for. */
+    val monthStart: Long,
+    val amount: Long,
+    val accountId: Long,
+    val paidAt: Long,
+    val createdAt: Long,
+    val voided: Boolean = false,
+    val voidedAt: Long? = null
+)
+
 /** Everything the app stores, as one unit (used for backup and restore). */
 data class BackupData(
     val products: List<Product>,
@@ -155,7 +193,9 @@ data class BackupData(
     val accounts: List<Account> = emptyList(),
     val parties: List<Party> = emptyList(),
     val payments: List<Payment> = emptyList(),
-    val saleReturns: List<SaleReturn> = emptyList()
+    val saleReturns: List<SaleReturn> = emptyList(),
+    val expenses: List<Expense> = emptyList(),
+    val distributions: List<Distribution> = emptyList()
 )
 
 /** A place money is kept: the cash drawer or a bank / mobile-wallet account. */

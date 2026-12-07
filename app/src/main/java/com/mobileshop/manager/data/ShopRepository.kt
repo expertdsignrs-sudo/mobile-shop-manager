@@ -8,6 +8,7 @@ import com.mobileshop.manager.domain.Integrity
 import com.mobileshop.manager.domain.Issue
 import com.mobileshop.manager.domain.Ledger
 import com.mobileshop.manager.domain.PayKind
+import com.mobileshop.manager.domain.ProfitMath
 import com.mobileshop.manager.domain.netQuantity
 import com.mobileshop.manager.domain.PartyKind
 import com.mobileshop.manager.domain.Field
@@ -35,10 +36,12 @@ class ShopRepository(
     private val parties: PartyDao,
     private val payments: PaymentDao,
     private val saleReturns: SaleReturnDao,
+    private val expenses: ExpenseDao,
+    private val distributions: DistributionDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), RoomTransactor(db))
+    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), RoomTransactor(db))
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
@@ -48,6 +51,8 @@ class ShopRepository(
     val allParties: Flow<List<Party>> = parties.observeAll()
     val allPayments: Flow<List<Payment>> = payments.observeAll()
     val allReturns: Flow<List<SaleReturn>> = saleReturns.observeAll()
+    val allExpenses: Flow<List<Expense>> = expenses.observeAll()
+    val allDistributions: Flow<List<Distribution>> = distributions.observeAll()
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -404,6 +409,45 @@ class ShopRepository(
         }
     }
 
+    /** Records money the shop spent (rent, salary...). It comes out of the chosen account. */
+    suspend fun addExpense(category: String, amount: Long, accountId: Long?, note: String, spentAt: Long): SaveResult = guarded {
+        transactor.run {
+            val cat = category.trim()
+            if (cat.isEmpty()) SaveResult.Rejected(Field.CATEGORY, "Choose or type a category")
+            else if (cat.length > 40) SaveResult.Rejected(Field.CATEGORY, "Category is too long")
+            else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
+            else {
+                val now = clock()
+                SaveResult.Success(expenses.insert(Expense(category = cat, amount = amount, accountId = accountOrDefault(accountId, now), note = note.trim(), spentAt = spentAt, createdAt = now)))
+            }
+        }
+    }
+
+    /** Cancels a wrong expense: it stays in history but no longer counts, and the money returns to the account. */
+    suspend fun voidExpense(id: Long): SaveResult = transactor.run {
+        if (expenses.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Expense not found or already cancelled") else SaveResult.Success(id)
+    }
+
+    /** Pays a partner (part of) what the month's net profit gives them. Cannot pay more than is still due. */
+    suspend fun payPartner(partnerName: String, monthStart: Long, amount: Long, accountId: Long?, paidAt: Long): SaveResult = guarded {
+        transactor.run {
+            val range = ProfitMath.monthRange(monthStart)
+            val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll())
+            val line = report.partners.firstOrNull { it.name == partnerName }
+            if (line == null) SaveResult.Rejected(Field.PARTNER_NAME, "This partner has no profit share in that month")
+            else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
+            else if (amount > line.remaining) SaveResult.Rejected(Field.AMOUNT_PAID, "Only ${maxOf(0L, line.remaining)} is still due to this partner for the month")
+            else {
+                val now = clock()
+                SaveResult.Success(distributions.insert(Distribution(partnerName = partnerName, monthStart = range.startInclusive, amount = amount, accountId = accountOrDefault(accountId, now), paidAt = paidAt, createdAt = now)))
+            }
+        }
+    }
+
+    suspend fun voidPartnerPayout(id: Long): SaveResult = transactor.run {
+        if (distributions.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
+    }
+
     /** Sets the opening balance of the cash account or of a customer / supplier (money carried in). */
     suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = transactor.run {
         if (parties.setOpening(partyId, opening) == 0) SaveResult.Rejected(Field.PRODUCT, "Not found") else SaveResult.Success(partyId)
@@ -411,14 +455,14 @@ class ShopRepository(
 
     /** Looks at every record and reports anything where two places disagree. Empty = all consistent. */
     suspend fun integrityIssues(): List<Issue> = transactor.run {
-        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll())
+        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll())
     }
 
     /* ---------------- backup ---------------- */
 
     /** A consistent copy of every record, read inside one transaction. */
     suspend fun exportAll(): BackupData = transactor.run {
-        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll())
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll())
     }
 
     /**
@@ -429,6 +473,8 @@ class ShopRepository(
         try {
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
+                distributions.deleteAll()
+                expenses.deleteAll()
                 payments.deleteAll()
                 saleReturns.deleteAll()
                 sales.deleteAll()
@@ -444,6 +490,8 @@ class ShopRepository(
                 purchases.insertAll(data.purchases.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
                 partners.insertAll(data.partners)
                 saleReturns.insertAll(data.saleReturns)
+                expenses.insertAll(data.expenses)
+                distributions.insertAll(data.distributions)
                 payments.insertAll(data.payments)
                 SaveResult.Success()
             }

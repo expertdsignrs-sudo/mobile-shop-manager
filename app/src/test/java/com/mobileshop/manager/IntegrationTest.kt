@@ -6,7 +6,9 @@ import com.mobileshop.manager.domain.Calc
 import com.mobileshop.manager.domain.Field
 import com.mobileshop.manager.domain.Integrity
 import com.mobileshop.manager.domain.Ledger
+import com.mobileshop.manager.domain.PartnerDeal
 import com.mobileshop.manager.domain.PartyKind
+import com.mobileshop.manager.domain.ProfitMath
 import com.mobileshop.manager.domain.ProductData
 import com.mobileshop.manager.domain.PurchaseData
 import com.mobileshop.manager.domain.SaleData
@@ -43,7 +45,7 @@ class IntegrationTest {
     private fun productOf(purchaseId: Long) = s.purchases.rows.value.first { it.id == purchaseId }.productId!!
 
     private fun issues() = runBlocking { s.repo.integrityIssues() }
-    private fun cash() = Ledger.accountBalances(s.accounts.rows.value, s.payments.rows.value).sumOf { it.balance }
+    private fun cash() = Ledger.accountBalances(s.accounts.rows.value, s.payments.rows.value, s.expenses.rows.value, s.distributions.rows.value).sumOf { it.balance }
 
     @Test fun purchaseUpdatesStockSupplierAndCash() = runBlocking {
         val pu = id(buy("490154203237518", paid = 10_000))
@@ -180,7 +182,7 @@ class IntegrationTest {
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
-        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*4"), "\"formatVersion\":1")
+        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*5"), "\"formatVersion\":1")
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)
@@ -291,6 +293,74 @@ class IntegrationTest {
         s.repo.recordInvoice(listOf(SaleData(a, 1, 36_000, 0, "Ali", "", null, 1L, ""), SaleData(b, 1, 12_000, 0, "Ali", "", null, 1L, "")), 48_000)
         val before = s.repo.exportAll()
         assertEquals(before, BackupCodec.decode(BackupCodec.encode(before, 1L)))
+    }
+
+    /** Two partner deals in one month: 30% each of 10,000 profit; 2,000 of expenses. */
+    private fun twoPartnerMonth(): Long = runBlocking {
+        val a = productOf(id(buy("490154203237518", 30_000)))
+        val b = productOf(id(buy("356938035643809", 30_000)))
+        s.repo.recordSale(SaleData(a, 1, 40_000, 40_000, "Walk-in customer", "", null, 200L, "", PartnerDeal("Bilal", 0, 30)))
+        s.repo.recordSale(SaleData(b, 1, 40_000, 40_000, "Walk-in customer", "", null, 200L, "", PartnerDeal("Chacha", 0, 30)))
+        ProfitMath.monthRange(200L).startInclusive
+    }
+
+    @Test fun expensesReduceNetProfitAndCash() = runBlocking {
+        val month = twoPartnerMonth()
+        val cashBefore = cash()
+        assertTrue(s.repo.addExpense("Rent", 2_000, null, "", 300L) is SaveResult.Success)
+        assertEquals(cashBefore - 2_000, cash())
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        assertEquals(20_000L, rep.grossProfit)
+        assertEquals(18_000L, rep.netProfit)
+        assertEquals(listOf("Rent" to 2_000L), rep.expensesByCategory)
+        assertTrue(Field.CATEGORY in errors(s.repo.addExpense(" ", 5, null, "", 1L)))
+        assertTrue(Field.AMOUNT_PAID in errors(s.repo.addExpense("Rent", 0, null, "", 1L)))
+        // cancelling it gives the money back and the profit returns
+        assertTrue(s.repo.voidExpense(1L) is SaveResult.Success)
+        assertEquals(cashBefore, cash())
+        assertTrue(s.repo.voidExpense(1L) is SaveResult.Rejected)
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun partnerSharesPlusShopShareAlwaysEqualNetProfit() = runBlocking {
+        val month = twoPartnerMonth()
+        s.repo.addExpense("Rent", 2_000, null, "", 300L)
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        assertEquals(2, rep.partners.size)
+        rep.partners.forEach { assertEquals(3_000L, it.grossShare); assertEquals(300L, it.expenseShare); assertEquals(2_700L, it.netShare) }
+        assertEquals(12_600L, rep.shopShare)
+        assertEquals(rep.netProfit, rep.partners.sumOf { it.netShare } + rep.shopShare)
+    }
+
+    @Test fun partnerPayoutsAreLimitedToWhatIsDueAndComeOutOfCash() = runBlocking {
+        val month = twoPartnerMonth()
+        s.repo.addExpense("Rent", 2_000, null, "", 300L)
+        val before = cash()
+        assertTrue(Field.AMOUNT_PAID in errors(s.repo.payPartner("Bilal", month, 2_701, null, 400L)))   // more than due
+        assertTrue(s.repo.payPartner("Bilal", month, 1_000, null, 400L) is SaveResult.Success)
+        assertEquals(before - 1_000, cash())
+        assertTrue(s.repo.payPartner("Bilal", month, 1_700, null, 400L) is SaveResult.Success)
+        assertTrue(Field.AMOUNT_PAID in errors(s.repo.payPartner("Bilal", month, 1, null, 400L)))      // fully paid now
+        assertTrue(Field.PARTNER_NAME in errors(s.repo.payPartner("Nobody", month, 1, null, 400L)))
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        assertEquals(0L, rep.partners.first { it.name == "Bilal" }.remaining)
+        assertEquals(2_700L, rep.partners.first { it.name == "Chacha" }.remaining)
+        // cancelling a payout puts the money back and makes it due again
+        assertTrue(s.repo.voidPartnerPayout(1L) is SaveResult.Success)
+        assertEquals(before - 1_700, cash())
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun backupKeepsExpensesAndPayouts() = runBlocking {
+        val month = twoPartnerMonth()
+        s.repo.addExpense("Salary", 500, null, "x", 300L)
+        s.repo.payPartner("Bilal", month, 100, null, 400L)
+        val before = s.repo.exportAll()
+        assertEquals(1, before.expenses.size); assertEquals(1, before.distributions.size)
+        assertEquals(before, BackupCodec.decode(BackupCodec.encode(before, 1L)))
+        val t = Shop()
+        assertTrue(t.repo.restoreAll(before) is SaveResult.Success)
+        assertEquals(before, t.repo.exportAll())
     }
 
     private fun errors(r: SaveResult) = (r as? SaveResult.Rejected)?.errors ?: emptyMap()

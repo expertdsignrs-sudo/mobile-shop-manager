@@ -36,6 +36,7 @@ import com.mobileshop.manager.security.BackupPrefs
 import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.screens.AccountsScreen
 import com.mobileshop.manager.ui.screens.DashboardScreen
+import com.mobileshop.manager.ui.screens.ProfitScreen
 import com.mobileshop.manager.ui.screens.InventoryScreen
 import com.mobileshop.manager.ui.screens.ProductFormScreen
 import com.mobileshop.manager.ui.screens.PurchaseFormScreen
@@ -46,6 +47,7 @@ import com.mobileshop.manager.ui.screens.SalesScreen
 import com.mobileshop.manager.ui.screens.SettingsScreen
 import com.mobileshop.manager.ui.viewmodel.AccountsViewModel
 import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
+import com.mobileshop.manager.ui.viewmodel.ProfitViewModel
 import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
 import com.mobileshop.manager.ui.viewmodel.ProductFormViewModel
 import com.mobileshop.manager.ui.viewmodel.PurchaseFormViewModel
@@ -66,6 +68,7 @@ object Routes {
     const val SALE_FORM = "sale_form?productId={productId}"
     const val SETTINGS = "settings"
     const val ACCOUNTS = "accounts"
+    const val PROFIT = "profit"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
@@ -127,7 +130,8 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                 DashboardScreen(
                     viewModel<DashboardViewModel>(factory = factory),
                     onSettings = { nav.navigate(Routes.SETTINGS) },
-                    onAccounts = { nav.navigate(Routes.ACCOUNTS) }
+                    onAccounts = { nav.navigate(Routes.ACCOUNTS) },
+                    onProfit = { nav.navigate(Routes.PROFIT) }
                 )
             }
             composable(Routes.INVENTORY) {
@@ -167,6 +171,9 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                 val id = entry.arguments?.getLong("productId") ?: 0L
                 val vm = viewModel<SaleFormViewModel>(factory = ShopViewModelFactory(repo, id))
                 SaleFormScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.PROFIT) {
+                ProfitScreen(viewModel<ProfitViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
             composable(Routes.ACCOUNTS) {
                 AccountsScreen(viewModel<AccountsViewModel>(factory = factory), onBack = { nav.popBackStack() })
