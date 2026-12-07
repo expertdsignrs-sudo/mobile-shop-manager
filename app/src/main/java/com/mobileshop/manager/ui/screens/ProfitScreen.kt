@@ -192,7 +192,7 @@ private fun AddExpenseDialog(onSave: (String, Long, String) -> Unit, onDismiss: 
         title = { Text("Add expense") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipRow(ExpenseCategories.defaults, category.takeIf { it in ExpenseCategories.defaults }, { it }, { category = it })
+                ChipRow(ExpenseCategories.defaults, category, { it }, { category = it })
                 AppTextField(category, { category = it }, "Category")
                 MoneyField(amount, { amount = it; error = null }, "Amount", error = error)
                 AppTextField(note, { note = it }, "Note (optional)")

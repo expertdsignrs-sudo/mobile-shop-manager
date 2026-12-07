@@ -33,14 +33,6 @@ jobs:
           msg=$(grep '^e: ' /tmp/build.log | head -25 | sed 's#file:///home/runner/work/[^/]*/[^/]*/##' | sed ':a;N;$!ba;s/\n/%0A/g')
           echo "::error title=kotlin-errors::$msg"
 
-      - name: Show Room schema SQL (temporary diagnostic)
-        if: always()
-        run: |
-          f=$(find app/build/generated -name 'AppDatabase_Impl.java' | head -1)
-          grep -h 'CREATE TABLE IF NOT EXISTS `expenses`\|CREATE TABLE IF NOT EXISTS `distributions`\|CREATE INDEX IF NOT EXISTS `index_expenses\|CREATE INDEX IF NOT EXISTS `index_distributions' "$f" | sed 's/^ *db.execSQL("//; s/^ *_db.execSQL("//; s/");$//' > /tmp/sql.txt || true
-          msg=$(sed ':a;N;$!ba;s/\n/%0A/g' /tmp/sql.txt)
-          echo "::notice title=room-sql::$msg"
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
