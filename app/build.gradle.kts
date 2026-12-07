@@ -6,6 +6,9 @@ plugins {
 }
 
 android {
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     namespace = "com.mobileshop.manager"
     compileSdk = 34
 
