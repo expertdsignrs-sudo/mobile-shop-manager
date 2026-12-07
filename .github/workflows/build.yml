@@ -23,7 +23,15 @@ jobs:
           gradle-version: "8.9"
 
       - name: Run gradle assembleDebug
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee /tmp/build.log
+
+      - name: Show Kotlin errors
+        if: failure()
+        run: |
+          msg=$(grep '^e: ' /tmp/build.log | head -25 | sed 's#file:///home/runner/work/[^/]*/[^/]*/##' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=kotlin-errors::$msg"
 
       - name: Show Room schema SQL (temporary diagnostic)
         if: always()
