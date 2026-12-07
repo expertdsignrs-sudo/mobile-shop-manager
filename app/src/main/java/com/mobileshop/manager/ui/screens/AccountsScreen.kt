@@ -116,7 +116,7 @@ fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
 
         val party = statementFor?.let { id -> s.parties.firstOrNull { it.id == id } }
         if (party != null) {
-            StatementDialog(party, Ledger.statement(party, s.sales, s.purchases, s.payments)) { statementFor = null }
+            StatementDialog(party, Ledger.statement(party, s.sales, s.purchases, s.payments, s.returns)) { statementFor = null }
         }
         val rev = reverseFor
         if (rev != null) {
@@ -167,7 +167,7 @@ private fun PaymentRow(p: Payment, accountName: String, canReverse: Boolean, onR
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                val what = if (p.kind == PayKind.RECEIPT) "Received" else "Paid out"
+                val what = when (p.kind) { PayKind.RECEIPT -> "Received"; PayKind.REFUND -> "Refund to customer"; else -> "Paid out" }
                 Text(if (p.amount < 0) "$what (reversal)" else what, style = MaterialTheme.typography.titleSmall)
                 Text(
                     listOf(accountName, Fmt.date(p.paidAt), p.note).filter { it.isNotBlank() }.joinToString(" · "),

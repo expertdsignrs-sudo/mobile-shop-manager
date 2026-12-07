@@ -37,6 +37,7 @@ import com.mobileshop.manager.domain.Validated
 import com.mobileshop.manager.domain.Validators
 import com.mobileshop.manager.domain.outstanding
 import com.mobileshop.manager.domain.paymentStatus
+import com.mobileshop.manager.domain.netQuantity
 import com.mobileshop.manager.domain.total
 import com.mobileshop.manager.ui.components.CenteredProgress
 import com.mobileshop.manager.ui.components.ChipRow
@@ -57,6 +58,7 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf<PaymentStatus?>(null) }
     var paymentFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var cancelFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var returnFor by rememberSaveable { mutableStateOf<Long?>(null) }
     MessageEffect(vm.message, vm::consumeMessage)
 
     val all = sales
@@ -98,7 +100,10 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
                                 if (sale.outstanding > 0) {
                                     TextButton(onClick = { paymentFor = sale.id }) { Text("Receive payment") }
                                 }
-                                TextButton(onClick = { cancelFor = sale.id }) {
+                                if (sale.netQuantity > 0) {
+                                    TextButton(onClick = { returnFor = sale.id }) { Text("Return") }
+                                }
+                                if (sale.returnedQty == 0) TextButton(onClick = { cancelFor = sale.id }) {
                                     Text("Cancel sale", color = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -140,4 +145,42 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
             onDismiss = { cancelFor = null }
         )
     }
+
+    val returnTarget = returnFor?.let { byId[it] }
+    if (returnTarget != null) {
+        ReturnDialog(returnTarget, onSave = { qty, reason -> vm.returnItems(returnTarget.id, qty, reason); returnFor = null }, onDismiss = { returnFor = null })
+    }
+}
+
+@Composable
+private fun ReturnDialog(sale: Sale, onSave: (Int, String) -> Unit, onDismiss: () -> Unit) {
+    var qty by rememberSaveable(sale.id) { mutableStateOf(sale.netQuantity.toString()) }
+    var reason by rememberSaveable(sale.id) { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val n = qty.toIntOrNull() ?: 0
+    val newTotal = sale.unitPrice * (sale.netQuantity - n)
+    val refund = if (n in 1..sale.netQuantity) maxOf(0L, sale.amountPaid - newTotal) else 0L
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Customer return") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                Text("${sale.itemLabel} - ${sale.netQuantity} unit(s) with ${sale.customerName}", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                com.mobileshop.manager.ui.components.NumberField(qty, { qty = it; error = null }, "Units returned", error = error, maxLength = 6)
+                Spacer(Modifier.height(8.dp))
+                com.mobileshop.manager.ui.components.AppTextField(reason, { reason = it }, "Reason (optional)")
+                Text(
+                    if (refund > 0) "Cash to hand back: ${Fmt.money(refund)}" else "No cash to hand back - it only reduces what the customer owes.",
+                    modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (n in 1..sale.netQuantity) onSave(n, reason) else error = "Enter 1 to ${sale.netQuantity}"
+            }) { Text("Save return") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } }
+    )
 }

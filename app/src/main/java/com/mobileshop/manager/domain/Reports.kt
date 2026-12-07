@@ -12,8 +12,10 @@ import java.util.TimeZone
 
 /* ---------- calculated views over sales / purchases ---------- */
 
-val Sale.total: Long get() = unitPrice * quantity
-val Sale.cost: Long get() = unitCost * quantity
+/** Units still sold: the quantity minus anything the customer returned. */
+val Sale.netQuantity: Int get() = quantity - returnedQty
+val Sale.total: Long get() = unitPrice * netQuantity
+val Sale.cost: Long get() = unitCost * netQuantity
 val Sale.profit: Long get() = total - cost
 val Sale.outstanding: Long get() = total - amountPaid
 /** The partner's cut of this sale's profit (a loss is shared the same way). Zero for solo sales. */
@@ -86,6 +88,7 @@ object Calc {
             subtitle = "${s.customerName} · ${s.customerPhone}",
             detail = listOfNotNull(
                 if (s.quantity > 1) "${s.quantity} x ${s.unitPrice}" else null,
+                if (s.returnedQty > 0) "Returned ${s.returnedQty}" else null,
                 if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
                 if (!s.voided) "Profit " + Fmt.money(s.profit) else null,
                 if (s.partnerName != null) "Partner ${s.partnerName} ${s.partnerSharePct}%" else null
@@ -119,7 +122,7 @@ object Calc {
         val cogs = active.sumOf { it.cost }
         return ReportSummary(
             salesCount = active.size,
-            unitsSold = active.sumOf { it.quantity },
+            unitsSold = active.sumOf { it.netQuantity },
             salesTotal = salesTotal,
             costOfGoods = cogs,
             grossProfit = salesTotal - cogs,

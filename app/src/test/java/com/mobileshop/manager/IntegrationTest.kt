@@ -11,6 +11,7 @@ import com.mobileshop.manager.domain.ProductData
 import com.mobileshop.manager.domain.PurchaseData
 import com.mobileshop.manager.domain.SaleData
 import com.mobileshop.manager.domain.SaveResult
+import com.mobileshop.manager.domain.total
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -179,7 +180,7 @@ class IntegrationTest {
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
-        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*2"), "\"formatVersion\":1")
+        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*3"), "\"formatVersion\":1")
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)
@@ -188,6 +189,57 @@ class IntegrationTest {
         assertEquals(0L, Ledger.totalPayable(up.parties, up.purchases, up.payments))
         val t = Shop()
         assertTrue(t.repo.restoreAll(up) is SaveResult.Success)
+        assertTrue(runBlocking { t.repo.integrityIssues() }.isEmpty())
+    }
+
+    @Test fun returnOfAPaidSaleRefundsCashRestocksAndShrinksProfit() = runBlocking {
+        val prod = productOf(id(buy("490154203237518")))
+        val sid = id(sell(prod, paid = 36_000))
+        assertEquals(6_000L, Calc.summarize(s.sales.rows.value, s.purchases.rows.value).grossProfit)
+        assertTrue(s.repo.returnSale(sid, 1, "screen issue", null, 500L) is SaveResult.Success)
+        assertEquals(1, s.products.rows.value.single().quantity)           // back on the shelf
+        assertEquals(-30_000L, cash())                                      // refund paid out of cash
+        val sum = Calc.summarize(s.sales.rows.value, s.purchases.rows.value)
+        assertEquals(0L, sum.grossProfit); assertEquals(0L, sum.salesTotal); assertEquals(0, sum.unitsSold)
+        assertEquals(0L, s.sales.rows.value.single().amountPaid)
+        assertTrue(Field.QUANTITY in errors(s.repo.returnSale(sid, 1, "", null, 500L)))   // nothing left to return
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun returnOfAnUnpaidSaleOnlyReducesWhatTheCustomerOwes() = runBlocking {
+        val prod = productOf(id(buy("490154203237518")))
+        val sid = id(sell(prod, paid = 10_000))
+        s.repo.returnSale(sid, 1, "", null, 500L)
+        val cust = s.parties.rows.value.single { it.kind == PartyKind.CUSTOMER }
+        assertEquals(-0L, Ledger.customerBalance(cust, s.sales.rows.value, s.payments.rows.value))
+        assertEquals(-30_000L, cash())          // 10,000 received, 10,000 refunded, 30,000 spent
+        assertEquals(1, s.returns.rows.value.size)
+        assertEquals(10_000L, s.returns.rows.value.single().refundAmount)
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun partialReturnOfBulkItemsKeepsEverythingConsistent() = runBlocking {
+        val bulk = ProductData(brand = "", model = "Charger", ramGb = 0, storageGb = 0, colour = "", imei1 = null, imei2 = null, purchasePrice = 200, sellingPrice = 300, quantity = 10)
+        val prod = productOf(id(s.repo.recordPurchase(PurchaseData(null, bulk, 10, 200, "Haji", "", 1L, "", amountPaid = null))))
+        val sid = id(s.repo.recordSale(SaleData(prod, 4, 300, 1_200, "Walk-in customer", "", null, 2L, "")))
+        assertTrue(s.repo.returnSale(sid, 1, "", null, 3L) is SaveResult.Success)
+        assertEquals(7, s.products.rows.value.single().quantity)
+        assertEquals(900L, s.sales.rows.value.single().total)
+        assertEquals(900L, s.sales.rows.value.single().amountPaid)
+        assertEquals(-2_000L + 900L, cash())
+        assertTrue(s.repo.voidSale(sid) is SaveResult.Rejected)   // cannot cancel after a return
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun backupKeepsReturns() = runBlocking {
+        val prod = productOf(id(buy("490154203237518")))
+        val sid = id(sell(prod, paid = 36_000))
+        s.repo.returnSale(sid, 1, "x", null, 500L)
+        val before = s.repo.exportAll()
+        assertEquals(before, BackupCodec.decode(BackupCodec.encode(before, 9L)))
+        val t = Shop()
+        assertTrue(t.repo.restoreAll(before) is SaveResult.Success)
+        assertEquals(before, t.repo.exportAll())
         assertTrue(runBlocking { t.repo.integrityIssues() }.isEmpty())
     }
 

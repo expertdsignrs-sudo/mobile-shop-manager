@@ -8,6 +8,7 @@ import com.mobileshop.manager.domain.Integrity
 import com.mobileshop.manager.domain.Issue
 import com.mobileshop.manager.domain.Ledger
 import com.mobileshop.manager.domain.PayKind
+import com.mobileshop.manager.domain.netQuantity
 import com.mobileshop.manager.domain.PartyKind
 import com.mobileshop.manager.domain.Field
 import com.mobileshop.manager.domain.Labels
@@ -33,10 +34,11 @@ class ShopRepository(
     private val accounts: AccountDao,
     private val parties: PartyDao,
     private val payments: PaymentDao,
+    private val saleReturns: SaleReturnDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), RoomTransactor(db))
+    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), RoomTransactor(db))
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
@@ -45,6 +47,7 @@ class ShopRepository(
     val allAccounts: Flow<List<Account>> = accounts.observeAll()
     val allParties: Flow<List<Party>> = parties.observeAll()
     val allPayments: Flow<List<Payment>> = payments.observeAll()
+    val allReturns: Flow<List<SaleReturn>> = saleReturns.observeAll()
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -228,6 +231,8 @@ class ShopRepository(
                 SaveResult.Rejected(Field.PRODUCT, "Sale not found")
             } else if (s.voided) {
                 SaveResult.Rejected(Field.PRODUCT, "This sale is already cancelled")
+            } else if (s.returnedQty > 0) {
+                SaveResult.Rejected(Field.PRODUCT, "This sale already has returned items, so it cannot be cancelled")
             } else {
                 val now = clock()
                 for (pay in payments.forSale(id)) {
@@ -312,12 +317,46 @@ class ShopRepository(
                     SaveResult.Rejected(Field.AMOUNT_PAID, "This sale is cancelled")
                 } else {
                     val now = clock()
-                    val rid = payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = reason.ifBlank { "Reversed" }, paidAt = now, createdAt = now))
-                    if (sale != null) sales.updatePaid(sale.id, sale.amountPaid - pay.amount)
-                    val purchase = pay.purchaseId?.let { purchases.getById(it) }
-                    if (purchase != null) purchases.updatePaid(purchase.id, purchase.amountPaid - pay.amount)
-                    SaveResult.Success(rid)
+                    val newPaid = if (sale != null) sale.amountPaid - PayKind.paidEffect(pay.kind, pay.amount) else 0L
+                    if (sale != null && (newPaid < 0L || newPaid > Ledger.saleTotal(sale))) {
+                        SaveResult.Rejected(Field.AMOUNT_PAID, "This payment cannot be reversed because of the returns on this sale")
+                    } else {
+                        val rid = payments.insert(pay.copy(id = 0, amount = -pay.amount, reversalOf = pay.id, note = reason.ifBlank { "Reversed" }, paidAt = now, createdAt = now))
+                        if (sale != null) sales.updatePaid(sale.id, newPaid)
+                        val purchase = pay.purchaseId?.let { purchases.getById(it) }
+                        if (purchase != null) purchases.updatePaid(purchase.id, purchase.amountPaid - pay.amount)
+                        SaveResult.Success(rid)
+                    }
                 }
+            }
+        }
+    }
+
+    /**
+     * A customer brings units back. Stock goes back on the shelf; the sale (and so the customer's
+     * bill, the profit and the reports) shrinks by those units. If the customer had already paid
+     * more than the reduced bill, the difference is handed back as a refund from the cash account.
+     */
+    suspend fun returnSale(saleId: Long, quantity: Int, reason: String, accountId: Long?, returnedAt: Long): SaveResult = guarded {
+        transactor.run {
+            val s = sales.getById(saleId)
+            if (s == null) SaveResult.Rejected(Field.QUANTITY, "Sale not found")
+            else if (s.voided) SaveResult.Rejected(Field.QUANTITY, "This sale was cancelled")
+            else if (quantity < 1 || quantity > s.netQuantity) {
+                SaveResult.Rejected(Field.QUANTITY, if (s.netQuantity == 0) "Everything on this sale was already returned" else "Enter 1 to ${s.netQuantity}")
+            } else {
+                val now = clock()
+                val newReturned = s.returnedQty + quantity
+                val newTotal = s.unitPrice * (s.quantity - newReturned)
+                val refund = maxOf(0L, s.amountPaid - newTotal)
+                if (refund > 0L) {
+                    payments.insert(newPayment(PayKind.REFUND, refund, saleId, null, s.partyId, accountId, "CASH", "", "Refund for returned items", returnedAt, now))
+                }
+                sales.applyReturn(saleId, newReturned, s.amountPaid - refund)
+                saleReturns.insert(SaleReturn(saleId = saleId, quantity = quantity, refundAmount = refund, reason = reason.trim(), returnedAt = returnedAt, createdAt = now))
+                val productId = s.productId
+                if (productId != null) products.incrementStock(productId, quantity, now)
+                SaveResult.Success(saleId)
             }
         }
     }
@@ -329,14 +368,14 @@ class ShopRepository(
 
     /** Looks at every record and reports anything where two places disagree. Empty = all consistent. */
     suspend fun integrityIssues(): List<Issue> = transactor.run {
-        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll())
+        Integrity.check(products.getAll(), sales.getAll(), purchases.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll())
     }
 
     /* ---------------- backup ---------------- */
 
     /** A consistent copy of every record, read inside one transaction. */
     suspend fun exportAll(): BackupData = transactor.run {
-        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll())
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll())
     }
 
     /**
@@ -348,6 +387,7 @@ class ShopRepository(
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
                 payments.deleteAll()
+                saleReturns.deleteAll()
                 sales.deleteAll()
                 purchases.deleteAll()
                 products.deleteAll()
@@ -360,6 +400,7 @@ class ShopRepository(
                 sales.insertAll(data.sales.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
                 purchases.insertAll(data.purchases.map { if (it.productId != null && it.productId !in productIds) it.copy(productId = null) else it })
                 partners.insertAll(data.partners)
+                saleReturns.insertAll(data.saleReturns)
                 payments.insertAll(data.payments)
                 SaveResult.Success()
             }

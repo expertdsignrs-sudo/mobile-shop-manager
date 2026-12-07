@@ -62,6 +62,9 @@ interface SaleDao {
     @Query("UPDATE sales SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
     suspend fun markVoided(id: Long, now: Long): Int
 
+    @Query("UPDATE sales SET returnedQty = :returnedQty, amountPaid = :paid WHERE id = :id AND voided = 0")
+    suspend fun applyReturn(id: Long, returnedQty: Int, paid: Long): Int
+
     @Query("UPDATE sales SET amountPaid = :paid WHERE id = :id AND voided = 0")
     suspend fun updatePaid(id: Long, paid: Long): Int
 
@@ -181,6 +184,24 @@ interface PaymentDao {
 
     @Insert
     suspend fun insertAll(payments: List<Payment>)
+}
+
+@Dao
+interface SaleReturnDao {
+    @Query("SELECT * FROM sale_returns ORDER BY returnedAt DESC, id DESC")
+    fun observeAll(): Flow<List<SaleReturn>>
+
+    @Query("SELECT * FROM sale_returns ORDER BY id")
+    suspend fun getAll(): List<SaleReturn>
+
+    @Insert
+    suspend fun insert(r: SaleReturn): Long
+
+    @Query("DELETE FROM sale_returns")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(returns: List<SaleReturn>)
 }
 
 @Dao

@@ -11,7 +11,7 @@ class BackupException(message: String) : Exception(message)
  */
 object BackupCodec {
     const val APP = "MobileShopManager"
-    const val FORMAT_VERSION = 2
+    const val FORMAT_VERSION = 3
 
     fun encode(data: BackupData, exportedAt: Long): String {
         val root = linkedMapOf<String, Any?>(
@@ -34,7 +34,7 @@ object BackupCodec {
                     "unitCost" to s.unitCost, "unitPrice" to s.unitPrice, "amountPaid" to s.amountPaid, "soldAt" to s.soldAt,
                     "note" to s.note, "voided" to s.voided, "voidedAt" to s.voidedAt, "createdAt" to s.createdAt,
                     "partnerName" to s.partnerName, "partnerCapital" to s.partnerCapital, "partnerSharePct" to s.partnerSharePct,
-                    "partyId" to s.partyId
+                    "partyId" to s.partyId, "returnedQty" to s.returnedQty
                 )
             },
             "purchases" to data.purchases.map { p ->
@@ -55,6 +55,9 @@ object BackupCodec {
             "parties" to data.parties.map { a ->
                 linkedMapOf<String, Any?>("id" to a.id, "kind" to a.kind, "name" to a.name, "phone" to a.phone, "openingBalance" to a.openingBalance, "createdAt" to a.createdAt)
             },
+            "saleReturns" to data.saleReturns.map { a ->
+                linkedMapOf<String, Any?>("id" to a.id, "saleId" to a.saleId, "quantity" to a.quantity, "refundAmount" to a.refundAmount, "reason" to a.reason, "returnedAt" to a.returnedAt, "createdAt" to a.createdAt)
+            },
             "payments" to data.payments.map { a ->
                 linkedMapOf<String, Any?>(
                     "id" to a.id, "kind" to a.kind, "amount" to a.amount, "saleId" to a.saleId, "purchaseId" to a.purchaseId,
@@ -68,7 +71,7 @@ object BackupCodec {
 
     /** Counts shown to the user before they confirm a restore. */
     fun summary(d: BackupData): String =
-        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments"
+        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments, ${d.saleReturns.size} returns"
 
     fun decode(text: String): BackupData {
         val parsed: Any? = try {
@@ -101,12 +104,18 @@ object BackupCodec {
         val payments = (root["payments"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
             val r = Reader(o, "payment #${i + 1}")
             Payment(
-                id = r.id(), kind = r.oneOf("kind", "RECEIPT", "PAYOUT"), amount = r.long("amount"),
+                id = r.id(), kind = r.oneOf("kind", "RECEIPT", "PAYOUT", "REFUND"), amount = r.long("amount"),
                 saleId = r.longOrNull("saleId"), purchaseId = r.longOrNull("purchaseId"), partyId = r.longOrNull("partyId"),
                 accountId = r.long("accountId"), method = r.text("method"), reference = r.text("reference"), note = r.text("note"),
                 paidAt = r.long("paidAt"), createdAt = r.long("createdAt"), createdBy = r.text("createdBy"), reversalOf = r.longOrNull("reversalOf")
             )
         }
+        val saleReturns = (root["saleReturns"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "return #${i + 1}")
+            SaleReturn(id = r.id(), saleId = r.long("saleId"), quantity = r.long("quantity").toInt(), refundAmount = r.long("refundAmount"), reason = r.text("reason"), returnedAt = r.long("returnedAt"), createdAt = r.long("createdAt"))
+        }
+        requireUnique(saleReturns.map { it.id }, "return ids")
+        for (r in saleReturns) if (r.saleId !in sales.map { it.id }.toSet()) throw BackupException("A return points to a sale that is not in the backup")
         requireUnique(accounts.map { it.id }, "account ids")
         requireUnique(accounts.map { it.name.lowercase() }, "account names")
         requireUnique(parties.map { it.id }, "customer/supplier ids")
@@ -131,7 +140,7 @@ object BackupCodec {
         requireUnique(partners.map { it.name.lowercase() }, "partner names")
         val imeis = products.flatMap { listOfNotNull(it.imei1, it.imei2) }
         requireUnique(imeis, "IMEI numbers")
-        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments)
+        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments, saleReturns)
         return if (version < 2L) upgradeV1(data) else data
     }
 
@@ -204,8 +213,9 @@ object BackupCodec {
             amountPaid = r.long("amountPaid"), soldAt = r.long("soldAt"), note = r.text("note"),
             voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"), createdAt = r.long("createdAt"),
             partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct"),
-            partyId = r.longOrNull("partyId")
+            partyId = r.longOrNull("partyId"), returnedQty = r.longOr("returnedQty", 0).toInt()
         )
+        if (s.returnedQty < 0 || s.returnedQty > s.quantity) throw BackupException("The backup file has a bad returned quantity on a sale")
         r.nonNegative(s.unitCost, "unitCost"); r.nonNegative(s.unitPrice, "unitPrice")
         r.nonNegative(s.amountPaid, "amountPaid"); r.nonNegative(s.quantity.toLong(), "quantity")
         return s

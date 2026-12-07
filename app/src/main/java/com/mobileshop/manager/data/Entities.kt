@@ -79,7 +79,9 @@ data class Sale(
     val partnerCapital: Long = 0,
     val partnerSharePct: Int = 0,
     /** Customer ledger this sale is booked to (null = walk-in sale that was paid in full). */
-    val partyId: Long? = null
+    val partyId: Long? = null,
+    /** How many of the sold units came back (see [SaleReturn]); the sale's money and profit count only the rest. */
+    val returnedQty: Int = 0
 )
 
 /** A stock purchase from a supplier (also snapshotted, see [Sale]). */
@@ -125,6 +127,23 @@ data class Partner(
     val createdAt: Long
 )
 
+/** A customer returning some units of a sale. Stock goes back; any money already paid for them is refunded. */
+@Entity(
+    tableName = "sale_returns",
+    foreignKeys = [ForeignKey(entity = Sale::class, parentColumns = ["id"], childColumns = ["saleId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("saleId")]
+)
+data class SaleReturn(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val saleId: Long,
+    val quantity: Int,
+    /** Cash handed back to the customer at the time (0 when it only reduced what they owed). */
+    val refundAmount: Long,
+    val reason: String,
+    val returnedAt: Long,
+    val createdAt: Long
+)
+
 /** Everything the app stores, as one unit (used for backup and restore). */
 data class BackupData(
     val products: List<Product>,
@@ -133,7 +152,8 @@ data class BackupData(
     val partners: List<Partner>,
     val accounts: List<Account> = emptyList(),
     val parties: List<Party> = emptyList(),
-    val payments: List<Payment> = emptyList()
+    val payments: List<Payment> = emptyList(),
+    val saleReturns: List<SaleReturn> = emptyList()
 )
 
 /** A place money is kept: the cash drawer or a bank / mobile-wallet account. */

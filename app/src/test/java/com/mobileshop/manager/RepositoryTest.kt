@@ -6,6 +6,8 @@ import com.mobileshop.manager.data.BackupData
 import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.PartyDao
 import com.mobileshop.manager.data.Payment
+import com.mobileshop.manager.data.SaleReturn
+import com.mobileshop.manager.data.SaleReturnDao
 import com.mobileshop.manager.data.PaymentDao
 import com.mobileshop.manager.data.Partner
 import com.mobileshop.manager.data.PartnerDao
@@ -71,6 +73,11 @@ internal class FakeSales : SaleDao {
     override fun observeAll(): Flow<List<Sale>> = rows
     override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
     override suspend fun insert(sale: Sale): Long { val id = nextId++; rows.value = rows.value + sale.copy(id = id); return id }
+    override suspend fun applyReturn(id: Long, returnedQty: Int, paid: Long): Int {
+        if (getById(id)?.voided != false) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(returnedQty = returnedQty, amountPaid = paid) else it }
+        return 1
+    }
     override suspend fun markVoided(id: Long, now: Long): Int {
         val s = getById(id) ?: return 0
         if (s.voided) return 0
@@ -165,6 +172,16 @@ internal class FakePayments : PaymentDao {
     override suspend fun insertAll(payments: List<Payment>) { rows.value = rows.value + payments }
 }
 
+internal class FakeReturns : SaleReturnDao {
+    val rows = MutableStateFlow<List<SaleReturn>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<SaleReturn>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun insert(r: SaleReturn): Long { val id = nextId++; rows.value = rows.value + r.copy(id = id); return id }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(returns: List<SaleReturn>) { rows.value = rows.value + returns }
+}
+
 /** A whole repository on in-memory fakes, with handles to look at what was stored. */
 internal class Shop(clockValue: Long = 1_000L) {
     val products = FakeProducts()
@@ -174,7 +191,8 @@ internal class Shop(clockValue: Long = 1_000L) {
     val accounts = FakeAccounts()
     val parties = FakeParties()
     val payments = FakePayments()
-    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, object : Transactor {
+    val returns = FakeReturns()
+    val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { clockValue })
     init {
@@ -187,7 +205,7 @@ class RepositoryTest {
     private val sales = FakeSales()
     private val purchases = FakePurchases()
     private val partners = FakePartners()
-    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), object : Transactor {
+    private val repo = ShopRepository(products, sales, purchases, partners, FakeAccounts(), FakeParties(), FakePayments(), FakeReturns(), object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     }, clock = { 1_000L })
 

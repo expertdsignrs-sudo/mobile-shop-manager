@@ -69,8 +69,11 @@ class DashboardViewModel(repo: ShopRepository) : ViewModel() {
 
 class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
     val state: StateFlow<AccountsState?> =
-        combine(repo.allAccounts, repo.allParties, repo.allSales, repo.allPurchases, repo.allPayments) { a, pa, s, pu, pay ->
-            AccountsState(a, Ledger.accountBalances(a, pay), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay) as AccountsState?
+        combine(
+            combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
+            combine(repo.allPurchases, repo.allPayments, repo.allReturns) { pu, pay, ret -> Triple(pu, pay, ret) }
+        ) { (a, pa, s), (pu, pay, ret) ->
+            AccountsState(a, Ledger.accountBalances(a, pay), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
         }.stateIn(viewModelScope, WhileVisible, null)
 
     var message by mutableStateOf<String?>(null)
@@ -106,7 +109,8 @@ data class AccountsState(
     val parties: List<Party>,
     val sales: List<Sale>,
     val purchases: List<Purchase>,
-    val payments: List<Payment>
+    val payments: List<Payment>,
+    val returns: List<com.mobileshop.manager.data.SaleReturn> = emptyList()
 )
 
 class InventoryViewModel(repo: ShopRepository) : ViewModel() {
@@ -145,6 +149,9 @@ class SalesViewModel(private val repo: ShopRepository) : ViewModel() {
     fun consumeMessage() { message = null }
 
     fun cancelSale(id: Long) = launchWrite { repo.voidSale(id) }
+
+    fun returnItems(id: Long, quantity: Int, reason: String) =
+        launchWrite { repo.returnSale(id, quantity, reason, null, System.currentTimeMillis()) }
 
     fun receive(id: Long, amount: Long) =
         launchWrite { repo.receivePayment(id, amount, null, "CASH", "", "", System.currentTimeMillis()) }

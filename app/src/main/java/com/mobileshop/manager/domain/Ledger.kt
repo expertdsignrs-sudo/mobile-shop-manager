@@ -6,10 +6,19 @@ import com.mobileshop.manager.data.Payment
 import com.mobileshop.manager.data.Product
 import com.mobileshop.manager.data.Purchase
 import com.mobileshop.manager.data.Sale
+import com.mobileshop.manager.data.SaleReturn
 
 object PayKind {
     const val RECEIPT = "RECEIPT"
     const val PAYOUT = "PAYOUT"
+    /** Money handed back to a customer for returned goods. */
+    const val REFUND = "REFUND"
+
+    /** Effect of a payment on the money in the account: receipts add, payouts and refunds take away. */
+    fun cashEffect(kind: String, amount: Long): Long = if (kind == RECEIPT) amount else -amount
+
+    /** Effect of a payment on how much of a sale counts as paid: receipts add, refunds take away. */
+    fun paidEffect(kind: String, amount: Long): Long = if (kind == REFUND) -amount else amount
 }
 
 object PartyKind {
@@ -42,12 +51,13 @@ data class Issue(val where: String, val message: String)
  * Payment amounts are signed (a reversal is negative) so plain sums are always correct.
  */
 object Ledger {
-    fun saleTotal(s: Sale): Long = s.unitPrice * s.quantity
+    /** What the customer is charged: units kept (returned units are not charged). */
+    fun saleTotal(s: Sale): Long = s.unitPrice * (s.quantity - s.returnedQty)
     fun purchaseTotal(p: Purchase): Long = p.unitCost * p.quantity
 
     /** Money in the account: opening + receipts - payouts. */
     fun accountBalance(a: Account, payments: List<Payment>): Long =
-        a.openingBalance + payments.filter { it.accountId == a.id }.sumOf { if (it.kind == PayKind.RECEIPT) it.amount else -it.amount }
+        a.openingBalance + payments.filter { it.accountId == a.id }.sumOf { PayKind.cashEffect(it.kind, it.amount) }
 
     fun accountBalances(accounts: List<Account>, payments: List<Payment>): List<AccountBalance> =
         accounts.map { AccountBalance(it, accountBalance(it, payments)) }
@@ -56,7 +66,7 @@ object Ledger {
     fun customerBalance(p: Party, sales: List<Sale>, payments: List<Payment>): Long =
         p.openingBalance +
             sales.filter { it.partyId == p.id && !it.voided }.sumOf { saleTotal(it) } -
-            payments.filter { it.partyId == p.id && it.kind == PayKind.RECEIPT }.sumOf { it.amount }
+            payments.filter { it.partyId == p.id && (it.kind == PayKind.RECEIPT || it.kind == PayKind.REFUND) }.sumOf { PayKind.paidEffect(it.kind, it.amount) }
 
     /** What we owe the supplier: opening + their purchases - what we paid. */
     fun supplierBalance(p: Party, purchases: List<Purchase>, payments: List<Payment>): Long =
@@ -79,7 +89,7 @@ object Ledger {
         parties.filter { it.kind == PartyKind.SUPPLIER }.sumOf { supplierBalance(it, purchases, payments) }
 
     fun paidFor(saleId: Long, payments: List<Payment>): Long =
-        payments.filter { it.saleId == saleId }.sumOf { it.amount }
+        payments.filter { it.saleId == saleId }.sumOf { PayKind.paidEffect(it.kind, it.amount) }
 
     fun paidForPurchase(purchaseId: Long, payments: List<Payment>): Long =
         payments.filter { it.purchaseId == purchaseId }.sumOf { it.amount }
@@ -87,12 +97,16 @@ object Ledger {
     /** A statement for one party: every sale/purchase and payment in date order with a running balance. */
     data class StatementLine(val at: Long, val text: String, val debit: Long, val credit: Long, val balance: Long)
 
-    fun statement(p: Party, sales: List<Sale>, purchases: List<Purchase>, payments: List<Payment>): List<StatementLine> {
+    fun statement(p: Party, sales: List<Sale>, purchases: List<Purchase>, payments: List<Payment>, returns: List<SaleReturn> = emptyList()): List<StatementLine> {
         val raw = mutableListOf<Triple<Long, String, Long>>() // time, text, signed effect on balance
         if (p.kind == PartyKind.CUSTOMER) {
-            sales.filter { it.partyId == p.id && !it.voided }.forEach { raw += Triple(it.soldAt, "Sale: ${it.itemLabel}", saleTotal(it)) }
-            payments.filter { it.partyId == p.id && it.kind == PayKind.RECEIPT }.forEach {
-                raw += Triple(it.paidAt, if (it.amount < 0) "Payment reversed" else "Payment received", -it.amount)
+            val mine = sales.filter { it.partyId == p.id && !it.voided }
+            mine.forEach { raw += Triple(it.soldAt, "Sale: ${it.itemLabel}", it.unitPrice * it.quantity) }
+            val byId = mine.associateBy { it.id }
+            returns.forEach { r -> byId[r.saleId]?.let { raw += Triple(r.returnedAt, "Returned: ${it.itemLabel} x${r.quantity}", -(it.unitPrice * r.quantity)) } }
+            payments.filter { it.partyId == p.id && (it.kind == PayKind.RECEIPT || it.kind == PayKind.REFUND) }.forEach {
+                val eff = -PayKind.paidEffect(it.kind, it.amount)
+                raw += Triple(it.paidAt, if (it.kind == PayKind.REFUND) (if (it.amount < 0) "Refund reversed" else "Refund paid") else if (it.amount < 0) "Payment reversed" else "Payment received", eff)
             }
         } else {
             purchases.filter { it.partyId == p.id }.forEach { raw += Triple(it.purchasedAt, "Purchase: ${it.itemLabel}", purchaseTotal(it)) }
@@ -112,7 +126,8 @@ object Ledger {
 object Integrity {
     fun check(
         products: List<Product>, sales: List<Sale>, purchases: List<Purchase>,
-        accounts: List<Account>, parties: List<Party>, payments: List<Payment>
+        accounts: List<Account>, parties: List<Party>, payments: List<Payment>,
+        returns: List<SaleReturn> = emptyList()
     ): List<Issue> {
         val issues = mutableListOf<Issue>()
         val accountIds = accounts.map { it.id }.toSet()
@@ -122,6 +137,9 @@ object Integrity {
         for (s in sales) {
             val paid = Ledger.paidFor(s.id, payments)
             val total = Ledger.saleTotal(s)
+            val returned = returns.filter { it.saleId == s.id }.sumOf { it.quantity }
+            if (returned != s.returnedQty) issues += Issue("Sale #${s.id}", "records ${s.returnedQty} returned but return entries add up to $returned")
+            if (s.returnedQty < 0 || s.returnedQty > s.quantity) issues += Issue("Sale #${s.id}", "returned quantity out of range")
             if (paid != s.amountPaid) issues += Issue("Sale #${s.id}", "recorded paid ${s.amountPaid} but payments add up to $paid")
             if (paid < 0 || paid > total) issues += Issue("Sale #${s.id}", "payments $paid outside 0..$total")
             if (s.voided && paid != 0L) issues += Issue("Sale #${s.id}", "cancelled but still holds $paid in payments")
@@ -135,6 +153,7 @@ object Integrity {
         }
         for (pay in payments) {
             if (pay.accountId !in accountIds) issues += Issue("Payment #${pay.id}", "points to a missing account")
+            if (pay.kind == PayKind.REFUND && pay.saleId == null) issues += Issue("Payment #${pay.id}", "refund without a sale")
             if ((pay.saleId == null) == (pay.purchaseId == null)) issues += Issue("Payment #${pay.id}", "must belong to exactly one sale or purchase")
             if (pay.kind == PayKind.RECEIPT && pay.saleId == null) issues += Issue("Payment #${pay.id}", "receipt without a sale")
             if (pay.kind == PayKind.PAYOUT && pay.purchaseId == null) issues += Issue("Payment #${pay.id}", "payout without a purchase")

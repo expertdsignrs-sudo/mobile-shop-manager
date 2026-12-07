@@ -14,8 +14,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * real Migration so existing shop data is never wiped.
  */
 @Database(
-    entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class],
-    version = 3,
+    entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class, SaleReturn::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -26,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
     abstract fun partyDao(): PartyDao
     abstract fun paymentDao(): PaymentDao
+    abstract fun saleReturnDao(): SaleReturnDao
 
     companion object {
         const val FILE_NAME = "mobile_shop.db"
@@ -44,9 +45,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 4: customer returns. */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (m in MIGRATION_3_4_SQL) db.execSQL(m)
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
@@ -110,4 +118,11 @@ val MIGRATION_2_3_SQL: List<String> = listOf(
 ,
     "UPDATE `payments` SET `partyId` = (SELECT `partyId` FROM `sales` WHERE `sales`.`id` = `payments`.`saleId`) WHERE `saleId` IS NOT NULL",
     "UPDATE `payments` SET `partyId` = (SELECT `partyId` FROM `purchases` WHERE `purchases`.`id` = `payments`.`purchaseId`) WHERE `purchaseId` IS NOT NULL"
+)
+
+/** Version 4: returns. (Verified against Room's generated schema by the CI diagnostic.) */
+val MIGRATION_3_4_SQL: List<String> = listOf(
+    "ALTER TABLE `sales` ADD COLUMN `returnedQty` INTEGER NOT NULL DEFAULT 0",
+    "CREATE TABLE IF NOT EXISTS `sale_returns` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `saleId` INTEGER NOT NULL, `quantity` INTEGER NOT NULL, `refundAmount` INTEGER NOT NULL, `reason` TEXT NOT NULL, `returnedAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`saleId`) REFERENCES `sales`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_sale_returns_saleId` ON `sale_returns` (`saleId`)"
 )
