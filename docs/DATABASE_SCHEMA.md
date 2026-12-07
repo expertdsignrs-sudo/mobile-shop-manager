@@ -1,9 +1,10 @@
-# Database schema (version 3)
+# Database schema (version 5)
 
 Money is whole rupees (integers). Nothing in history is deleted: a cancelled sale is flagged, a payment is undone by a negative reversal entry.
 
 - **products**: stock. A phone with an IMEI is one unit (quantity 0/1, IMEI unique).
-- **sales**: `partyId`, `amountPaid` (cache of the sum of its payments), `voided`.
+- **sale_returns**: units returned per sale, refund amount. `sales.returnedQty` caches the total; sale totals, cost and profit count only kept units. A REFUND payment hands back money already paid.
+- **sales**: `invoiceId` (lines rung up together), `partyId`, `amountPaid` (cache of the sum of its payments), `voided`.
 - **purchases**: `partyId`, `amountPaid` (cache).
 - **accounts**: Cash / Bank, `openingBalance`.
 - **parties**: CUSTOMER / SUPPLIER ledgers, `openingBalance`.
@@ -16,4 +17,4 @@ Balances:
 - Supplier owed = opening + their purchases - their payouts.
 - Integrity check verifies caches vs payments, reversals, orphan links, negative stock, and that ledger totals equal sale/purchase outstanding totals.
 
-Migrations: 1->2 partner fields; 2->3 ledger tables + data conversion (see `AppDatabase.kt`).
+Migrations: 3->4 returns, 4->5 invoice id, 1->2 partner fields; 2->3 ledger tables + data conversion (see `AppDatabase.kt`).

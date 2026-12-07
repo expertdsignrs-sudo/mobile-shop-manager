@@ -1,6 +1,6 @@
 # Issue register (Phase 1 audit)
 
-Status after milestone M1. P0 = wrong money / lost data, P1 = broken business flow, P2 = missing feature, P3 = polish.
+Status after milestone M2. P0 = wrong money / lost data, P1 = broken business flow, P2 = missing feature, P3 = polish.
 
 | # | Pri | Issue found in the audit | Status |
 |---|-----|--------------------------|--------|
@@ -12,8 +12,9 @@ Status after milestone M1. P0 = wrong money / lost data, P1 = broken business fl
 | 6 | P1 | Walk-in customers could be left owing money with nobody to chase | FIXED (M1): unnamed sale/purchase must be paid in full |
 | 7 | P1 | Old data had no payments/parties | FIXED (M1): migration 2->3 builds cash account, receipts, customers, suppliers (tested on SQLite); v1 backups upgrade the same way |
 | 8 | P1 | Backup missed ledger data | FIXED (M1): backup format v2 |
-| 9 | P1 | One item per sale/purchase (no multi-item invoice) | OPEN: M2 |
-| 10 | P1 | Returns / refunds / warranty / repair | OPEN: M2 |
+| 9 | P1 | One item per sale (no multi-item invoice) | FIXED (M2): invoice with several items, saved all-or-nothing, one payment spread over the lines. Multi-item *purchases* still one item each (OPEN) |
+| 10 | P1 | Returns / refunds | FIXED (M2): units back to stock, bill and profit shrink, refund paid from cash. Warranty/repair tracking and returns to suppliers OPEN |
+| 10b | P1 | Per-IMEI cost | OK: every IMEI phone is its own stock row with its own cost; bulk items use weighted-average cost |
 | 11 | P1 | No expenses, no net profit | OPEN: M3 |
 | 12 | P1 | Partner profit uses gross profit per deal, no capital accounts or monthly distribution | OPEN: M3 |
 | 13 | P2 | No user roles or audit log (only a PIN) | OPEN: M4 |
@@ -22,4 +23,4 @@ Status after milestone M1. P0 = wrong money / lost data, P1 = broken business fl
 | 16 | P2 | Migrated purchases are *assumed* paid in cash (old app did not record it); cash may show negative until an opening balance is set | KNOWN, documented |
 | 17 | P3 | No cloud sync, no fingerprint unlock | NOT BUILT |
 
-Testing limits: business rules, migration SQL and backup are tested by automated tests (60 passing). The screens compile in CI but have not been tapped through on a phone.
+Testing limits: business rules, migration SQL and backup are tested by automated tests (68 passing). The screens compile in CI but have not been tapped through on a phone.
