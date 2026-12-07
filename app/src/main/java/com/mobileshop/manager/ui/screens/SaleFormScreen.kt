@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,25 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SectionTitle("Phone")
+            if (vm.cart.isNotEmpty()) {
+                SectionTitle("On this invoice")
+                vm.cart.forEachIndexed { i, line ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                            androidx.compose.material3.Text(line.label, style = MaterialTheme.typography.bodyMedium)
+                            androidx.compose.material3.Text(
+                                "${line.data.quantity} x ${Fmt.money(line.data.unitPrice)} = ${Fmt.money(line.data.unitPrice * line.data.quantity)}",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        androidx.compose.material3.TextButton(onClick = { vm.removeFromCart(i) }) {
+                            androidx.compose.material3.Text("Remove", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                StatCard("Invoice so far", Fmt.money(vm.cartTotal), highlight = true)
+            }
+            SectionTitle(if (vm.cart.isEmpty()) "Phone" else "Next item")
             SelectorField(
                 label = "Phone being sold",
                 value = selected?.let { Labels.product(it.brand, it.model, it.ramGb, it.storageGb, it.colour) },
@@ -126,6 +145,12 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
                 )
             }
 
+            if (selected != null) {
+                androidx.compose.material3.OutlinedButton(onClick = { vm.addToCart() }, modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("Add to invoice and sell another item")
+                }
+            }
+
             SectionTitle("Buyer (optional)")
             AppTextField(
                 input.customerName, { v -> vm.edit(Field.CUSTOMER_NAME) { it.copy(customerName = v) } }, "Customer name (optional)",
@@ -154,7 +179,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
             )
 
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Mark as sold", onClick = { vm.save(onBack) }, busy = vm.saving)
+            PrimaryButton(if (vm.cart.isEmpty()) "Mark as sold" else "Record invoice", onClick = { vm.save(onBack) }, busy = vm.saving)
             Spacer(Modifier.height(24.dp))
         }
     }

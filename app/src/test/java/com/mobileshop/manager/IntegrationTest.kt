@@ -180,7 +180,7 @@ class IntegrationTest {
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
-        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*3"), "\"formatVersion\":1")
+        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*4"), "\"formatVersion\":1")
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)
@@ -241,6 +241,56 @@ class IntegrationTest {
         assertTrue(t.repo.restoreAll(before) is SaveResult.Success)
         assertEquals(before, t.repo.exportAll())
         assertTrue(runBlocking { t.repo.integrityIssues() }.isEmpty())
+    }
+
+    @Test fun multiItemInvoiceSplitsPaymentAndUpdatesEverythingOnce() = runBlocking {
+        val a = productOf(id(buy("490154203237518", 30_000)))
+        val b = productOf(id(buy("356938035643809", 10_000)))
+        val lines = listOf(
+            SaleData(a, 1, 36_000, 0, "Ali Raza", "0301", null, 200L, ""),
+            SaleData(b, 1, 12_000, 0, "Ali Raza", "0301", null, 200L, "")
+        )
+        val r = s.repo.recordInvoice(lines, 40_000)
+        assertTrue(r is SaveResult.Success)
+        val sales = s.sales.rows.value
+        assertEquals(2, sales.size)
+        assertEquals(1, sales.map { it.invoiceId }.toSet().size)
+        assertEquals(40_000L, sales.sumOf { it.amountPaid })
+        assertEquals(36_000L, sales[0].amountPaid)                       // paid in line order
+        assertEquals(0, s.products.rows.value.sumOf { it.quantity })
+        val cust = s.parties.rows.value.single { it.kind == PartyKind.CUSTOMER }
+        assertEquals(8_000L, Ledger.customerBalance(cust, sales, s.payments.rows.value))
+        assertEquals(-40_000L + 40_000L, cash())
+        assertEquals(8_000L, Calc.summarize(sales, s.purchases.rows.value).outstanding)
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun invoiceWithAShortageChangesNothing() = runBlocking {
+        val a = productOf(id(buy("490154203237518")))
+        val lines = listOf(
+            SaleData(a, 1, 36_000, 0, "Ali Raza", "", null, 1L, ""),
+            SaleData(a, 1, 36_000, 0, "Ali Raza", "", null, 1L, "")   // same single phone twice
+        )
+        assertTrue(Field.QUANTITY in errors(s.repo.recordInvoice(lines, 72_000)))
+        assertTrue(s.sales.rows.value.isEmpty())
+        assertEquals(1, s.products.rows.value.single().quantity)
+        assertTrue(s.payments.rows.value.none { it.kind == "RECEIPT" })
+    }
+
+    @Test fun invoiceForWalkInMustBePaidInFull() = runBlocking {
+        val a = productOf(id(buy("490154203237518")))
+        val l = listOf(SaleData(a, 1, 36_000, 0, "Walk-in customer", "", null, 1L, ""))
+        assertTrue(Field.CUSTOMER_NAME in errors(s.repo.recordInvoice(l, 10_000)))
+        assertTrue(s.repo.recordInvoice(l, 36_000) is SaveResult.Success)
+        assertTrue(issues().isEmpty())
+    }
+
+    @Test fun invoiceKeepsInvoiceNumberThroughBackup() = runBlocking {
+        val a = productOf(id(buy("490154203237518")))
+        val b = productOf(id(buy("356938035643809", 10_000)))
+        s.repo.recordInvoice(listOf(SaleData(a, 1, 36_000, 0, "Ali", "", null, 1L, ""), SaleData(b, 1, 12_000, 0, "Ali", "", null, 1L, "")), 48_000)
+        val before = s.repo.exportAll()
+        assertEquals(before, BackupCodec.decode(BackupCodec.encode(before, 1L)))
     }
 
     private fun errors(r: SaveResult) = (r as? SaveResult.Rejected)?.errors ?: emptyMap()

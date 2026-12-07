@@ -51,7 +51,7 @@ class BackupAndSecurityTest {
         assertTrue(fails("[1,2]").contains("not a Mobile Shop Manager"))
         assertTrue(fails("{\"app\":\"Other\"}").contains("not a Mobile Shop Manager"))
         val good = BackupCodec.encode(data, 1)
-        assertTrue(fails(good.replace("\"formatVersion\":3", "\"formatVersion\":99")).contains("newer version"))
+        assertTrue(fails(good.replace("\"formatVersion\":4", "\"formatVersion\":99")).contains("newer version"))
         assertTrue(fails(good.replace("\"imei1\":\"354648879797994\"", "\"imei1\":\"123\"")).contains("imei1"))
         assertTrue(fails(good.replace("\"purchasePrice\":90000", "\"purchasePrice\":-5")).contains("purchasePrice"))
         assertTrue(fails(good.replace("\"partnerSharePct\":40", "\"partnerSharePct\":400")).contains("partnerSharePct"))

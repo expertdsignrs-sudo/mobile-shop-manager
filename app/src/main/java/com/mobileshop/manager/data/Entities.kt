@@ -81,7 +81,9 @@ data class Sale(
     /** Customer ledger this sale is booked to (null = walk-in sale that was paid in full). */
     val partyId: Long? = null,
     /** How many of the sold units came back (see [SaleReturn]); the sale's money and profit count only the rest. */
-    val returnedQty: Int = 0
+    val returnedQty: Int = 0,
+    /** Sales rung up together on one invoice share this number (the id of the first line); null = single-item sale. */
+    val invoiceId: Long? = null
 )
 
 /** A stock purchase from a supplier (also snapshotted, see [Sale]). */

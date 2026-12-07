@@ -1,6 +1,7 @@
 package com.mobileshop.manager.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -12,6 +13,8 @@ import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.Payment
 import com.mobileshop.manager.domain.AccountBalance
 import com.mobileshop.manager.domain.Issue
+import com.mobileshop.manager.domain.Labels
+import com.mobileshop.manager.domain.SaleData
 import com.mobileshop.manager.domain.Ledger
 import com.mobileshop.manager.domain.PartyBalance
 import com.mobileshop.manager.data.BackupData
@@ -281,6 +284,9 @@ class ProductFormViewModel(private val repo: ShopRepository, val productId: Long
     )
 }
 
+/** One item on a multi-item invoice. */
+data class CartLine(val data: SaleData, val label: String)
+
 class SaleFormViewModel(private val repo: ShopRepository, private val presetProductId: Long = 0L) : ViewModel() {
     val partners: StateFlow<List<Partner>> =
         repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
@@ -367,8 +373,83 @@ class SaleFormViewModel(private val repo: ShopRepository, private val presetProd
 
     fun consumeMessage() { message = null }
 
+    /** Items already added to this invoice (shown above the buyer details). */
+    val cart = mutableStateListOf<CartLine>()
+
+    val cartTotal: Long get() = cart.sumOf { it.data.unitPrice * it.data.quantity }
+
+    fun removeFromCart(index: Int) { if (index in cart.indices) cart.removeAt(index) }
+
+    /** Puts the item on the form onto the invoice and clears the item fields for the next one. */
+    fun addToCart() {
+        val s = selected
+        if (s == null) { errors = errors + (Field.PRODUCT to "Choose the phone being sold"); return }
+        when (val v = Validators.validateSale(input.copy(paymentStatus = PaymentStatus.PAID))) {
+            is Validated.Invalid -> errors = v.errors
+            is Validated.Valid -> {
+                val used = cart.filter { it.data.productId == s.id }.sumOf { it.data.quantity }
+                if (s.imei1 != null && used > 0) {
+                    errors = errors + (Field.PRODUCT to "This phone is already on the invoice")
+                    return
+                }
+                if (used + v.value.quantity > s.quantity) {
+                    errors = errors + (Field.QUANTITY to "Only ${s.quantity} in stock")
+                    return
+                }
+                cart.add(CartLine(v.value, s.label()))
+                selected = null
+                input = input.copy(productId = null, quantity = "1", imei = "", unitPrice = "", partnerName = "", partnerCapital = "", partnerShare = "")
+                partnerOn = false
+                errors = emptyMap()
+            }
+        }
+    }
+
+    private fun Product.label(): String = Labels.product(brand, model, ramGb, storageGb, colour)
+
+    private fun saveInvoice(onSaved: () -> Unit) {
+        val lines = cart.map { it.data }.toMutableList()
+        if (selected != null) {
+            when (val v = Validators.validateSale(input.copy(paymentStatus = PaymentStatus.PAID))) {
+                is Validated.Invalid -> { errors = v.errors; return }
+                is Validated.Valid -> lines += v.value
+            }
+        }
+        val total = lines.sumOf { it.unitPrice * it.quantity }
+        val paid: Long = when (input.paymentStatus) {
+            PaymentStatus.PAID -> total
+            PaymentStatus.PENDING -> 0L
+            PaymentStatus.PARTIAL -> {
+                val p = Validators.parseMoney(input.amountPaid)
+                if (p == null || p <= 0L || p >= total) {
+                    errors = errors + (Field.AMOUNT_PAID to "Enter an amount received that is below the invoice total ($total)")
+                    return
+                }
+                p
+            }
+        }
+        val name = input.customerName.trim().ifEmpty { Validators.WALK_IN }
+        val fixed = lines.map { it.copy(customerName = name, customerPhone = input.customerPhone.trim(), soldAt = input.soldAt, note = input.note.trim()) }
+        saving = true
+        viewModelScope.launch {
+            val result = try {
+                repo.recordInvoice(fixed, paid)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SaveResult.Rejected(Field.PRODUCT, "Could not save the invoice - nothing was changed. Please try again.")
+            }
+            saving = false
+            when (result) {
+                is SaveResult.Success -> onSaved()
+                is SaveResult.Rejected -> { errors = result.errors; message = result.errors.values.firstOrNull() }
+            }
+        }
+    }
+
     fun save(onSaved: () -> Unit) {
         if (saving) return
+        if (cart.isNotEmpty()) { saveInvoice(onSaved); return }
         when (val v = Validators.validateSale(input)) {
             is Validated.Invalid -> errors = v.errors
             is Validated.Valid -> {

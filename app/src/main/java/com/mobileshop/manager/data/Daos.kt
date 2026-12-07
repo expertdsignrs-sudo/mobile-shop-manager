@@ -62,6 +62,9 @@ interface SaleDao {
     @Query("UPDATE sales SET voided = 1, voidedAt = :now WHERE id = :id AND voided = 0")
     suspend fun markVoided(id: Long, now: Long): Int
 
+    @Query("UPDATE sales SET invoiceId = :invoiceId WHERE id IN (:ids)")
+    suspend fun setInvoice(ids: List<Long>, invoiceId: Long): Int
+
     @Query("UPDATE sales SET returnedQty = :returnedQty, amountPaid = :paid WHERE id = :id AND voided = 0")
     suspend fun applyReturn(id: Long, returnedQty: Int, paid: Long): Int
 

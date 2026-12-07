@@ -73,6 +73,10 @@ internal class FakeSales : SaleDao {
     override fun observeAll(): Flow<List<Sale>> = rows
     override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
     override suspend fun insert(sale: Sale): Long { val id = nextId++; rows.value = rows.value + sale.copy(id = id); return id }
+    override suspend fun setInvoice(ids: List<Long>, invoiceId: Long): Int {
+        rows.value = rows.value.map { if (it.id in ids) it.copy(invoiceId = invoiceId) else it }
+        return ids.size
+    }
     override suspend fun applyReturn(id: Long, returnedQty: Int, paid: Long): Int {
         if (getById(id)?.voided != false) return 0
         rows.value = rows.value.map { if (it.id == id) it.copy(returnedQty = returnedQty, amountPaid = paid) else it }

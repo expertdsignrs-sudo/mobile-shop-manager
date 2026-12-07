@@ -89,12 +89,13 @@ object Calc {
             detail = listOfNotNull(
                 if (s.quantity > 1) "${s.quantity} x ${s.unitPrice}" else null,
                 if (s.returnedQty > 0) "Returned ${s.returnedQty}" else null,
+                if (s.invoiceId != null) "Invoice #${s.invoiceId}" else null,
                 if (imeis.isNotEmpty()) "IMEI " + imeis.joinToString(" / ") else null,
                 if (!s.voided) "Profit " + Fmt.money(s.profit) else null,
                 if (s.partnerName != null) "Partner ${s.partnerName} ${s.partnerSharePct}%" else null
             ).joinToString(" · "),
             amount = s.total, status = s.paymentStatus, voided = s.voided,
-            searchText = listOf(s.itemLabel, s.customerName, s.customerPhone, s.imei1, s.imei2, s.note, s.partnerName, "sale")
+            searchText = listOf(s.itemLabel, s.customerName, s.customerPhone, s.imei1, s.imei2, s.note, s.partnerName, s.invoiceId?.let { "invoice $it" }, "sale")
                 .filterNotNull().joinToString(" ").lowercase()
         )
     }

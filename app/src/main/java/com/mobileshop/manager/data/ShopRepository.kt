@@ -162,60 +162,103 @@ class ShopRepository(
     /* ---------------- sales ---------------- */
 
     suspend fun recordSale(d: SaleData): SaveResult = guarded {
-        transactor.run {
-            val now = clock()
-            val p = products.getById(d.productId)
-            if (p == null) {
-                SaveResult.Rejected(Field.PRODUCT, "This item no longer exists")
-            } else if (p.imei1 != null && d.quantity != 1) {
-                SaveResult.Rejected(Field.QUANTITY, "A phone with an IMEI is sold one at a time")
-            } else if (p.quantity < d.quantity) {
-                SaveResult.Rejected(
-                    Field.QUANTITY,
-                    if (p.quantity == 0) "This item is out of stock" else "Only ${p.quantity} in stock"
-                )
+        transactor.run { saleLine(d, d.amountPaid) }
+    }
+
+    /** Thrown inside the transaction so that a failing line undoes the lines already written. */
+    private class InvoiceAbort(val result: SaveResult.Rejected) : RuntimeException()
+
+    /**
+     * One invoice with several items for one customer. Everything is saved together or not at all.
+     * [totalPaid] is received once for the whole invoice and is spread over the lines in order.
+     */
+    suspend fun recordInvoice(lines: List<SaleData>, totalPaid: Long): SaveResult = guarded {
+        if (lines.isEmpty()) return@guarded SaveResult.Rejected(Field.PRODUCT, "Add at least one item")
+        val total = lines.sumOf { it.unitPrice * it.quantity }
+        val first = lines.first()
+        if (totalPaid < 0L || totalPaid > total) return@guarded SaveResult.Rejected(Field.AMOUNT_PAID, "Amount received must be between 0 and the invoice total")
+        if (totalPaid < total && !isNamedParty(first.customerName)) {
+            return@guarded SaveResult.Rejected(Field.CUSTOMER_NAME, "Enter the customer's name when part of the amount is still owed")
+        }
+        try {
+            transactor.run {
+                // check stock for the whole basket first, so a shortage is reported before anything is written
+                for ((pid, qty) in lines.groupBy { it.productId }.mapValues { e -> e.value.sumOf { it.quantity } }) {
+                    val p = products.getById(pid) ?: throw InvoiceAbort(SaveResult.Rejected(Field.PRODUCT, "An item on this invoice no longer exists"))
+                    if (p.quantity < qty) throw InvoiceAbort(SaveResult.Rejected(Field.QUANTITY, "Only ${p.quantity} of ${p.label()} in stock"))
+                    if (p.imei1 != null && qty != 1) throw InvoiceAbort(SaveResult.Rejected(Field.QUANTITY, "A phone with an IMEI is sold one at a time"))
+                }
+                var left = totalPaid
+                val ids = mutableListOf<Long>()
+                for (line in lines) {
+                    val lineTotal = line.unitPrice * line.quantity
+                    val paid = minOf(left, lineTotal)
+                    left -= paid
+                    val r = saleLine(line.copy(customerName = first.customerName, customerPhone = first.customerPhone, soldAt = first.soldAt, note = first.note), paid)
+                    if (r is SaveResult.Rejected) throw InvoiceAbort(r)
+                    ids += (r as SaveResult.Success).id
+                }
+                sales.setInvoice(ids, ids.first())
+                SaveResult.Success(ids.first())
+            }
+        } catch (e: InvoiceAbort) {
+            e.result
+        }
+    }
+
+    private suspend fun saleLine(d: SaleData, paid: Long): SaveResult {
+        val now = clock()
+        val p = products.getById(d.productId)
+        return if (p == null) {
+            SaveResult.Rejected(Field.PRODUCT, "This item no longer exists")
+        } else if (p.imei1 != null && d.quantity != 1) {
+            SaveResult.Rejected(Field.QUANTITY, "A phone with an IMEI is sold one at a time")
+        } else if (p.quantity < d.quantity) {
+            SaveResult.Rejected(
+                Field.QUANTITY,
+                if (p.quantity == 0) "This item is out of stock" else "Only ${p.quantity} in stock"
+            )
+        } else {
+            var imei1 = p.imei1
+            var imei2 = p.imei2
+            var rejected: SaveResult.Rejected? = null
+            if (p.imei1 == null && d.imei != null) {
+                // Bulk stock: the employee may record the IMEI of the unit being sold.
+                val inStock = products.findByImei(d.imei, excludeId = 0L)
+                val alreadySold = sales.findActiveByImei(d.imei)
+                rejected = when {
+                    inStock != null -> SaveResult.Rejected(Field.IMEI1, "This IMEI belongs to another item: ${inStock.label()}")
+                    alreadySold != null -> SaveResult.Rejected(Field.IMEI1, "This IMEI is already recorded in a sale")
+                    else -> null
+                }
+                imei1 = d.imei
+                imei2 = null
+            }
+            val total = d.unitPrice * d.quantity
+            if (rejected != null) {
+                rejected
+            } else if (paid < 0L || paid > total) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, "Amount received must be between 0 and the total")
+            } else if (paid < total && !isNamedParty(d.customerName)) {
+                SaveResult.Rejected(Field.CUSTOMER_NAME, "Enter the customer's name when part of the amount is still owed")
+            } else if (products.decrementStock(p.id, d.quantity, now) == 0) {
+                SaveResult.Rejected(Field.QUANTITY, "Not enough stock")
             } else {
-                var imei1 = p.imei1
-                var imei2 = p.imei2
-                var rejected: SaveResult.Rejected? = null
-                if (p.imei1 == null && d.imei != null) {
-                    // Bulk stock: the employee may record the IMEI of the unit being sold.
-                    val inStock = products.findByImei(d.imei, excludeId = 0L)
-                    val alreadySold = sales.findActiveByImei(d.imei)
-                    rejected = when {
-                        inStock != null -> SaveResult.Rejected(Field.IMEI1, "This IMEI belongs to another item: ${inStock.label()}")
-                        alreadySold != null -> SaveResult.Rejected(Field.IMEI1, "This IMEI is already recorded in a sale")
-                        else -> null
-                    }
-                    imei1 = d.imei
-                    imei2 = null
-                }
-                val total = d.unitPrice * d.quantity
-                if (rejected != null) {
-                    rejected
-                } else if (d.amountPaid < 0L || d.amountPaid > total) {
-                    SaveResult.Rejected(Field.AMOUNT_PAID, "Amount received must be between 0 and the total")
-                } else if (d.amountPaid < total && !isNamedParty(d.customerName)) {
-                    SaveResult.Rejected(Field.CUSTOMER_NAME, "Enter the customer's name when part of the amount is still owed")
-                } else if (products.decrementStock(p.id, d.quantity, now) == 0) {
-                    SaveResult.Rejected(Field.QUANTITY, "Not enough stock")
-                } else {
-                    rememberPartner(d.partner, now)
-                    val partyId = partyFor(PartyKind.CUSTOMER, d.customerName, d.customerPhone, now)
-                    val id = sales.insert(
-                        Sale(
-                            productId = p.id, itemLabel = p.label(), imei1 = imei1, imei2 = imei2,
-                            customerName = d.customerName, customerPhone = d.customerPhone,
-                            quantity = d.quantity, unitCost = p.purchasePrice, unitPrice = d.unitPrice,
-                            amountPaid = d.amountPaid, soldAt = d.soldAt, note = d.note, createdAt = now,
-                            partnerName = d.partner?.name, partnerCapital = d.partner?.capital ?: 0L,
-                            partnerSharePct = d.partner?.sharePct ?: 0,
-                            partyId = partyId
-                        )
+                rememberPartner(d.partner, now)
+                val partyId = partyFor(PartyKind.CUSTOMER, d.customerName, d.customerPhone, now)
+                val id = sales.insert(
+                    Sale(
+                        productId = p.id, itemLabel = p.label(), imei1 = imei1, imei2 = imei2,
+                        customerName = d.customerName, customerPhone = d.customerPhone,
+                        quantity = d.quantity, unitCost = p.purchasePrice, unitPrice = d.unitPrice,
+                        amountPaid = paid, soldAt = d.soldAt, note = d.note, createdAt = now,
+                        partnerName = d.partner?.name, partnerCapital = d.partner?.capital ?: 0L,
+                        partnerSharePct = d.partner?.sharePct ?: 0,
+                        partyId = partyId
                     )
-                    if (d.amountPaid > 0L) payments.insert(newPayment(PayKind.RECEIPT, d.amountPaid, id, null, partyId, d.accountId, d.method, d.reference, "", d.soldAt, now))
-                    SaveResult.Success(id)
-                }
+                )
+                if (paid > 0L) payments.insert(newPayment(PayKind.RECEIPT, paid, id, null, partyId, d.accountId, d.method, d.reference, "", d.soldAt, now))
+                SaveResult.Success(id)
             }
         }
     }

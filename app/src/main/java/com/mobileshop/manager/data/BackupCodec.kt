@@ -11,7 +11,7 @@ class BackupException(message: String) : Exception(message)
  */
 object BackupCodec {
     const val APP = "MobileShopManager"
-    const val FORMAT_VERSION = 3
+    const val FORMAT_VERSION = 4
 
     fun encode(data: BackupData, exportedAt: Long): String {
         val root = linkedMapOf<String, Any?>(
@@ -34,7 +34,7 @@ object BackupCodec {
                     "unitCost" to s.unitCost, "unitPrice" to s.unitPrice, "amountPaid" to s.amountPaid, "soldAt" to s.soldAt,
                     "note" to s.note, "voided" to s.voided, "voidedAt" to s.voidedAt, "createdAt" to s.createdAt,
                     "partnerName" to s.partnerName, "partnerCapital" to s.partnerCapital, "partnerSharePct" to s.partnerSharePct,
-                    "partyId" to s.partyId, "returnedQty" to s.returnedQty
+                    "partyId" to s.partyId, "returnedQty" to s.returnedQty, "invoiceId" to s.invoiceId
                 )
             },
             "purchases" to data.purchases.map { p ->
@@ -213,7 +213,7 @@ object BackupCodec {
             amountPaid = r.long("amountPaid"), soldAt = r.long("soldAt"), note = r.text("note"),
             voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"), createdAt = r.long("createdAt"),
             partnerName = r.textOrNull("partnerName"), partnerCapital = r.longOr("partnerCapital", 0), partnerSharePct = r.pct("partnerSharePct"),
-            partyId = r.longOrNull("partyId"), returnedQty = r.longOr("returnedQty", 0).toInt()
+            partyId = r.longOrNull("partyId"), returnedQty = r.longOr("returnedQty", 0).toInt(), invoiceId = r.longOrNull("invoiceId")
         )
         if (s.returnedQty < 0 || s.returnedQty > s.quantity) throw BackupException("The backup file has a bad returned quantity on a sale")
         r.nonNegative(s.unitCost, "unitCost"); r.nonNegative(s.unitPrice, "unitPrice")
