@@ -125,6 +125,9 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE type = 'CASH' ORDER BY id LIMIT 1")
     suspend fun firstCash(): Account?
 
+    @Query("UPDATE accounts SET openingBalance = :opening WHERE id = :id")
+    suspend fun setOpening(id: Long, opening: Long): Int
+
     @Insert
     suspend fun insert(account: Account): Long
 

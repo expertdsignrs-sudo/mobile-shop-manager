@@ -97,6 +97,8 @@ class ShopRepository(
                     SaveResult.Rejected(Field.QUANTITY, "Stock of an item that was bought changes only through purchases, sales and returns")
                 } else if (current.imei1 != null && d.quantity != current.quantity) {
                     SaveResult.Rejected(Field.QUANTITY, "Stock of a phone with an IMEI changes only through purchases, sales and returns")
+                } else if (hasHistory && d.purchasePrice != current.purchasePrice) {
+                    SaveResult.Rejected(Field.PURCHASE_PRICE, "The cost comes from the purchase. Cancel the purchase and record it again with the right cost")
                 } else {
                     val now = clock()
                     rememberPartner(d.partner, now)
@@ -143,7 +145,13 @@ class ShopRepository(
                     }
                     purchases.updatePaid(id, 0L)
                     purchases.markVoided(id, now)
-                    if (product != null) products.decrementStock(product.id, p.quantity, now)
+                    if (product != null) {
+                        products.decrementStock(product.id, p.quantity, now)
+                        // Nothing else uses this stock record any more: remove it so the IMEI can be entered again correctly.
+                        val others = purchases.getAll().any { it.productId == product.id && it.id != id && !it.voided } ||
+                            sales.getAll().any { it.productId == product.id && !it.voided }
+                        if (!others && product.quantity - p.quantity == 0) products.deleteById(product.id)
+                    }
                     SaveResult.Success(id)
                 }
             }
@@ -489,7 +497,7 @@ class ShopRepository(
     suspend fun payPartner(partnerName: String, monthStart: Long, amount: Long, accountId: Long?, paidAt: Long): SaveResult = guarded {
         transactor.run {
             val range = ProfitMath.monthRange(monthStart)
-            val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll())
+            val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll(), saleReturns.getAll())
             val line = report.partners.firstOrNull { it.name == partnerName }
             if (line == null) SaveResult.Rejected(Field.PARTNER_NAME, "This partner has no profit share in that month")
             else if (amount <= 0L) SaveResult.Rejected(Field.AMOUNT_PAID, "Enter an amount above 0")
@@ -590,7 +598,7 @@ class ShopRepository(
     /** The profit pool for a month: net profit after expenses and after per-deal partners' shares. */
     private suspend fun investorMonth(monthStart: Long): InvestorMonth {
         val range = ProfitMath.monthRange(monthStart)
-        val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll())
+        val report = ProfitMath.month(range, sales.getAll(), expenses.getAll(), distributions.getAll(), saleReturns.getAll())
         return InvestmentMath.month(range, report.shopShare, investors.getAll(), capital.getAll(), investorPayouts.getAll())
     }
 
@@ -612,7 +620,24 @@ class ShopRepository(
         if (investorPayouts.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
     }
 
-    /** Sets the opening balance of the cash account or of a customer / supplier (money carried in). */
+    /** Adds a cash, bank or wallet account with the money already in it. Names are unique. */
+    suspend fun addAccount(name: String, type: String, opening: Long): SaveResult = guarded {
+        transactor.run {
+            val n = name.trim()
+            if (n.isEmpty()) SaveResult.Rejected(Field.PARTNER_NAME, "Enter the account name")
+            else if (n.length > 40) SaveResult.Rejected(Field.PARTNER_NAME, "Account name is too long (max 40 characters)")
+            else if (type != AccountType.CASH && type != AccountType.BANK) SaveResult.Rejected(Field.PARTNER_NAME, "Choose cash or bank")
+            else if (accounts.getAll().any { it.name.equals(n, ignoreCase = true) }) SaveResult.Rejected(Field.PARTNER_NAME, "An account with this name already exists")
+            else SaveResult.Success(accounts.insert(Account(name = n, type = type, openingBalance = opening, createdAt = clock())))
+        }
+    }
+
+    /** Sets the money an account already held when the app started being used. */
+    suspend fun setAccountOpening(accountId: Long, opening: Long): SaveResult = transactor.run {
+        if (accounts.setOpening(accountId, opening) == 0) SaveResult.Rejected(Field.PARTNER_NAME, "Account not found") else SaveResult.Success(accountId)
+    }
+
+    /** Sets the opening balance of a customer / supplier (money carried in). */
     suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = transactor.run {
         if (parties.setOpening(partyId, opening) == 0) SaveResult.Rejected(Field.PRODUCT, "Not found") else SaveResult.Success(partyId)
     }

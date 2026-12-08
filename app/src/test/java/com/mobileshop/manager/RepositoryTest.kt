@@ -157,6 +157,11 @@ internal class FakeAccounts : AccountDao {
         if (rows.value.any { it.name == account.name }) throw android.database.sqlite.SQLiteConstraintException("dup account")
         val id = nextId++; rows.value = rows.value + account.copy(id = id); return id
     }
+    override suspend fun setOpening(id: Long, opening: Long): Int {
+        if (rows.value.none { it.id == id }) return 0
+        rows.value = rows.value.map { if (it.id == id) it.copy(openingBalance = opening) else it }
+        return 1
+    }
     override suspend fun deleteAll() { rows.value = emptyList() }
     override suspend fun insertAll(accounts: List<Account>) { rows.value = rows.value + accounts }
 }

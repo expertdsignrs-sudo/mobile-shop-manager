@@ -3,6 +3,7 @@ package com.mobileshop.manager.domain
 import com.mobileshop.manager.data.Distribution
 import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.data.Sale
+import com.mobileshop.manager.data.SaleReturn
 import java.util.TimeZone
 
 object ExpenseCategories {
@@ -50,16 +51,24 @@ object ProfitMath {
         range: DateRange,
         sales: List<Sale>,
         expenses: List<Expense>,
-        distributions: List<Distribution>
+        distributions: List<Distribution>,
+        returns: List<SaleReturn>
     ): MonthReport {
+        // A sale counts in full in the month it was made. A customer return takes its margin off in the
+        // month the goods came back, so a finished month never changes because of a later return.
         val s = sales.filter { !it.voided && it.soldAt in range }
+        val byId = sales.filter { !it.voided }.associateBy { it.id }
+        val r = returns.filter { it.returnedAt in range }.mapNotNull { ret -> byId[ret.saleId]?.let { it to ret.quantity } }
         val e = expenses.filter { !it.voided && it.spentAt in range }
-        val gross = s.sumOf { it.profit }
+        fun margin(x: Sale) = x.unitPrice - x.unitCost
+        val gross = s.sumOf { margin(it) * it.quantity } - r.sumOf { (x, q) -> margin(x) * q }
+        val salesTotal = s.sumOf { it.unitPrice * it.quantity } - r.sumOf { (x, q) -> x.unitPrice * q }
         val expenseTotal = e.sumOf { it.amount }
         val net = gross - expenseTotal
-        val grossByPartner = s.filter { it.partnerName != null && it.partnerSharePct > 0 }
-            .groupBy { it.partnerName!! }
-            .mapValues { (_, list) -> list.sumOf { it.partnerShare } }
+        fun cut(x: Sale, units: Int) = if (x.partnerName != null && x.partnerSharePct > 0) margin(x) * units * x.partnerSharePct / 100 else 0L
+        val grossByPartner = (s.filter { it.partnerName != null && it.partnerSharePct > 0 }.map { it.partnerName!! to cut(it, it.quantity) } +
+            r.filter { (x, _) -> x.partnerName != null && x.partnerSharePct > 0 }.map { (x, q) -> x.partnerName!! to -cut(x, q) })
+            .groupBy({ it.first }, { it.second }).mapValues { (_, l) -> l.sum() }
         val lines = grossByPartner.map { (name, g) ->
             val exp = if (gross > 0 && g > 0) expenseTotal * g / gross else 0L
             val paid = distributions.filter { !it.voided && it.monthStart == range.startInclusive && it.partnerName == name }.sumOf { it.amount }
@@ -67,7 +76,7 @@ object ProfitMath {
         }.sortedByDescending { it.netShare }
         return MonthReport(
             range = range,
-            salesTotal = s.sumOf { it.total },
+            salesTotal = salesTotal,
             grossProfit = gross,
             expenseTotal = expenseTotal,
             expensesByCategory = e.groupBy { it.category }.map { (c, l) -> c to l.sumOf { it.amount } }.sortedByDescending { it.second },

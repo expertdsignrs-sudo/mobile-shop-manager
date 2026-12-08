@@ -309,7 +309,7 @@ class IntegrationTest {
         val cashBefore = cash()
         assertTrue(s.repo.addExpense("Rent", 2_000, null, "", 300L) is SaveResult.Success)
         assertEquals(cashBefore - 2_000, cash())
-        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.returns.rows.value)
         assertEquals(20_000L, rep.grossProfit)
         assertEquals(18_000L, rep.netProfit)
         assertEquals(listOf("Rent" to 2_000L), rep.expensesByCategory)
@@ -325,7 +325,7 @@ class IntegrationTest {
     @Test fun partnerSharesPlusShopShareAlwaysEqualNetProfit() = runBlocking {
         val month = twoPartnerMonth()
         s.repo.addExpense("Rent", 2_000, null, "", 300L)
-        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.returns.rows.value)
         assertEquals(2, rep.partners.size)
         rep.partners.forEach { assertEquals(3_000L, it.grossShare); assertEquals(300L, it.expenseShare); assertEquals(2_700L, it.netShare) }
         assertEquals(12_600L, rep.shopShare)
@@ -342,7 +342,7 @@ class IntegrationTest {
         assertTrue(s.repo.payPartner("Bilal", month, 1_700, null, 400L) is SaveResult.Success)
         assertTrue(Field.AMOUNT_PAID in errors(s.repo.payPartner("Bilal", month, 1, null, 400L)))      // fully paid now
         assertTrue(Field.PARTNER_NAME in errors(s.repo.payPartner("Nobody", month, 1, null, 400L)))
-        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value)
+        val rep = ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.returns.rows.value)
         assertEquals(0L, rep.partners.first { it.name == "Bilal" }.remaining)
         assertEquals(2_700L, rep.partners.first { it.name == "Chacha" }.remaining)
         // cancelling a payout puts the money back and makes it due again

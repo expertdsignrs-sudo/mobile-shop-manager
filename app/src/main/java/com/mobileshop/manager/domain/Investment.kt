@@ -6,6 +6,7 @@ import com.mobileshop.manager.data.Distribution
 import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.data.InvestorPayout
 import com.mobileshop.manager.data.Sale
+import com.mobileshop.manager.data.SaleReturn
 
 object CapitalKind {
     const val INVEST = "INVEST"
@@ -136,6 +137,7 @@ object InvestmentMath {
         sales: List<Sale>,
         expenses: List<Expense>,
         distributions: List<Distribution>,
+        returns: List<SaleReturn>,
         investors: List<Investor>,
         entries: List<CapitalEntry>,
         payouts: List<InvestorPayout>
@@ -147,7 +149,7 @@ object InvestmentMath {
         var guard = 0
         while (ProfitMath.monthRange(anchor).startInclusive < currentStart && guard++ < 600) {
             val range = ProfitMath.monthRange(anchor)
-            val pool = ProfitMath.month(range, sales, expenses, distributions).shopShare
+            val pool = ProfitMath.month(range, sales, expenses, distributions, returns).shopShare
             out += month(range, pool, investors, entries, payouts)
             anchor = PeriodMath.shift(ReportPeriod.MONTH, anchor, 1)
         }

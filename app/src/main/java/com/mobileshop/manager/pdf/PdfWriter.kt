@@ -102,7 +102,7 @@ object PdfWriter {
                 if (y > ph - 40f) { footer(); newPage(); }
                 if (shade) c!!.drawRect(MARGIN, y - 9f, pw - MARGIN, y + 3f, Paint().apply { color = Color.rgb(240, 240, 240) })
                 cells.forEachIndexed { i, v ->
-                    if (i in t.numericColumns) drawRight(c!!, v, xs[i + 1] - 3f, y, p, widths[i] - 6f)
+                    if (i in t.numericColumns) drawRight(c!!, v.toLongOrNull()?.let { n -> String.format(java.util.Locale.US, "%,d", n) } ?: v, xs[i + 1] - 3f, y, p, widths[i] - 6f)
                     else c!!.drawText(fit(v, p, widths[i] - 6f), xs[i] + 3f, y, p)
                 }
                 y += 13f

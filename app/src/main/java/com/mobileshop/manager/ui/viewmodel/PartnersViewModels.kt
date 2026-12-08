@@ -6,6 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobileshop.manager.data.CapitalEntry
+import com.mobileshop.manager.data.Distribution
+import com.mobileshop.manager.data.Expense
+import com.mobileshop.manager.data.Sale
+import com.mobileshop.manager.data.SaleReturn
 import com.mobileshop.manager.data.InvestorPayout
 import com.mobileshop.manager.data.ShopProfile
 import com.mobileshop.manager.data.ShopRepository
@@ -68,15 +72,19 @@ class PartnersViewModel(private val repo: ShopRepository) : ViewModel() {
 
     val state: StateFlow<PartnersState?> =
         combine(
-            combine(repo.allSales, repo.allExpenses, repo.allDistributions) { s, e, d -> Triple(s, e, d) },
+            combine(repo.allSales, repo.allExpenses, repo.allDistributions, repo.allReturns) { s, e, d, r -> listOf(s, e, d, r) },
             combine(repo.allInvestors, repo.allCapital, repo.allInvestorPayouts) { i, c, p -> Triple(i, c, p) },
             anchorFlow
-        ) { (s, e, d), (inv, cap, pay), a ->
+        ) { l, (inv, cap, pay), a ->
+            @Suppress("UNCHECKED_CAST") val s = l[0] as List<Sale>
+            @Suppress("UNCHECKED_CAST") val e = l[1] as List<Expense>
+            @Suppress("UNCHECKED_CAST") val d = l[2] as List<Distribution>
+            @Suppress("UNCHECKED_CAST") val ret = l[3] as List<SaleReturn>
             val now = System.currentTimeMillis()
             val range = ProfitMath.monthRange(a)
-            val report = ProfitMath.month(range, s, e, d)
+            val report = ProfitMath.month(range, s, e, d, ret)
             val month = InvestmentMath.month(range, report.shopShare, inv, cap, pay)
-            val finished = InvestmentMath.finishedMonths(now, s, e, d, inv, cap, pay)
+            val finished = InvestmentMath.finishedMonths(now, s, e, d, ret, inv, cap, pay)
             val totals = inv.map { InvestmentMath.totals(it, finished, cap, pay) }.sortedByDescending { it.currentCapital }
             PartnersState(
                 report, month, totals, finished, cap, pay,

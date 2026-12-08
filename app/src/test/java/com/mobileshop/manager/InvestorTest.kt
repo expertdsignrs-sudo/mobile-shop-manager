@@ -57,7 +57,7 @@ class InvestorTest {
         val month = januaryMakes150k()
         val inv = InvestmentMath.month(
             ProfitMath.monthRange(month),
-            ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value).shopShare,
+            ProfitMath.month(ProfitMath.monthRange(month), s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.returns.rows.value).shopShare,
             s.investors.rows.value, s.capital.rows.value, s.investorPayouts.rows.value
         )
         return inv.lines.map { it.investor.name to it.profit }
@@ -95,7 +95,7 @@ class InvestorTest {
     @Test fun accumulatedProfitCoversFinishedMonthsOnly() = runBlocking {
         januaryMakes150k()
         val now = at(2026, 3, 10)
-        val months = InvestmentMath.finishedMonths(now, s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.investors.rows.value, s.capital.rows.value, s.investorPayouts.rows.value)
+        val months = InvestmentMath.finishedMonths(now, s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.returns.rows.value, s.investors.rows.value, s.capital.rows.value, s.investorPayouts.rows.value)
         // Dec 2025 (no sales yet), Jan, Feb 2026 are finished; March is still running
         assertEquals(3, months.size)
         val fareed = s.investors.rows.value.first { it.name == "Fareed" }
@@ -162,7 +162,7 @@ class InvestorTest {
         assertEquals(-10_000L, cash())
         assertTrue(s.repo.voidPurchase(pur) is SaveResult.Success)
         assertEquals(0L, cash())
-        assertEquals(0, s.products.rows.value.first().quantity)
+        assertEquals(0, s.products.rows.value.size) // the stock record is removed, so the IMEI can be entered again correctly
         val party = s.parties.rows.value.first { it.name == "Haji" }
         assertEquals(0L, Ledger.supplierBalance(party, s.purchases.rows.value, s.payments.rows.value))
         assertTrue(s.repo.voidPurchase(pur) is SaveResult.Rejected)

@@ -90,8 +90,8 @@ class DashboardViewModel(repo: ShopRepository) : ViewModel() {
 
     /** This month's net profit for the dashboard. */
     val thisMonth: StateFlow<MonthReport?> =
-        combine(repo.allSales, repo.allExpenses, repo.allDistributions) { s, e, d ->
-            ProfitMath.month(ProfitMath.monthRange(System.currentTimeMillis()), s, e, d) as MonthReport?
+        combine(repo.allSales, repo.allExpenses, repo.allDistributions, repo.allReturns) { s, e, d, r ->
+            ProfitMath.month(ProfitMath.monthRange(System.currentTimeMillis()), s, e, d, r) as MonthReport?
         }.stateIn(viewModelScope, WhileVisible, null)
 }
 
@@ -102,10 +102,14 @@ class ProfitViewModel(private val repo: ShopRepository) : ViewModel() {
         private set
 
     val data: StateFlow<ProfitState?> =
-        combine(repo.allSales, repo.allExpenses, repo.allDistributions) { s, e, d -> Triple(s, e, d) }
-            .combine(snapshotFlow { anchor }) { (s, e, d), a ->
+        combine(repo.allSales, repo.allExpenses, repo.allDistributions, repo.allReturns) { s, e, d, r -> listOf(s, e, d, r) }
+            .combine(snapshotFlow { anchor }) { l, a ->
+                @Suppress("UNCHECKED_CAST") val s = l[0] as List<Sale>
+                @Suppress("UNCHECKED_CAST") val e = l[1] as List<Expense>
+                @Suppress("UNCHECKED_CAST") val d = l[2] as List<Distribution>
+                @Suppress("UNCHECKED_CAST") val r = l[3] as List<com.mobileshop.manager.data.SaleReturn>
                 val range = ProfitMath.monthRange(a)
-                ProfitState(ProfitMath.month(range, s, e, d), e.filter { it.spentAt in range }, d.filter { it.monthStart == range.startInclusive }) as ProfitState?
+                ProfitState(ProfitMath.month(range, s, e, d, r), e.filter { it.spentAt in range }, d.filter { it.monthStart == range.startInclusive }) as ProfitState?
             }.stateIn(viewModelScope, WhileVisible, null)
 
     fun shift(steps: Int) { anchor = PeriodMath.shift(ReportPeriod.MONTH, anchor, steps) }

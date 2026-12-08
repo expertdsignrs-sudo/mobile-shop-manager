@@ -177,7 +177,7 @@ object ReportBuilder {
     }
 
     fun profitLoss(range: DateRange, x: ReportData): ReportTable {
-        val r = ProfitMath.month(range, x.sales, x.expenses, x.distributions)
+        val r = ProfitMath.month(range, x.sales, x.expenses, x.distributions, x.returns)
         val rows = mutableListOf(
             listOf("Sales (after returns)", m(r.salesTotal)),
             listOf("Cost of the units sold", m(r.salesTotal - r.grossProfit)),
@@ -223,7 +223,7 @@ object ReportBuilder {
         val rows = mutableListOf<List<String>>()
         var pool = 0L
         for (mr in monthsIn(range, x)) {
-            val rep = ProfitMath.month(mr, x.sales, x.expenses, x.distributions)
+            val rep = ProfitMath.month(mr, x.sales, x.expenses, x.distributions, x.returns)
             val im = InvestmentMath.month(mr, rep.shopShare, x.investors, x.capital, x.investorPayouts)
             pool += im.pool
             for (l in im.lines) rows += listOf(month(mr.startInclusive), m(rep.grossProfit), m(rep.expenseTotal), m(rep.netProfit), l.investor.name, m(l.capital), "%.1f%%".format(Locale.ENGLISH, l.percent), m(l.profit), m(l.paid), m(l.remaining))
@@ -239,6 +239,23 @@ object ReportBuilder {
         )
     }
 
+    data class Reconciliation(val openings: Long, val netProfitToDate: Long, val paidOut: Long, val expected: Long)
+
+    /**
+     * What the shop's net assets should be if every record agrees: partners' capital + money/dues that were
+     * already there + all profit earned - profit already paid out. Any gap means two places disagree.
+     */
+    fun reconciliation(x: ReportData): Reconciliation {
+        val capital = InvestmentMath.totalCapital(x.capital)
+        val openings = x.accounts.sumOf { it.openingBalance } +
+            x.parties.filter { it.kind == PartyKind.CUSTOMER }.sumOf { it.openingBalance } -
+            x.parties.filter { it.kind == PartyKind.SUPPLIER }.sumOf { it.openingBalance }
+        val everything = DateRange(Long.MIN_VALUE, Long.MAX_VALUE)
+        val profit = ProfitMath.month(everything, x.sales, x.expenses, x.distributions, x.returns).netProfit
+        val paidOut = x.distributions.filter { !it.voided }.sumOf { it.amount } + x.investorPayouts.filter { !it.voided }.sumOf { it.amount }
+        return Reconciliation(openings, profit, paidOut, capital + openings + profit - paidOut)
+    }
+
     /** Cash and bank balances now + stock at cost + money owed to/by the shop, next to capital and profit kept. */
     fun business(range: DateRange, x: ReportData): List<ReportTable> {
         val cash = Ledger.accountBalances(x.accounts, x.payments, x.expenses, x.distributions, x.capital, x.investorPayouts).sumOf { it.balance }
@@ -248,6 +265,7 @@ object ReportBuilder {
         val assets = cash + stock + receivable
         val netAssets = assets - payable
         val capital = InvestmentMath.totalCapital(x.capital)
+        val rec = reconciliation(x)
         val position = ReportTable(
             "Financial position (today)",
             listOf("Item", "Amount"),
@@ -259,7 +277,12 @@ object ReportBuilder {
                 listOf("You owe suppliers", m(payable)),
                 listOf("Net assets (assets - supplier dues)", m(netAssets)),
                 listOf("Partners' capital", m(capital)),
-                listOf("Net assets minus partners' capital", m(netAssets - capital))
+                listOf("Net assets minus partners' capital", m(netAssets - capital)),
+                listOf("Opening balances (accounts + customers - suppliers)", m(rec.openings)),
+                listOf("Net profit to date (after returns and expenses)", m(rec.netProfitToDate)),
+                listOf("Profit already paid out to partners", m(-rec.paidOut)),
+                listOf("Expected net assets (capital + openings + profit - paid out)", m(rec.expected)),
+                listOf("Unexplained difference (must be 0)", m(netAssets - rec.expected))
             ), null, setOf(1)
         )
         return listOf(
