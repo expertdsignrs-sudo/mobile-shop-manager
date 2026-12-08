@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +56,16 @@ private fun backupFileName(): String =
     "mobile-shop-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
 
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, lock: LockController, onBack: () -> Unit) {
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    lock: LockController,
+    shop: com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel,
+    onPartners: () -> Unit,
+    onBack: () -> Unit
+) {
+    val shopProfile by shop.profile.collectAsState()
+    var editShop by rememberSaveable { mutableStateOf(false) }
+    MessageEffect(shop.message, shop::consumeMessage)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingSave by remember { mutableStateOf<String?>(null) }
@@ -107,6 +117,29 @@ fun SettingsScreen(vm: SettingsViewModel, lock: LockController, onBack: () -> Un
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            SectionTitle("Shop and partners")
+            SettingsCard {
+                Text(
+                    shopProfile?.name?.ifBlank { null } ?: "Shop details not set",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    "Name, address, contact and footer are printed on every invoice.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = { editShop = true },
+                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
+                ) { Text("Edit shop details") }
+                OutlinedButton(
+                    onClick = onPartners,
+                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
+                ) { Text("Partners & investment") }
+            }
+            if (editShop) {
+                ShopDetailsDialog(shopProfile, onSave = { p -> shop.save(p) { editShop = false } }, onDismiss = { editShop = false })
+            }
+
             SectionTitle("Backup and restore")
             SettingsCard {
                 Text(

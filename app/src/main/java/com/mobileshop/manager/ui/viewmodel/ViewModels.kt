@@ -712,6 +712,8 @@ class ShopViewModelFactory(
             modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(repo)
             modelClass.isAssignableFrom(AccountsViewModel::class.java) -> AccountsViewModel(repo)
             modelClass.isAssignableFrom(ProfitViewModel::class.java) -> ProfitViewModel(repo)
+            modelClass.isAssignableFrom(PartnersViewModel::class.java) -> PartnersViewModel(repo)
+            modelClass.isAssignableFrom(ShopProfileViewModel::class.java) -> ShopProfileViewModel(repo)
             modelClass.isAssignableFrom(InventoryViewModel::class.java) -> InventoryViewModel(repo)
             modelClass.isAssignableFrom(SalesViewModel::class.java) -> SalesViewModel(repo)
             modelClass.isAssignableFrom(PurchasesViewModel::class.java) -> PurchasesViewModel(repo)

@@ -2,7 +2,10 @@ package com.mobileshop.manager.domain
 
 import com.mobileshop.manager.data.CapitalEntry
 import com.mobileshop.manager.data.Investor
+import com.mobileshop.manager.data.Distribution
+import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.data.InvestorPayout
+import com.mobileshop.manager.data.Sale
 
 object CapitalKind {
     const val INVEST = "INVEST"
@@ -122,5 +125,32 @@ object InvestmentMath {
             accumulatedProfit = months.sumOf { m -> m.lines.firstOrNull { it.investor.id == investor.id }?.profit ?: 0L },
             profitPaid = payouts.filter { !it.voided && it.investorId == investor.id }.sumOf { it.amount }
         )
+    }
+
+    /**
+     * Every finished month (from the month of the first capital entry up to the month before [now]),
+     * each with its profit pool and the partners' shares. The current month is not included: it is not finished.
+     */
+    fun finishedMonths(
+        now: Long,
+        sales: List<Sale>,
+        expenses: List<Expense>,
+        distributions: List<Distribution>,
+        investors: List<Investor>,
+        entries: List<CapitalEntry>,
+        payouts: List<InvestorPayout>
+    ): List<InvestorMonth> {
+        val first = active(entries).minOfOrNull { it.effectiveAt } ?: return emptyList()
+        val currentStart = ProfitMath.monthRange(now).startInclusive
+        val out = mutableListOf<InvestorMonth>()
+        var anchor = first
+        var guard = 0
+        while (ProfitMath.monthRange(anchor).startInclusive < currentStart && guard++ < 600) {
+            val range = ProfitMath.monthRange(anchor)
+            val pool = ProfitMath.month(range, sales, expenses, distributions).shopShare
+            out += month(range, pool, investors, entries, payouts)
+            anchor = PeriodMath.shift(ReportPeriod.MONTH, anchor, 1)
+        }
+        return out
     }
 }

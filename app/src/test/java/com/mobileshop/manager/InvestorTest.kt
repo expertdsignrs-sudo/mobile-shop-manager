@@ -92,6 +92,20 @@ class InvestorTest {
         assertTrue(issues().isEmpty())
     }
 
+    @Test fun accumulatedProfitCoversFinishedMonthsOnly() = runBlocking {
+        januaryMakes150k()
+        val now = at(2026, 3, 10)
+        val months = InvestmentMath.finishedMonths(now, s.sales.rows.value, s.expenses.rows.value, s.distributions.rows.value, s.investors.rows.value, s.capital.rows.value, s.investorPayouts.rows.value)
+        // Dec 2025 (no sales yet), Jan, Feb 2026 are finished; March is still running
+        assertEquals(3, months.size)
+        val fareed = s.investors.rows.value.first { it.name == "Fareed" }
+        val tot = InvestmentMath.totals(fareed, months, s.capital.rows.value, s.investorPayouts.rows.value)
+        assertEquals(60_000L, tot.accumulatedProfit)
+        assertEquals(60_000L, tot.profitPayable)
+        assertEquals(400_000L, tot.currentCapital)
+        assertEquals(400_000L, tot.initialInvestment)
+    }
+
     @Test fun sharesAlwaysAddUpExactly() {
         val m = InvestmentMath.split(100, listOf(1L to 1L, 2L to 1L, 3L to 1L))
         assertEquals(100L, m.values.sum())

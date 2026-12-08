@@ -37,6 +37,9 @@ import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.screens.AccountsScreen
 import com.mobileshop.manager.ui.screens.DashboardScreen
 import com.mobileshop.manager.ui.screens.ProfitScreen
+import com.mobileshop.manager.ui.screens.PartnersScreen
+import com.mobileshop.manager.ui.viewmodel.PartnersViewModel
+import com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel
 import com.mobileshop.manager.ui.screens.InventoryScreen
 import com.mobileshop.manager.ui.screens.ProductFormScreen
 import com.mobileshop.manager.ui.screens.PurchaseFormScreen
@@ -69,6 +72,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val ACCOUNTS = "accounts"
     const val PROFIT = "profit"
+    const val PARTNERS = "partners"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
@@ -179,7 +183,15 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                 AccountsScreen(viewModel<AccountsViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(viewModel<SettingsViewModel>(factory = factory), lock, onBack = { nav.popBackStack() })
+                SettingsScreen(
+                    viewModel<SettingsViewModel>(factory = factory), lock,
+                    shop = viewModel<ShopProfileViewModel>(factory = factory),
+                    onPartners = { nav.navigate(Routes.PARTNERS) },
+                    onBack = { nav.popBackStack() }
+                )
+            }
+            composable(Routes.PARTNERS) {
+                PartnersScreen(viewModel<PartnersViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
             composable(Routes.PURCHASE_FORM) {
                 PurchaseFormScreen(viewModel<PurchaseFormViewModel>(factory = factory), onBack = { nav.popBackStack() })
