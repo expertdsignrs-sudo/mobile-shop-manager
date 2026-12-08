@@ -62,6 +62,7 @@ fun SettingsScreen(
     shop: com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel,
     onPartners: () -> Unit,
     onExport: () -> Unit,
+    onVersion: () -> Unit,
     onBack: () -> Unit
 ) {
     val shopProfile by shop.profile.collectAsState()
@@ -140,6 +141,10 @@ fun SettingsScreen(
                     onClick = onExport,
                     modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text("Export reports (PDF / Excel)") }
+                OutlinedButton(
+                    onClick = onVersion,
+                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
+                ) { Text("Version & updates") }
             }
             if (editShop) {
                 ShopDetailsDialog(shopProfile, onSave = { p -> shop.save(p) { editShop = false } }, onDismiss = { editShop = false })

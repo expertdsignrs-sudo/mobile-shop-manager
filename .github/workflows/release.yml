@@ -1,0 +1,169 @@
+name: Release APK
+
+# Publishes a signed APK and version.json to GitHub Releases. The app reads
+#   https://github.com/<repo>/releases/latest/download/version.json
+# No secrets are used: the workflow only uses the automatic GITHUB_TOKEN that GitHub gives every run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name, for example 1.2.0"
+        required: true
+      release_notes:
+        description: "Release notes (leave empty to use the commit messages since the last release)"
+        required: false
+        default: ""
+      force_update:
+        description: "Force update (cannot be postponed)"
+        type: boolean
+        default: false
+      minimum_supported_version:
+        description: "Oldest build number still allowed to run (0 = use update/policy.json)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Work out version and release policy
+        env:
+          IN_NAME: ${{ github.event.inputs.version_name }}
+          IN_NOTES: ${{ github.event.inputs.release_notes }}
+          IN_FORCE: ${{ github.event.inputs.force_update }}
+          IN_MIN: ${{ github.event.inputs.minimum_supported_version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          CODE=$(git rev-list --count HEAD)
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then NAME="${GITHUB_REF_NAME#v}"; else NAME="$IN_NAME"; fi
+          if ! [[ "$NAME" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]; then echo "::error::Version name '$NAME' must look like 1.2.0"; exit 1; fi
+
+          # The build number must be higher than the one already published, or phones would refuse the update.
+          if PREV=$(curl -fsSL "https://github.com/$REPO/releases/latest/download/version.json" 2>/dev/null); then
+            PREV_CODE=$(echo "$PREV" | jq -r '.versionCode')
+            echo "Latest published build number: $PREV_CODE"
+            if [ "$CODE" -le "$PREV_CODE" ]; then echo "::error::Build number $CODE is not higher than the published $PREV_CODE"; exit 1; fi
+          else
+            echo "No release published yet."
+          fi
+
+          # force / minimum: manual run inputs win, otherwise update/policy.json
+          FORCE=$(jq -r '.forceUpdate' update/policy.json)
+          MIN=$(jq -r '.minimumSupportedVersion' update/policy.json)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            FORCE="${IN_FORCE:-false}"
+            if [ "${IN_MIN:-0}" != "0" ]; then MIN="$IN_MIN"; fi
+          fi
+          [[ "$MIN" =~ ^[0-9]+$ ]] || { echo "::error::minimum supported version must be a number"; exit 1; }
+          if [ "$MIN" -gt "$CODE" ]; then echo "::error::minimum supported version $MIN is above this build $CODE"; exit 1; fi
+
+          # notes: given text, otherwise commit subjects since the previous tag
+          if [ -n "${IN_NOTES:-}" ]; then NOTES="$IN_NOTES"; else
+            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+            if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; else RANGE="HEAD"; fi
+            NOTES=$(git log "$RANGE" --no-merges --pretty='- %s' | head -n 15 | cut -c1-200)
+          fi
+          [ -n "$NOTES" ] || NOTES="Maintenance release."
+
+          {
+            echo "VERSION_CODE=$CODE"
+            echo "VERSION_NAME=$NAME"
+            echo "TAG=v$NAME"
+            echo "FORCE=$FORCE"
+            echo "MIN=$MIN"
+          } >> "$GITHUB_ENV"
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          echo "Releasing $NAME (build $CODE), force=$FORCE, minimum=$MIN"
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build signed release APK
+        run: gradle assembleRelease -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME --stacktrace
+
+      - name: Check the APK (package, version, signing key)
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          BADGE=$("$BT/aapt2" dump badging "$APK" | head -1)
+          echo "$BADGE"
+          echo "$BADGE" | grep -q "name='com.mobileshop.manager'" || { echo "::error::applicationId changed"; exit 1; }
+          echo "$BADGE" | grep -q "versionCode='$VERSION_CODE'" || { echo "::error::versionCode mismatch"; exit 1; }
+          echo "$BADGE" | grep -q "versionName='$VERSION_NAME'" || { echo "::error::versionName mismatch"; exit 1; }
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/sig.txt"
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" "$RUNNER_TEMP/sig.txt" || { echo "::error::APK is not v2-signed"; exit 1; }
+          GOT=$(grep -m1 "Signer #1 certificate SHA-256 digest" "$RUNNER_TEMP/sig.txt" | awk '{print $NF}')
+          WANT=$(tr -d '[:space:]' < update/signing-cert.sha256)
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::Signing key changed ($GOT, expected $WANT). Phones would refuse this update."; exit 1
+          fi
+          echo "Signing key matches the permanent key."
+
+      - name: Create version.json
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
+          APK_NAME="MobileShopManager-$VERSION_NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT/$APK_NAME"
+          SHA=$(sha256sum "$OUT/$APK_NAME" | awk '{print $1}')
+          jq -n \
+            --argjson code "$VERSION_CODE" --arg name "$VERSION_NAME" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" \
+            --arg sha "$SHA" --rawfile notes "$RUNNER_TEMP/notes.md" \
+            --argjson min "$MIN" --argjson force "$FORCE" \
+            '{versionCode:$code, versionName:$name, apkDownloadUrl:$url, sha256:$sha, releaseNotes:($notes|rtrimstr("\n")), minimumSupportedVersion:$min, forceUpdate:$force}' \
+            > "$OUT/version.json"
+          cat "$OUT/version.json"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "APK_SHA=$SHA" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/out"
+          gh release create "$TAG" "$OUT/$APK_NAME" "$OUT/version.json" \
+            --target "$GITHUB_SHA" --title "Mobile Shop Manager $VERSION_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest
+
+      - name: Verify the published release
+        run: |
+          set -euo pipefail
+          sleep 5
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/version.json" -o "$RUNNER_TEMP/pub.json"
+          jq -e --argjson c "$VERSION_CODE" '.versionCode == $c' "$RUNNER_TEMP/pub.json" > /dev/null
+          URL=$(jq -r '.apkDownloadUrl' "$RUNNER_TEMP/pub.json")
+          curl -fsSL "$URL" -o "$RUNNER_TEMP/pub.apk"
+          GOT=$(sha256sum "$RUNNER_TEMP/pub.apk" | awk '{print $1}')
+          WANT=$(jq -r '.sha256' "$RUNNER_TEMP/pub.json")
+          [ "$GOT" = "$WANT" ] || { echo "::error::Published APK checksum $GOT does not match version.json $WANT"; exit 1; }
+          echo "Published APK downloads and matches the checksum in version.json."

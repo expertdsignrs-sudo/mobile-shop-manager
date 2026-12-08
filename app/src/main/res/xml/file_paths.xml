@@ -3,4 +3,5 @@
     <!-- Backup files are written here only while sharing them. -->
     <cache-path name="backup" path="backup/" />
     <cache-path name="exports" path="exports/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

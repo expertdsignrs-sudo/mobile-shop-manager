@@ -16,14 +16,23 @@ android {
         applicationId = "com.mobileshop.manager"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI passes these (see .github/workflows). The versionCode must only ever go up, or Android refuses the update.
+        versionCode = (providers.gradleProperty("appVersionCode").orNull ?: "1").toInt()
+        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
     }
 
-    // A fixed debug key (committed on purpose; it protects nothing) so every CI build is signed
-    // the same way and a new APK installs over the old one without erasing shop data.
+    // One permanent key for every build, debug and release. It is committed on purpose (no GitHub secrets are used),
+    // so it protects nothing against someone with repository access, but it keeps every build signed identically and
+    // therefore installable over the previous one without erasing shop data. Never replace this file: phones that have
+    // the app installed would refuse updates signed with a different key. See docs/AUTO_UPDATE.md.
     signingConfigs {
         getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
@@ -33,6 +42,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -67,6 +77,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
 }

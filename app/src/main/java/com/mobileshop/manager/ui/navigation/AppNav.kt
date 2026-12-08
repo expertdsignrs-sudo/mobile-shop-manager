@@ -75,6 +75,7 @@ object Routes {
     const val PROFIT = "profit"
     const val PARTNERS = "partners"
     const val EXPORT = "export"
+    const val VERSION = "version"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
@@ -92,7 +93,7 @@ private val topLevel = listOf(
 )
 
 @Composable
-fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs) {
+fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs, updates: com.mobileshop.manager.update.UpdateController) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -190,8 +191,12 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                     shop = viewModel<ShopProfileViewModel>(factory = factory),
                     onPartners = { nav.navigate(Routes.PARTNERS) },
                     onExport = { nav.navigate(Routes.EXPORT) },
+                    onVersion = { nav.navigate(Routes.VERSION) },
                     onBack = { nav.popBackStack() }
                 )
+            }
+            composable(Routes.VERSION) {
+                com.mobileshop.manager.ui.screens.VersionScreen(updates, onBack = { nav.popBackStack() })
             }
             composable(Routes.EXPORT) {
                 ExportScreen(repo, onBack = { nav.popBackStack() })

@@ -1,0 +1,204 @@
+package com.mobileshop.manager
+
+import com.mobileshop.manager.update.ApkIdentity
+import com.mobileshop.manager.update.SecureHttp
+import com.mobileshop.manager.update.Sha256
+import com.mobileshop.manager.update.UpdateConfig
+import com.mobileshop.manager.update.UpdateDecision
+import com.mobileshop.manager.update.UpdateException
+import com.mobileshop.manager.update.UpdateInfo
+import com.mobileshop.manager.update.UpdateParser
+import com.mobileshop.manager.update.UpdatePolicy
+import com.mobileshop.manager.update.UrlPolicy
+import com.sun.net.httpserver.HttpServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.net.InetSocketAddress
+
+class UpdateTest {
+    private val gh = UrlPolicy.github()
+    private val sha = "a".repeat(64)
+    private val goodUrl = "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.2.0/app.apk"
+
+    private fun json(code: String = "26", url: String = goodUrl, s: String = sha, extra: String = "") =
+        """{"versionCode":$code,"versionName":"1.2.0","apkDownloadUrl":"$url","sha256":"$s","releaseNotes":"Fixes","minimumSupportedVersion":1,"forceUpdate":false$extra}"""
+
+    private fun info(code: Int = 26, min: Int = 1, force: Boolean = false) =
+        UpdateInfo(code, "1.2.0", goodUrl, sha, "n", min, force)
+
+    // ---- metadata parsing
+    @Test fun parsesAllSevenFields() {
+        val i = UpdateParser.parse(json(), gh)
+        assertEquals(26, i.versionCode); assertEquals("1.2.0", i.versionName); assertEquals(goodUrl, i.apkDownloadUrl)
+        assertEquals(sha, i.sha256); assertEquals("Fixes", i.releaseNotes); assertEquals(1, i.minimumSupportedVersion); assertFalse(i.forceUpdate)
+    }
+    @Test fun roundTripsThroughJson() {
+        val i = info(force = true)
+        assertEquals(i, UpdateParser.parse(UpdateParser.toJson(i), gh))
+    }
+    @Test fun rejectsBadMetadata() {
+        val bad = listOf(
+            "not json", "[]", json(code = "0"), json(code = "\"x\""), json(s = "zz"), json(s = "a".repeat(63)),
+            json(url = "http://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1/a.apk"),
+            json(url = "https://evil.example.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1/a.apk"),
+            json(url = "https://github.com/someone-else/other/releases/download/v1/a.apk"),
+            json(url = "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/../../../evil/a.apk"),
+            json(url = "https://user@github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1/a.apk"),
+            """{"versionName":"1","apkDownloadUrl":"$goodUrl","sha256":"$sha"}"""
+        )
+        for (b in bad) {
+            var rejected = false
+            try { UpdateParser.parse(b, gh) } catch (e: UpdateException) { rejected = true }
+            assertTrue("should reject: $b", rejected)
+        }
+    }
+    @Test fun optionalFieldsDefaultSafely() {
+        val i = UpdateParser.parse("""{"versionCode":5,"versionName":"1.5","apkDownloadUrl":"$goodUrl","sha256":"$sha"}""", gh)
+        assertFalse(i.forceUpdate); assertEquals(1, i.minimumSupportedVersion); assertEquals("", i.releaseNotes)
+    }
+    @Test fun minimumIsClampedToTheReleaseItself() {
+        assertEquals(26, UpdateParser.parse(json(extra = "").replace("\"minimumSupportedVersion\":1", "\"minimumSupportedVersion\":999"), gh).minimumSupportedVersion)
+    }
+    @Test fun uppercaseChecksumIsNormalised() {
+        assertEquals(sha, UpdateParser.parse(json(s = "A".repeat(64)), gh).sha256)
+    }
+
+    // ---- version logic
+    @Test fun newerOnlyWhenHigherBuildNumber() {
+        assertTrue(UpdatePolicy.isNewer(25, info(26)))
+        assertFalse(UpdatePolicy.isNewer(26, info(26)))
+        assertFalse(UpdatePolicy.isNewer(30, info(26)))
+    }
+    @Test fun forcedByFlagOrByMinimumVersion() {
+        assertFalse(UpdatePolicy.isForced(25, info(26)))
+        assertTrue(UpdatePolicy.isForced(25, info(26, force = true)))
+        assertTrue(UpdatePolicy.isForced(10, info(26, min = 20)))
+        assertFalse(UpdatePolicy.isForced(20, info(26, min = 20)))
+        assertFalse(UpdatePolicy.isForced(26, info(26, force = true))) // already current: nothing to force
+    }
+    @Test fun noDialogWhenUpToDate() {
+        assertTrue(UpdatePolicy.decide(26, info(26), 0, 1000, 0, 0, false) is UpdateDecision.None)
+        assertTrue(UpdatePolicy.decide(26, null, 0, 1000, 0, 0, false) is UpdateDecision.None)
+    }
+    @Test fun optionalUpdateShowsThenRemindLaterHidesForADay() {
+        val now = 10_000_000_000L
+        assertTrue(UpdatePolicy.decide(25, info(26), now, now, 0, 0, false) is UpdateDecision.Optional)
+        val until = now + UpdateConfig.SNOOZE_MS
+        assertTrue(UpdatePolicy.decide(25, info(26), now, now + 1000, 26, until, false) is UpdateDecision.None)
+        // a day later it asks again
+        assertTrue(UpdatePolicy.decide(25, info(26), now, until + 1, 26, until, false) is UpdateDecision.Optional)
+        // a newer release is not hidden by the old snooze
+        assertTrue(UpdatePolicy.decide(25, info(27), now, now + 1000, 26, until, false) is UpdateDecision.Optional)
+        // a person pressing "Check for updates" always sees it
+        assertTrue(UpdatePolicy.decide(25, info(26), now, now + 1000, 26, until, true) is UpdateDecision.Optional)
+    }
+    @Test fun forcedUpdateCannotBeSnoozed() {
+        val now = 10_000_000_000L
+        assertTrue(UpdatePolicy.decide(25, info(26, force = true), now, now, 26, now + 999999, false) is UpdateDecision.Forced)
+    }
+    @Test fun staleForcedUpdateDoesNotLockSomeoneOutWhileOffline() {
+        val fetched = 10_000_000_000L
+        val later = fetched + UpdateConfig.FORCE_CACHE_MAX_AGE_MS + 1
+        assertTrue(UpdatePolicy.decide(25, info(26, force = true), fetched, later, 0, 0, false) is UpdateDecision.Optional)
+        assertTrue(UpdatePolicy.decide(25, info(26, force = true), fetched, later, 0, 0, true) is UpdateDecision.Forced)
+    }
+    @Test fun launchCheckIsThrottled() {
+        val now = 100_000_000_000L
+        assertTrue(UpdatePolicy.shouldCheck(0, now, false))
+        assertFalse(UpdatePolicy.shouldCheck(now - 1000, now, false))
+        assertFalse(UpdatePolicy.shouldCheck(now - UpdateConfig.CHECK_INTERVAL_MS + 1, now, false))
+        assertTrue(UpdatePolicy.shouldCheck(now - UpdateConfig.CHECK_INTERVAL_MS, now, false))
+        assertTrue(UpdatePolicy.shouldCheck(now + 5000, now, false)) // clock moved back
+        assertTrue(UpdatePolicy.shouldCheck(now - 1, now, true))
+    }
+
+    // ---- checksum
+    @Test fun sha256MatchesKnownVectors() {
+        assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", Sha256.hex(ByteArray(0)))
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Sha256.hex("abc".toByteArray()))
+        assertTrue(Sha256.matches("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+    }
+
+    // ---- APK identity
+    @Test fun identityChecks() {
+        val i = info(26)
+        val k = setOf("cert1")
+        assertNull(ApkIdentity.problem("p.app", k, i, "p.app", 26, k))
+        assertTrue(ApkIdentity.problem("p.app", k, i, "p.other", 26, k)!!.contains("different app"))
+        assertTrue(ApkIdentity.problem("p.app", k, i, "p.app", 25, k)!!.contains("not the version"))
+        assertTrue(ApkIdentity.problem("p.app", k, i, "p.app", 26, setOf("cert2"))!!.contains("different key"))
+        assertTrue(ApkIdentity.problem("p.app", k, i, null, 26, k)!!.contains("not a valid"))
+        assertNull(ApkIdentity.problem("p.app", k, i, "p.app", 26, emptySet())) // unreadable: Android enforces at install
+    }
+
+    // ---- real downloads against a local server
+    private fun withServer(block: (HttpServer, String) -> Unit) {
+        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val big = ByteArray(300_000) { (it * 31).toByte() }
+        s.createContext("/ok") { ex -> ex.sendResponseHeaders(200, big.size.toLong()); ex.responseBody.use { it.write(big) } }
+        s.createContext("/short") { ex -> ex.sendResponseHeaders(200, big.size.toLong()); ex.responseBody.use { it.write(big, 0, 1000) } }
+        s.createContext("/missing") { ex -> ex.sendResponseHeaders(404, -1); ex.close() }
+        s.createContext("/hop") { ex -> ex.responseHeaders.add("Location", "/ok"); ex.sendResponseHeaders(302, -1); ex.close() }
+        s.createContext("/evil") { ex -> ex.responseHeaders.add("Location", "http://example.invalid/x.apk"); ex.sendResponseHeaders(302, -1); ex.close() }
+        s.start()
+        try { block(s, "http://127.0.0.1:${s.address.port}") } finally { s.stop(0) }
+    }
+    private val local = UrlPolicy(
+        start = { it.host == "127.0.0.1" },
+        redirect = { it.host == "127.0.0.1" }
+    )
+    private fun tmp(): File = File.createTempFile("upd", ".apk").also { it.delete() }
+    private fun bigSha(): String = Sha256.hex(ByteArray(300_000) { (it * 31).toByte() })
+
+    @Test fun goodDownloadIsKeptAndProgressReported() = withServer { _, base ->
+        val dest = tmp(); var last = 0L
+        SecureHttp(local).downloadVerified("$base/ok", dest, bigSha(), onProgress = { d, _ -> last = d })
+        assertTrue(dest.exists()); assertEquals(300_000L, dest.length()); assertEquals(300_000L, last)
+        assertEquals(bigSha(), Sha256.ofFile(dest)); dest.delete()
+    }
+    @Test fun followsTrustedRedirect() = withServer { _, base ->
+        val dest = tmp()
+        SecureHttp(local).downloadVerified("$base/hop", dest, bigSha())
+        assertTrue(dest.exists()); dest.delete()
+    }
+    @Test fun wrongChecksumDeletesTheFile() = withServer { _, base ->
+        val dest = tmp(); var msg = ""
+        try { SecureHttp(local).downloadVerified("$base/ok", dest, "0".repeat(64)) } catch (e: UpdateException) { msg = e.message ?: "" }
+        assertTrue(msg, msg.contains("SHA-256"))
+        assertFalse(dest.exists()); assertFalse(File(dest.path + ".part").exists())
+    }
+    @Test fun truncatedDownloadIsRejected() = withServer { _, base ->
+        val dest = tmp(); var failed = false
+        try { SecureHttp(local).downloadVerified("$base/short", dest, bigSha()) } catch (e: UpdateException) { failed = true }
+        assertTrue(failed); assertFalse(dest.exists()); assertFalse(File(dest.path + ".part").exists())
+    }
+    @Test fun oversizedDownloadIsRejected() = withServer { _, base ->
+        val dest = tmp(); var failed = false
+        try { SecureHttp(local).downloadVerified("$base/ok", dest, bigSha(), maxBytes = 1000) } catch (e: UpdateException) { failed = true }
+        assertTrue(failed); assertFalse(dest.exists())
+    }
+    @Test fun redirectToUntrustedHostIsRefused() = withServer { _, base ->
+        val dest = tmp(); var msg = ""
+        try { SecureHttp(local).downloadVerified("$base/evil", dest, bigSha()) } catch (e: UpdateException) { msg = e.message ?: "" }
+        assertTrue(msg, msg.contains("untrusted")); assertFalse(dest.exists())
+    }
+    @Test fun missingReleaseGivesFriendlyMessage() = withServer { _, base ->
+        var msg = ""
+        try { SecureHttp(local).fetchText("$base/missing") } catch (e: UpdateException) { msg = e.message ?: "" }
+        assertTrue(msg, msg.contains("No release"))
+    }
+    @Test fun refusesStartUrlOutsidePolicy() {
+        var failed = false
+        try { SecureHttp(gh).fetchText("https://example.com/version.json") } catch (e: UpdateException) { failed = true }
+        assertTrue(failed)
+    }
+    @Test fun metadataSizeIsCapped() = withServer { _, base ->
+        var failed = false
+        try { SecureHttp(local).fetchText("$base/ok", maxBytes = 1000) } catch (e: UpdateException) { failed = true }
+        assertTrue(failed)
+    }
+}

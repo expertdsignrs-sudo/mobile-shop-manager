@@ -6,6 +6,8 @@ import com.mobileshop.manager.data.ShopRepository
 import com.mobileshop.manager.security.BackupPrefs
 import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.security.PinStore
+import com.mobileshop.manager.update.UpdateController
+import com.mobileshop.manager.update.UpdateScheduler
 
 class ShopApp : Application() {
     val repository: ShopRepository by lazy { ShopRepository(AppDatabase.create(this)) }
@@ -14,4 +16,12 @@ class ShopApp : Application() {
 
     /** Lives as long as the process, so rotating the phone does not ask for the PIN again. */
     val lock: LockController by lazy { LockController(pinStore) }
+
+    /** Checks GitHub Releases for a newer version; see docs/AUTO_UPDATE.md. */
+    val updates: UpdateController by lazy { UpdateController(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        UpdateScheduler.schedule(this)
+    }
 }

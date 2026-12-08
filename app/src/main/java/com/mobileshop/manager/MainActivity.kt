@@ -18,6 +18,7 @@ import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.navigation.AppNav
 import com.mobileshop.manager.ui.screens.LockScreen
 import com.mobileshop.manager.ui.screens.PinSetupScreen
+import com.mobileshop.manager.ui.screens.UpdateDialogHost
 import com.mobileshop.manager.ui.theme.ShopTheme
 
 class MainActivity : ComponentActivity() {
@@ -36,7 +37,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             ShopTheme {
                 when (lock.gate) {
-                    Gate.OPEN -> AppNav(app.repository, lock, app.backupPrefs)
+                    Gate.OPEN -> {
+                        AppNav(app.repository, lock, app.backupPrefs, app.updates)
+                        UpdateDialogHost(app.updates)
+                    }
                     Gate.LOCKED -> GateBox { LockScreen(lock) }
                     Gate.OFFER_SETUP -> GateBox { PinSetupScreen(lock) }
                 }
@@ -47,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lock.onAppStarted()
+        (application as ShopApp).updates.onAppStart()
     }
 
     override fun onStop() {
