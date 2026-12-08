@@ -21,3 +21,14 @@ Balances:
 - Integrity check verifies caches vs payments, reversals, orphan links, negative stock, and that ledger totals equal sale/purchase outstanding totals.
 
 Migrations: 5->6 expenses/payouts, 3->4 returns, 4->5 invoice id, 1->2 partner fields; 2->3 ledger tables + data conversion (see `AppDatabase.kt`).
+
+## Version 7 (M4)
+
+- `purchases`: + `voided` (default 0), + `voidedAt`.
+- `shop_profile` (single row id=1): name, owner, address, phone, whatsapp, ntn, footer, logoFile (file name in app private storage).
+- `investors`: capital partners (unique name). Separate from the per-deal `partners` names.
+- `capital_entries`: INVEST / WITHDRAW with amount, account, effectiveAt, description, voided. Cash moves with each entry.
+- `investor_payouts`: profit paid to a capital partner for a month (`monthStart`), from an account; never counted as capital.
+- Account balance = opening + receipts - payouts - refunds - expenses - deal-partner payouts + capital invested - capital withdrawn - investor profit paid.
+- Migration 6->7 SQL was compared with the SQL Room generates (read from the CI build) and matches.
+- Backup format v6 adds these tables; older backups still load (missing tables = empty). The logo picture is not in the backup.

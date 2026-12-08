@@ -148,11 +148,11 @@ fun SettingsScreen(
             SectionTitle("Backup and restore")
             SettingsCard {
                 Text(
-                    if (vm.lastBackupAt > 0L) "Last backup file: " + Fmt.dateTime(vm.lastBackupAt) else "No backup made yet",
+                    if (vm.lastBackupAt > 0L) "Last backup file made: " + Fmt.dateTime(vm.lastBackupAt) else "No backup made yet",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "A backup file holds all phones, purchases, sales and partners. Share it to WhatsApp or Google Drive " +
+                    "A backup file holds all phones, purchases, sales, partners, accounts, expenses and capital records (shop logo not included). Share it to WhatsApp or Google Drive " +
                         "so it survives if this phone is lost or reset.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

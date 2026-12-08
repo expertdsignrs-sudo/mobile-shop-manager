@@ -133,7 +133,7 @@ fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
         if (check != null) {
             AlertDialog(
                 onDismissRequest = vm::closeCheck,
-                title = { Text(if (check.isEmpty()) "All numbers agree" else "${check.size} problem(s) found") },
+                title = { Text(if (check.isEmpty()) "No mismatch found in the checks listed here" else "${check.size} problem(s) found") },
                 text = {
                     Text(
                         if (check.isEmpty()) "Stock, payments, customer and supplier balances and cash all match."
