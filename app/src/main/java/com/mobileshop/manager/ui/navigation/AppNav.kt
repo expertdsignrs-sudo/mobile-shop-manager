@@ -38,6 +38,7 @@ import com.mobileshop.manager.ui.screens.AccountsScreen
 import com.mobileshop.manager.ui.screens.DashboardScreen
 import com.mobileshop.manager.ui.screens.ProfitScreen
 import com.mobileshop.manager.ui.screens.PartnersScreen
+import com.mobileshop.manager.ui.screens.ExportScreen
 import com.mobileshop.manager.ui.viewmodel.PartnersViewModel
 import com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel
 import com.mobileshop.manager.ui.screens.InventoryScreen
@@ -73,6 +74,7 @@ object Routes {
     const val ACCOUNTS = "accounts"
     const val PROFIT = "profit"
     const val PARTNERS = "partners"
+    const val EXPORT = "export"
     const val PURCHASE_FORM = "purchase_form"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
@@ -187,8 +189,12 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs)
                     viewModel<SettingsViewModel>(factory = factory), lock,
                     shop = viewModel<ShopProfileViewModel>(factory = factory),
                     onPartners = { nav.navigate(Routes.PARTNERS) },
+                    onExport = { nav.navigate(Routes.EXPORT) },
                     onBack = { nav.popBackStack() }
                 )
+            }
+            composable(Routes.EXPORT) {
+                ExportScreen(repo, onBack = { nav.popBackStack() })
             }
             composable(Routes.PARTNERS) {
                 PartnersScreen(viewModel<PartnersViewModel>(factory = factory), onBack = { nav.popBackStack() })

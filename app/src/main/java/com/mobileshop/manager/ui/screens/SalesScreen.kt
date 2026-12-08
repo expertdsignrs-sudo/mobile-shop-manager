@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,8 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
     var cancelFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var returnFor by rememberSaveable { mutableStateOf<Long?>(null) }
     MessageEffect(vm.message, vm::consumeMessage)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val all = sales
     if (all == null) {
@@ -97,6 +100,12 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
                     TxnItem(row) {
                         if (sale != null && !sale.voided) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val data = vm.invoiceFor(sale.id)
+                                        if (data == null || !shareInvoicePdf(context, data.first, data.second)) vm.reportProblem("Could not create the invoice")
+                                    }
+                                }) { Text("Invoice") }
                                 if (sale.outstanding > 0) {
                                     TextButton(onClick = { paymentFor = sale.id }) { Text("Receive payment") }
                                 }

@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.mobileshop.manager.domain.AccountType
 import com.mobileshop.manager.domain.Costing
 import com.mobileshop.manager.domain.CapitalKind
+import com.mobileshop.manager.domain.ReportData
 import com.mobileshop.manager.domain.InvestmentMath
 import com.mobileshop.manager.domain.InvestorMonth
 import com.mobileshop.manager.domain.Integrity
@@ -504,6 +505,16 @@ class ShopRepository(
         if (distributions.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
     }
 
+
+    /** One consistent snapshot of everything the reports need. */
+    suspend fun reportData(): ReportData = transactor.run {
+        ReportData(
+            products.getAll(), sales.getAll(), purchases.getAll(), parties.getAll(), payments.getAll(), accounts.getAll(),
+            saleReturns.getAll(), expenses.getAll(), distributions.getAll(), investors.getAll(), capital.getAll(), investorPayouts.getAll()
+        )
+    }
+
+    suspend fun shopProfileNow(): ShopProfile? = shopProfiles.get()
 
     /* ---------------- shop profile ---------------- */
 

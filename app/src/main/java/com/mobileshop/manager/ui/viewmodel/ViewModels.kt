@@ -209,6 +209,15 @@ class PurchasesViewModel(private val repo: ShopRepository) : ViewModel() {
             if (r is SaveResult.Rejected) message = r.errors.values.firstOrNull()
         }
     }
+
+    fun cancel(purchaseId: Long) {
+        viewModelScope.launch {
+            val r = try { repo.voidPurchase(purchaseId) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                SaveResult.Rejected(Field.PRODUCT, "Something went wrong - nothing was changed")
+            }
+            if (r is SaveResult.Rejected) message = r.errors.values.firstOrNull()
+        }
+    }
 }
 
 class SalesViewModel(private val repo: ShopRepository) : ViewModel() {
@@ -219,6 +228,15 @@ class SalesViewModel(private val repo: ShopRepository) : ViewModel() {
         private set
 
     fun consumeMessage() { message = null }
+
+    /** The invoice a sale belongs to, built from saved records, and the shop details to print on it. */
+    suspend fun invoiceFor(saleId: Long): Pair<com.mobileshop.manager.domain.Invoice, com.mobileshop.manager.data.ShopProfile?>? {
+        val d = repo.reportData()
+        val sale = d.sales.firstOrNull { it.id == saleId } ?: return null
+        return com.mobileshop.manager.domain.InvoiceBuilder.forSale(sale, d.sales, d.payments, d.parties) to repo.shopProfileNow()
+    }
+
+    fun reportProblem(text: String) { message = text }
 
     fun cancelSale(id: Long) = launchWrite { repo.voidSale(id) }
 

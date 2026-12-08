@@ -61,6 +61,7 @@ fun SettingsScreen(
     lock: LockController,
     shop: com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel,
     onPartners: () -> Unit,
+    onExport: () -> Unit,
     onBack: () -> Unit
 ) {
     val shopProfile by shop.profile.collectAsState()
@@ -135,6 +136,10 @@ fun SettingsScreen(
                     onClick = onPartners,
                     modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text("Partners & investment") }
+                OutlinedButton(
+                    onClick = onExport,
+                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
+                ) { Text("Export reports (PDF / Excel)") }
             }
             if (editShop) {
                 ShopDetailsDialog(shopProfile, onSave = { p -> shop.save(p) { editShop = false } }, onDismiss = { editShop = false })

@@ -43,6 +43,7 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
     val purchases by vm.purchases.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var payFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var cancelFor by rememberSaveable { mutableStateOf<Long?>(null) }
     MessageEffect(vm.message, vm::consumeMessage)
     val all = purchases
     if (all == null) {
@@ -70,9 +71,10 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
                 items(shown, key = { it.key }) { row ->
                     val purchase = byId[row.id]
                     TxnItem(row) {
-                        if (purchase != null && purchase.total - purchase.amountPaid > 0) {
+                        if (purchase != null && !purchase.voided) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { payFor = purchase.id }) { Text("Pay supplier") }
+                                if (purchase.total - purchase.amountPaid > 0) TextButton(onClick = { payFor = purchase.id }) { Text("Pay supplier") }
+                                TextButton(onClick = { cancelFor = purchase.id }) { Text("Cancel purchase", color = MaterialTheme.colorScheme.error) }
                             }
                         }
                     }
@@ -86,6 +88,17 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             text = { Text("New purchase") }
+        )
+    }
+    val cancelTarget = cancelFor?.let { byId[it] }
+    if (cancelTarget != null) {
+        com.mobileshop.manager.ui.components.ConfirmDialog(
+            title = "Cancel this purchase?",
+            text = "${cancelTarget.itemLabel} bought for ${Fmt.money(cancelTarget.total)} is marked cancelled, its stock is taken off, and any money paid to the supplier is reversed. Not possible once some units were sold.",
+            confirmLabel = "Cancel purchase",
+            destructive = true,
+            onConfirm = { vm.cancel(cancelTarget.id); cancelFor = null },
+            onDismiss = { cancelFor = null }
         )
     }
     val target = payFor?.let { byId[it] }
