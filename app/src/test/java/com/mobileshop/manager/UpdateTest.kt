@@ -10,14 +10,15 @@ import com.mobileshop.manager.update.UpdateInfo
 import com.mobileshop.manager.update.UpdateParser
 import com.mobileshop.manager.update.UpdatePolicy
 import com.mobileshop.manager.update.UrlPolicy
-import com.sun.net.httpserver.HttpServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.net.InetSocketAddress
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
 
 class UpdateTest {
     private val gh = UrlPolicy.github()
@@ -136,16 +137,42 @@ class UpdateTest {
     }
 
     // ---- real downloads against a local server
-    private fun withServer(block: (HttpServer, String) -> Unit) {
-        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        val big = ByteArray(300_000) { (it * 31).toByte() }
-        s.createContext("/ok") { ex -> ex.sendResponseHeaders(200, big.size.toLong()); ex.responseBody.use { it.write(big) } }
-        s.createContext("/short") { ex -> ex.sendResponseHeaders(200, big.size.toLong()); ex.responseBody.use { it.write(big, 0, 1000) } }
-        s.createContext("/missing") { ex -> ex.sendResponseHeaders(404, -1); ex.close() }
-        s.createContext("/hop") { ex -> ex.responseHeaders.add("Location", "/ok"); ex.sendResponseHeaders(302, -1); ex.close() }
-        s.createContext("/evil") { ex -> ex.responseHeaders.add("Location", "http://example.invalid/x.apk"); ex.sendResponseHeaders(302, -1); ex.close() }
-        s.start()
-        try { block(s, "http://127.0.0.1:${s.address.port}") } finally { s.stop(0) }
+    /** A tiny HTTP server on plain sockets (Android's unit-test classpath has no com.sun HTTP server). */
+    private class TestServer : AutoCloseable {
+        val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+        val port get() = socket.localPort
+        private val big = ByteArray(300_000) { (it * 31).toByte() }
+        private val worker = thread(isDaemon = true) {
+            while (!socket.isClosed) {
+                val c = try { socket.accept() } catch (e: Exception) { break }
+                thread(isDaemon = true) {
+                    try {
+                        c.use {
+                            val reader = it.getInputStream().bufferedReader()
+                            val path = reader.readLine().split(" ")[1]
+                            while (reader.readLine().let { l -> l != null && l.isNotEmpty() }) { /* skip headers */ }
+                            val out = it.getOutputStream()
+                            fun head(status: String, vararg h: String) {
+                                out.write(("HTTP/1.1 $status\r\n" + h.joinToString("") { x -> "$x\r\n" } + "Connection: close\r\n\r\n").toByteArray())
+                            }
+                            when (path) {
+                                "/ok" -> { head("200 OK", "Content-Length: ${big.size}"); out.write(big) }
+                                "/short" -> { head("200 OK", "Content-Length: ${big.size}"); out.write(big, 0, 1000) }
+                                "/hop" -> head("302 Found", "Location: /ok", "Content-Length: 0")
+                                "/evil" -> head("302 Found", "Location: http://example.invalid/x.apk", "Content-Length: 0")
+                                else -> head("404 Not Found", "Content-Length: 0")
+                            }
+                            out.flush()
+                        }
+                    } catch (e: Exception) { /* client closed early */ }
+                }
+            }
+        }
+        override fun close() { socket.close() }
+    }
+
+    private fun withServer(block: (TestServer, String) -> Unit) {
+        TestServer().use { block(it, "http://127.0.0.1:${it.port}") }
     }
     private val local = UrlPolicy(
         start = { it.host == "127.0.0.1" },
