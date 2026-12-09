@@ -56,6 +56,7 @@ import com.mobileshop.manager.util.Fmt
 fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
     val sales by vm.sales.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    val scanToSearch = com.mobileshop.manager.ui.components.rememberImeiScanner { query = it }
     var filter by rememberSaveable { mutableStateOf<PaymentStatus?>(null) }
     var paymentFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var cancelFor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -82,7 +83,7 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { ScreenHeader("Sales", subtitle = "${all.count { !it.voided }} sales recorded") }
-            item { SearchField(query, { query = it }, "Search customer, phone, item or IMEI") }
+            item { SearchField(query, { query = it }, "Search customer, phone, item or IMEI", onScan = scanToSearch) }
             item {
                 ChipRow(
                     listOf<PaymentStatus?>(null) + PaymentStatus.values().toList(), filter,

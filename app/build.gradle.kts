@@ -79,6 +79,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.work.runtime)
+    implementation(libs.play.code.scanner)
 
     testImplementation(libs.junit)
 }

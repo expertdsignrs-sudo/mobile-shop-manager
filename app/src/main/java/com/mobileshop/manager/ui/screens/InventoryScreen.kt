@@ -55,6 +55,7 @@ import com.mobileshop.manager.util.Fmt
 fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) -> Unit, onSell: (Long) -> Unit) {
     val products by vm.products.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    val scanToSearch = com.mobileshop.manager.ui.components.rememberImeiScanner { query = it }
     var stock by rememberSaveable { mutableStateOf(StockFilter.ALL) }
 
     val all = products
@@ -71,7 +72,7 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { ScreenHeader("Stock", subtitle = "${all.sumOf { it.quantity }} unsold · ${all.count { it.quantity == 0 }} sold") }
-            item { SearchField(query, { query = it }, "Search brand, model, colour or IMEI") }
+            item { SearchField(query, { query = it }, "Search brand, model, colour or IMEI", onScan = scanToSearch) }
             item { ChipRow(StockFilter.values().toList(), stock, { it.label }, { stock = it }) }
             if (shown.isEmpty()) {
                 item {

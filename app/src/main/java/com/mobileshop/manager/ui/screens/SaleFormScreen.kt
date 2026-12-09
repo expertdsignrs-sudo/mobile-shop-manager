@@ -95,9 +95,11 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
+                    val scanImei = com.mobileshop.manager.ui.components.rememberImeiScanner { v -> vm.edit(Field.IMEI1) { it.copy(imei = v) } }
                     NumberField(
                         input.imei, { v -> vm.edit(Field.IMEI1) { it.copy(imei = v) } },
-                        "IMEI of the unit sold (optional)", error = errors[Field.IMEI1], maxLength = 15
+                        "IMEI of the unit sold (optional)", error = errors[Field.IMEI1], maxLength = 15,
+                        trailing = { com.mobileshop.manager.ui.components.ScanButton(scanImei) }
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

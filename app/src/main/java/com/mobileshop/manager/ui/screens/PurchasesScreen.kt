@@ -42,6 +42,7 @@ import com.mobileshop.manager.ui.viewmodel.PurchasesViewModel
 fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
     val purchases by vm.purchases.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    val scanToSearch = com.mobileshop.manager.ui.components.rememberImeiScanner { query = it }
     var payFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var cancelFor by rememberSaveable { mutableStateOf<Long?>(null) }
     MessageEffect(vm.message, vm::consumeMessage)
@@ -61,7 +62,7 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { ScreenHeader("Purchases", subtitle = "${all.size} purchases recorded") }
-            item { SearchField(query, { query = it }, "Search supplier, item or IMEI") }
+            item { SearchField(query, { query = it }, "Search supplier, item or IMEI", onScan = scanToSearch) }
             if (shown.isEmpty()) {
                 item {
                     if (all.isEmpty()) EmptyState("No purchases yet", "Tap New purchase to record stock you bought.")

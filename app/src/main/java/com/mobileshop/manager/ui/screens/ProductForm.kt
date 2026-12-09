@@ -152,11 +152,13 @@ fun ImeiField(value: String, onValueChange: (String) -> Unit, label: String, err
         digits.length < Imei.LENGTH -> "${digits.length}/15 digits"
         else -> Imei.checksumWarning(digits)
     }
+    val scan = com.mobileshop.manager.ui.components.rememberImeiScanner { imei -> onValueChange(imei) }
     AppTextField(
         value = value,
         onValueChange = { v -> onValueChange(v.filter { c -> c in '0'..'9' }.take(Imei.LENGTH)) },
         label = label, error = error, hint = hint,
-        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+        trailing = { com.mobileshop.manager.ui.components.ScanButton(scan) }
     )
 }
 

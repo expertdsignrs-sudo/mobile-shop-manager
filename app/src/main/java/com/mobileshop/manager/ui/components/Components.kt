@@ -282,7 +282,8 @@ fun AppTextField(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     prefix: String? = null,
     singleLine: Boolean = true,
-    secret: Boolean = false
+    secret: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val message = error ?: hint
     val supporting: (@Composable () -> Unit)? = if (message != null) ({ Text(message) }) else null
@@ -295,6 +296,7 @@ fun AppTextField(
         isError = error != null,
         supportingText = supporting,
         prefix = prefixSlot,
+        trailingIcon = trailing,
         singleLine = singleLine,
         shape = RoundedCornerShape(12.dp),
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
@@ -331,13 +333,14 @@ fun NumberField(
     error: String? = null,
     hint: String? = null,
     maxLength: Int = 9,
-    imeAction: ImeAction = ImeAction.Next
+    imeAction: ImeAction = ImeAction.Next,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     AppTextField(
         value = value,
         onValueChange = { onValueChange(it.filter { c -> c in '0'..'9' }.take(maxLength)) },
         label = label, modifier = modifier, error = error, hint = hint,
-        keyboardType = KeyboardType.Number, imeAction = imeAction
+        keyboardType = KeyboardType.Number, imeAction = imeAction, trailing = trailing
     )
 }
 
@@ -346,11 +349,12 @@ fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScan: (() -> Unit)? = null
 ) {
     val clear: (@Composable () -> Unit)? = if (value.isNotEmpty()) ({
         IconButton(onClick = { onValueChange("") }) { Icon(Icons.Filled.Close, contentDescription = "Clear search") }
-    }) else null
+    }) else if (onScan != null) ({ ScanButton(onScan) }) else null
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
