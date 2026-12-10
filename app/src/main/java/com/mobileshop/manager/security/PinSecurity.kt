@@ -39,12 +39,28 @@ object PinCrypto {
 object PinPolicy {
     const val FREE_ATTEMPTS = 4
     private const val STEP_MS = 30_000L
-    private const val MAX_WAIT_MS = 15 * 60_000L
+    const val MAX_WAIT_MS = 15 * 60_000L
 
     /** Wait (in ms) imposed after [failures] consecutive wrong attempts; 0 while attempts remain free. */
     fun waitAfter(failures: Int): Long {
         if (failures < FREE_ATTEMPTS) return 0L
         val steps = failures - FREE_ATTEMPTS + 1
         return minOf(MAX_WAIT_MS, STEP_MS * (1L shl minOf(steps - 1, 5)))
+    }
+}
+
+/**
+ * Remaining lockout time that cannot be shortened by changing the phone's date. It trusts the larger of the wall-clock
+ * wait (capped, so a clock set far back does not lock someone out for days) and the since-boot clock wait. After a
+ * reboot the since-boot clock restarts, so only the wall clock is available then.
+ */
+object Lockout {
+    fun remainingMs(
+        blockedUntilWall: Long, blockedUntilElapsed: Long, startedElapsed: Long, nowWall: Long, nowElapsed: Long
+    ): Long {
+        val wall = minOf(maxOf(0L, blockedUntilWall - nowWall), PinPolicy.MAX_WAIT_MS)
+        val rebooted = nowElapsed < startedElapsed
+        val mono = if (rebooted) 0L else maxOf(0L, blockedUntilElapsed - nowElapsed)
+        return maxOf(wall, mono)
     }
 }

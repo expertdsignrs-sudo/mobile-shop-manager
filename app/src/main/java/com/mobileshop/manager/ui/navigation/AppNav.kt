@@ -98,7 +98,8 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showBar = topLevel.any { it.route == route }
-    val factory = ShopViewModelFactory(repo, backupPrefs = backupPrefs)
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val factory = ShopViewModelFactory(repo, backupPrefs = backupPrefs, safetyDir = java.io.File(appContext.filesDir, "safety"))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

@@ -6,6 +6,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,8 +55,8 @@ import java.util.Locale
 
 private const val MAX_BACKUP_BYTES = 50L * 1024 * 1024
 
-private fun backupFileName(): String =
-    "mobile-shop-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
+private fun backupFileName(protected: Boolean = false): String =
+    "mobile-shop-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + (if (protected) "-protected" else "") + ".json"
 
 @Composable
 fun SettingsScreen(
@@ -71,6 +74,22 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingSave by remember { mutableStateOf<String?>(null) }
+    var protectBackup by rememberSaveable { mutableStateOf(false) }
+    // password dialog: what to do once a password has been typed
+    var askPassword by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    var askPasswordConfirm by remember { mutableStateOf(false) }
+    var encryptedRestoreText by remember { mutableStateOf<String?>(null) }
+    var restorePinNeeded by remember { mutableStateOf(false) }
+
+    /** Builds the backup (asking for a password first if protection is on) and hands the text on. */
+    fun runBackup(onReady: (String) -> Unit) {
+        if (protectBackup) {
+            askPasswordConfirm = true
+            askPassword = { pw -> vm.buildBackup(pw, onReady) }
+        } else {
+            vm.buildBackup(null, onReady)
+        }
+    }
     var showSetPin by rememberSaveable { mutableStateOf(false) }
     var showChangePin by rememberSaveable { mutableStateOf(false) }
     var showRemovePin by rememberSaveable { mutableStateOf(false) }
@@ -106,7 +125,11 @@ fun SettingsScreen(
             scope.launch {
                 val text = withContext(Dispatchers.IO) { readSmallText(context, uri) }
                 if (text == null) vm.reportMessage("Could not read that file, or it is too large to be a backup.")
-                else vm.prepareRestore(text)
+                else if (com.mobileshop.manager.data.BackupCrypto.isEncrypted(text)) {
+                    encryptedRestoreText = text
+                    askPasswordConfirm = false
+                    askPassword = { pw -> vm.prepareRestore(text, pw) }
+                } else vm.prepareRestore(text)
             }
         }
     }
@@ -161,8 +184,18 @@ fun SettingsScreen(
                         "so it survives if this phone is lost or reset.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.Checkbox(checked = protectBackup, onCheckedChange = { protectBackup = it })
+                    Text("Protect the backup file with a password", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
+                if (protectBackup) {
+                    Text(
+                        "Without the password the file cannot be opened by anyone, including us. Write it down somewhere safe.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 PrimaryButton("Back up and share", busy = vm.busy, onClick = {
-                    vm.buildBackup { text ->
+                    runBackup { text ->
                         scope.launch {
                             val uri = withContext(Dispatchers.IO) { writeShareFile(context, text) }
                             if (uri == null) {
@@ -176,9 +209,9 @@ fun SettingsScreen(
                 })
                 OutlinedButton(
                     onClick = {
-                        vm.buildBackup { text ->
+                        runBackup { text ->
                             pendingSave = text
-                            saveLauncher.launch(backupFileName())
+                            saveLauncher.launch(backupFileName(protectBackup))
                         }
                     },
                     enabled = !vm.busy,
@@ -199,6 +232,18 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) { Text("Restore from a backup file") }
+                if (vm.hasSafetyCopy) {
+                    Text(
+                        "Before every restore the app saves your current data inside itself. If the restore was a mistake you can go back.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { vm.prepareUndo() },
+                        enabled = !vm.busy,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Undo the last restore") }
+                }
             }
 
             SectionTitle("App lock")
@@ -248,13 +293,20 @@ fun SettingsScreen(
         RecoveryCodeDialog(code, onDone = { recoveryCode = null })
     }
     if (vm.pendingRestore != null) {
-        ConfirmDialog(
-            title = "Replace all data?",
-            text = "This backup contains ${vm.pendingSummary}.\n\nEverything currently in the app will be replaced by it.",
-            confirmLabel = "Restore",
-            destructive = true,
+        RestoreConfirmDialog(
+            summary = vm.pendingSummary,
+            pinStore = if (lock.store.isEnabled) lock.store else null,
             onConfirm = { vm.confirmRestore() },
             onDismiss = { vm.cancelRestore() }
+        )
+    }
+    val pwAction = askPassword
+    if (pwAction != null) {
+        PasswordDialog(
+            title = if (askPasswordConfirm) "Backup password" else "Backup password needed",
+            confirm = askPasswordConfirm,
+            onSubmit = { pw -> askPassword = null; encryptedRestoreText = null; pwAction(pw) },
+            onDismiss = { askPassword = null; encryptedRestoreText = null }
         )
     }
 }
@@ -310,4 +362,80 @@ private fun shareFile(context: Context, uri: Uri) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(send, "Send backup to").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The restore confirmation. If a PIN is set, it must be typed first, so a borrowed unlocked phone cannot wipe the shop's data. */
+@Composable
+private fun RestoreConfirmDialog(
+    summary: String,
+    pinStore: com.mobileshop.manager.security.PinStore?,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Replace all data?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("This backup contains $summary.\n\nEverything currently in the app will be replaced by it. A copy of the current data is saved first, so you can undo.")
+                if (pinStore != null) {
+                    com.mobileshop.manager.ui.components.AppTextField(
+                        value = pin, onValueChange = { pin = it.filter { c -> c in '0'..'9' }.take(8); error = null },
+                        label = "Enter your PIN to continue", error = error,
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword, secret = true
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (pinStore != null) {
+                    val problem = pinStore.checkPin(pin)
+                    if (problem != null) { error = problem; return@TextButton }
+                }
+                onConfirm()
+            }) { Text("Restore", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } }
+    )
+}
+
+/** Asks for a backup password (twice when creating a protected backup). */
+@Composable
+private fun PasswordDialog(title: String, confirm: Boolean, onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
+    var pw by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.mobileshop.manager.ui.components.AppTextField(
+                    value = pw, onValueChange = { pw = it; error = null }, label = "Password", error = if (!confirm) error else null,
+                    hint = if (confirm) "At least ${com.mobileshop.manager.data.BackupCrypto.MIN_PASSWORD} characters" else null,
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, secret = true
+                )
+                if (confirm) {
+                    com.mobileshop.manager.ui.components.AppTextField(
+                        value = again, onValueChange = { again = it; error = null }, label = "Repeat password", error = error,
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, secret = true
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                when {
+                    !com.mobileshop.manager.data.BackupCrypto.isValidPassword(pw) ->
+                        error = "Use at least ${com.mobileshop.manager.data.BackupCrypto.MIN_PASSWORD} characters"
+                    confirm && pw != again -> error = "The two passwords are different"
+                    else -> onSubmit(pw)
+                }
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }

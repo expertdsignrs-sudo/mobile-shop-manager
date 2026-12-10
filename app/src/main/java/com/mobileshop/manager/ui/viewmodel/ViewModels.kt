@@ -16,6 +16,7 @@ import com.mobileshop.manager.data.Expense
 import com.mobileshop.manager.domain.MonthReport
 import com.mobileshop.manager.domain.ProfitMath
 import com.mobileshop.manager.data.BackupCodec
+import com.mobileshop.manager.data.BackupCrypto
 import com.mobileshop.manager.data.Party
 import com.mobileshop.manager.data.Payment
 import com.mobileshop.manager.domain.AccountBalance
@@ -634,7 +635,11 @@ class PurchaseFormViewModel(private val repo: ShopRepository) : ViewModel() {
 }
 
 /** Backup and restore. File access itself happens in the screen; this holds the data work and state. */
-class SettingsViewModel(private val repo: ShopRepository, private val prefs: BackupPrefs) : ViewModel() {
+class SettingsViewModel(
+    private val repo: ShopRepository,
+    private val prefs: BackupPrefs,
+    private val safetyDir: java.io.File? = null
+) : ViewModel() {
     var busy by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
@@ -650,13 +655,14 @@ class SettingsViewModel(private val repo: ShopRepository, private val prefs: Bac
     fun consumeMessage() { message = null }
 
     /** Reads everything and hands the finished JSON text to [onReady]. */
-    fun buildBackup(onReady: (String) -> Unit) {
+    fun buildBackup(password: String?, onReady: (String) -> Unit) {
         if (busy) return
         busy = true
         viewModelScope.launch {
             try {
                 val text = withContext(Dispatchers.Default) {
-                    BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
+                    val plain = BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
+                    if (password != null) BackupCrypto.encrypt(plain, password) else plain
                 }
                 busy = false
                 onReady(text)
@@ -679,12 +685,17 @@ class SettingsViewModel(private val repo: ShopRepository, private val prefs: Bac
     fun reportMessage(text: String) { message = text }
 
     /** Checks a chosen file. Nothing is changed until [confirmRestore]. */
-    fun prepareRestore(text: String) {
+    fun prepareRestore(text: String, password: String? = null) {
         if (busy) return
         busy = true
         viewModelScope.launch {
             try {
-                val data = withContext(Dispatchers.Default) { BackupCodec.decode(text) }
+                val data = withContext(Dispatchers.Default) {
+                    val plain = if (BackupCrypto.isEncrypted(text)) {
+                        BackupCrypto.decrypt(text, password ?: throw BackupException("This backup is protected. Enter its password."))
+                    } else text
+                    BackupCodec.decode(plain)
+                }
                 pendingRestore = data
             } catch (e: BackupException) {
                 message = e.message
@@ -700,13 +711,48 @@ class SettingsViewModel(private val repo: ShopRepository, private val prefs: Bac
 
     fun cancelRestore() { pendingRestore = null }
 
+    /** The newest copy of the data that was saved just before a restore, if there is one. */
+    private fun safetyFiles(): List<java.io.File> =
+        safetyDir?.listFiles { f -> f.name.startsWith("before-restore-") }?.sortedByDescending { it.name } ?: emptyList()
+
+    var hasSafetyCopy by mutableStateOf(safetyFiles().isNotEmpty())
+        private set
+
+    /** Loads the copy saved before the last restore so the owner can confirm going back to it. */
+    fun prepareUndo() {
+        val f = safetyFiles().firstOrNull() ?: run { message = "There is no earlier copy to go back to."; return }
+        val text = try { f.readText(Charsets.UTF_8) } catch (e: Exception) { null }
+        if (text == null) message = "Could not read the saved copy." else prepareRestore(text)
+    }
+
+    private fun writeSafetyCopy(): Boolean = try {
+        val dir = safetyDir ?: return true
+        dir.mkdirs()
+        val plain = BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
+        val name = "before-restore-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".json"
+        val tmp = java.io.File(dir, "$name.part")
+        tmp.writeText(plain, Charsets.UTF_8)
+        val ok = tmp.renameTo(java.io.File(dir, name))
+        safetyFiles().drop(3).forEach { it.delete() } // keep the three newest
+        ok
+    } catch (e: Exception) {
+        false
+    }
+
     fun confirmRestore() {
         val data = pendingRestore ?: return
         if (busy) return
         busy = true
         viewModelScope.launch {
             val result = try {
-                repo.restoreAll(data)
+                // The current data is saved first; if that fails nothing is replaced.
+                val safe = withContext(Dispatchers.Default) { writeSafetyCopy() }
+                if (!safe) {
+                    SaveResult.Rejected(Field.PRODUCT, "Could not save a safety copy of your current data first, so nothing was replaced.")
+                } else {
+                    hasSafetyCopy = true
+                    repo.restoreAll(data)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -726,7 +772,8 @@ class SettingsViewModel(private val repo: ShopRepository, private val prefs: Bac
 class ShopViewModelFactory(
     private val repo: ShopRepository,
     private val productId: Long = 0L,
-    private val backupPrefs: BackupPrefs? = null
+    private val backupPrefs: BackupPrefs? = null,
+    private val safetyDir: java.io.File? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -743,7 +790,7 @@ class ShopViewModelFactory(
             modelClass.isAssignableFrom(ProductFormViewModel::class.java) -> ProductFormViewModel(repo, productId)
             modelClass.isAssignableFrom(SaleFormViewModel::class.java) -> SaleFormViewModel(repo, productId)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
-                SettingsViewModel(repo, backupPrefs ?: throw IllegalStateException("Backup settings are not available"))
+                SettingsViewModel(repo, backupPrefs ?: throw IllegalStateException("Backup settings are not available"), safetyDir)
             modelClass.isAssignableFrom(PurchaseFormViewModel::class.java) -> PurchaseFormViewModel(repo)
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
