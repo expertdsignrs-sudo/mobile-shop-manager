@@ -31,7 +31,9 @@ data class SaleInput(
     val note: String = "",
     val partnerName: String = "",
     val partnerCapital: String = "",
-    val partnerShare: String = ""
+    val partnerShare: String = "",
+    /** Account the money received goes into; null = the default cash account. */
+    val accountId: Long? = null
 )
 
 data class PurchaseInput(
@@ -45,7 +47,9 @@ data class PurchaseInput(
     val purchasedAt: Long = System.currentTimeMillis(),
     val note: String = "",
     val paymentStatus: PaymentStatus = PaymentStatus.PAID,
-    val amountPaid: String = ""
+    val amountPaid: String = "",
+    /** Account the money is paid from; null = the default cash account. */
+    val accountId: Long? = null
 )
 
 /* ---------- validated data ---------- */
@@ -293,7 +297,8 @@ object Validators {
                 imei = imei,
                 soldAt = input.soldAt,
                 note = input.note.trim(),
-                partner = partner
+                partner = partner,
+                accountId = input.accountId
             )
         )
     }
@@ -354,7 +359,8 @@ object Validators {
                 supplierPhone = input.supplierPhone.trim(),
                 purchasedAt = input.purchasedAt,
                 note = input.note.trim(),
-                amountPaid = paidNow
+                amountPaid = paidNow,
+                accountId = input.accountId
             )
         )
     }

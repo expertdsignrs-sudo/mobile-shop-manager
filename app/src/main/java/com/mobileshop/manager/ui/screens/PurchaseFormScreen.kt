@@ -126,6 +126,11 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
                     "Amount paid so far", error = errors[Field.AMOUNT_PAID]
                 )
             }
+            val accountList by vm.accounts.collectAsState()
+            if (accountList.size > 1) {
+                Text("Paid from", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.mobileshop.manager.ui.components.AccountPicker(accountList, input.accountId) { id -> vm.edit(Field.AMOUNT_PAID) { it.copy(accountId = id) } }
+            }
             DateField("Purchase date", input.purchasedAt, { m -> vm.edit(Field.DATE) { it.copy(purchasedAt = m) } }, error = errors[Field.DATE])
             AppTextField(
                 input.note, { v -> vm.edit(Field.NOTE) { it.copy(note = v) } }, "Note (optional)",

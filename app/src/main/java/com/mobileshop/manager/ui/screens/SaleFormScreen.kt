@@ -174,6 +174,11 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
                     "Amount received so far", error = errors[Field.AMOUNT_PAID]
                 )
             }
+            val accountList by vm.accounts.collectAsState()
+            if (accountList.size > 1) {
+                Text("Money received into", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.mobileshop.manager.ui.components.AccountPicker(accountList, input.accountId) { id -> vm.edit(Field.AMOUNT_PAID) { it.copy(accountId = id) } }
+            }
             DateField("Sale date", input.soldAt, { m -> vm.edit(Field.DATE) { it.copy(soldAt = m) } }, error = errors[Field.DATE])
             AppTextField(
                 input.note, { v -> vm.edit(Field.NOTE) { it.copy(note = v) } }, "Note (optional)",

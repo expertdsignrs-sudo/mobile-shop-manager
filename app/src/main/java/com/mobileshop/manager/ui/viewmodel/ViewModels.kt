@@ -43,6 +43,7 @@ import com.mobileshop.manager.domain.PurchaseMode
 import com.mobileshop.manager.domain.ReportPeriod
 import com.mobileshop.manager.domain.PeriodMath
 import com.mobileshop.manager.domain.SaleInput
+import com.mobileshop.manager.domain.AccountType
 import com.mobileshop.manager.domain.SaveResult
 import com.mobileshop.manager.domain.Validated
 import com.mobileshop.manager.domain.Validators
@@ -136,6 +137,21 @@ class ProfitViewModel(private val repo: ShopRepository) : ViewModel() {
 data class ProfitState(val report: MonthReport, val expenses: List<Expense>, val payouts: List<Distribution>)
 
 class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
+    /** Creates a cash or bank account. [onDone] gets null on success, otherwise the reason. */
+    fun addAccount(name: String, bank: Boolean, opening: Long, onDone: (String?) -> Unit) {
+        viewModelScope.launch {
+            val r = repo.addAccount(name, if (bank) AccountType.BANK else AccountType.CASH, opening)
+            onDone((r as? SaveResult.Rejected)?.errors?.values?.firstOrNull())
+        }
+    }
+
+    fun setOpening(accountId: Long, opening: Long, onDone: (String?) -> Unit) {
+        viewModelScope.launch {
+            val r = repo.setAccountOpening(accountId, opening)
+            onDone((r as? SaveResult.Rejected)?.errors?.values?.firstOrNull())
+        }
+    }
+
     val state: StateFlow<AccountsState?> =
         combine(
             combine(repo.allAccounts, repo.allParties, repo.allSales) { a, pa, s -> Triple(a, pa, s) },
@@ -383,6 +399,9 @@ class ProductFormViewModel(private val repo: ShopRepository, val productId: Long
 data class CartLine(val data: SaleData, val label: String)
 
 class SaleFormViewModel(private val repo: ShopRepository, private val presetProductId: Long = 0L) : ViewModel() {
+    val accounts: StateFlow<List<Account>> =
+        repo.allAccounts.stateIn(viewModelScope, WhileVisible, emptyList())
+
     val partners: StateFlow<List<Partner>> =
         repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
 
@@ -569,6 +588,9 @@ class SaleFormViewModel(private val repo: ShopRepository, private val presetProd
 }
 
 class PurchaseFormViewModel(private val repo: ShopRepository) : ViewModel() {
+    val accounts: StateFlow<List<Account>> =
+        repo.allAccounts.stateIn(viewModelScope, WhileVisible, emptyList())
+
     val partners: StateFlow<List<Partner>> =
         repo.allPartners.stateIn(viewModelScope, WhileVisible, emptyList())
 
@@ -725,16 +747,24 @@ class SettingsViewModel(
         if (text == null) message = "Could not read the saved copy." else prepareRestore(text)
     }
 
-    private fun writeSafetyCopy(): Boolean = try {
-        val dir = safetyDir ?: return true
-        dir.mkdirs()
-        val plain = BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
-        val name = "before-restore-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".json"
-        val tmp = java.io.File(dir, "$name.part")
-        tmp.writeText(plain, Charsets.UTF_8)
-        val ok = tmp.renameTo(java.io.File(dir, name))
-        safetyFiles().drop(3).forEach { it.delete() } // keep the three newest
-        ok
+    private suspend fun writeSafetyCopy(): Boolean = try {
+        val dir = safetyDir
+        if (dir == null) {
+            true
+        } else {
+            val plain = BackupCodec.encode(repo.exportAll(), System.currentTimeMillis())
+            withContext(Dispatchers.IO) {
+                dir.mkdirs()
+                val name = "before-restore-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".json"
+                val tmp = java.io.File(dir, "$name.part")
+                tmp.writeText(plain, Charsets.UTF_8)
+                val ok = tmp.renameTo(java.io.File(dir, name))
+                safetyFiles().drop(3).forEach { it.delete() } // keep the three newest
+                ok
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         false
     }
@@ -746,7 +776,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val result = try {
                 // The current data is saved first; if that fails nothing is replaced.
-                val safe = withContext(Dispatchers.Default) { writeSafetyCopy() }
+                val safe = writeSafetyCopy()
                 if (!safe) {
                     SaveResult.Rejected(Field.PRODUCT, "Could not save a safety copy of your current data first, so nothing was replaced.")
                 } else {

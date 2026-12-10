@@ -52,7 +52,25 @@ fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(AccountsTab.CASH) }
     var statementFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var reverseFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addingAccount by rememberSaveable { mutableStateOf(false) }
+    var editOpeningFor by rememberSaveable { mutableStateOf<Long?>(null) }
     MessageEffect(vm.message, vm::consumeMessage)
+
+    if (addingAccount) {
+        AccountDialog(
+            title = "New account", initialName = "", initialBank = true, initialOpening = "", nameEditable = true,
+            onSave = { name, bank, opening, fail -> vm.addAccount(name, bank, opening) { err -> if (err == null) addingAccount = false else fail(err) } },
+            onDismiss = { addingAccount = false }
+        )
+    }
+    state?.accountBalances?.firstOrNull { it.account.id == editOpeningFor }?.let { ab ->
+        AccountDialog(
+            title = ab.account.name, initialName = ab.account.name, initialBank = ab.account.type == "BANK",
+            initialOpening = ab.account.openingBalance.toString(), nameEditable = false,
+            onSave = { _, _, opening, fail -> vm.setOpening(ab.account.id, opening) { err -> if (err == null) editOpeningFor = null else fail(err) } },
+            onDismiss = { editOpeningFor = null }
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
         AppTopBar("Accounts & ledgers", onBack = onBack)
@@ -79,7 +97,14 @@ fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
                         item { EmptyState("No money recorded yet", "The Cash account is created with your first sale or purchase.") }
                     }
                     items(s.accountBalances, key = { it.account.id }) { ab ->
-                        LedgerRow(ab.account.name, ab.account.type.lowercase().replaceFirstChar { it.uppercase() }, ab.balance, null)
+                        LedgerRow(
+                            ab.account.name,
+                            ab.account.type.lowercase().replaceFirstChar { it.uppercase() } + " - tap to set opening balance",
+                            ab.balance, { editOpeningFor = ab.account.id }
+                        )
+                    }
+                    item {
+                        com.mobileshop.manager.ui.components.PrimaryButton("Add bank or wallet account", onClick = { addingAccount = true })
                     }
                     item {
                         TextButton(onClick = { vm.runCheck() }) { Text("Check data for mistakes") }
@@ -204,5 +229,43 @@ private fun StatementDialog(party: Party, lines: List<Ledger.StatementLine>, onD
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+/** Create a cash/bank account, or (name locked) set what an account already held when the app started being used. */
+@Composable
+private fun AccountDialog(
+    title: String, initialName: String, initialBank: Boolean, initialOpening: String, nameEditable: Boolean,
+    onSave: (name: String, bank: Boolean, opening: Long, fail: (String) -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var bank by remember { mutableStateOf(initialBank) }
+    var opening by remember { mutableStateOf(initialOpening) }
+    var error by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (nameEditable) {
+                    com.mobileshop.manager.ui.components.AppTextField(name, { name = it; error = null }, "Account name (e.g. Meezan Bank, JazzCash)", error = error)
+                    ChipRow(listOf(false, true), bank, { if (it) "Bank / wallet" else "Cash" }, { bank = it })
+                }
+                com.mobileshop.manager.ui.components.MoneyField(
+                    opening, { opening = it; if (!nameEditable) error = null }, "Opening balance (money already in it)",
+                    error = if (nameEditable) null else error,
+                    hint = "Only for money that was there before you started using the app"
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val amount = opening.filter { it.isDigit() }.ifEmpty { "0" }.toLongOrNull()
+                if (amount == null || amount > 100_000_000L) error = "Enter a smaller amount"
+                else onSave(name, bank, amount) { msg -> error = msg }
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
