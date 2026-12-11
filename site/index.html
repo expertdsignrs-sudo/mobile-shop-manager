@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile Shop Manager</title>
+<meta name="description" content="Mobile Shop Manager: stock, sales, purchases, ledgers and partner profit for a mobile phone shop. Download for Android.">
+<style>
+  :root{--navy:#0B1F3A;--navy2:#13294B;--gold:#D4A63A;--text:#EAF0F8;--muted:#9FB0C8;--card:#13294B;--line:#27406A}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--navy);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:2rem;margin:.2em 0;color:var(--gold)}
+  h2{font-size:1.15rem;margin:1.8em 0 .5em;color:var(--gold)}
+  p,li{color:var(--text)}
+  .muted{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+  .btn{display:inline-block;background:var(--gold);color:#1a1405;font-weight:700;text-decoration:none;padding:14px 22px;border-radius:12px}
+  .btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+  a{color:var(--gold)}
+  pre{white-space:pre-wrap;background:#0d2342;border-radius:10px;padding:12px;color:var(--text);margin:8px 0 0}
+  footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mobile Shop Manager</h1>
+  <p class="muted">Stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Your shop data stays on your own phone.</p>
+
+  <div class="card">
+    <div id="ver" class="muted">Checking the latest version…</div>
+    <p><a id="dl" class="btn" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a></p>
+    <div id="sha" class="muted" style="font-size:.85rem;word-break:break-all"></div>
+    <pre id="notes" hidden></pre>
+  </div>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Open the downloaded file. Android may ask you to allow installing from this browser or file manager. Allow it once.</li>
+    <li>If the app is already on the phone, the new version installs over it and <strong>your data is kept</strong>. Take a backup first (Settings &rarr; Back up).</li>
+    <li>After this first install, the app tells you about new versions by itself (Settings &rarr; Version &amp; updates).</li>
+  </ol>
+
+  <h2>Is the file genuine?</h2>
+  <p>Every release shows its SHA-256 checksum above. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p>
+
+  <footer>
+    <a href="privacy.html">Privacy policy</a> &middot;
+    <a href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases">All versions</a>
+  </footer>
+</main>
+<script>
+  // version.json is published next to this page by the release workflow.
+  fetch('version.json', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (v) {
+    var ok = typeof v.apkDownloadUrl === 'string' && v.apkDownloadUrl.indexOf('https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/') === 0;
+    if (!ok) throw 0;
+    document.getElementById('ver').textContent = 'Latest version: ' + v.versionName + ' (build ' + v.versionCode + ')';
+    var a = document.getElementById('dl'); a.href = v.apkDownloadUrl; a.removeAttribute('aria-disabled');
+    document.getElementById('sha').textContent = 'SHA-256: ' + v.sha256;
+    if (v.releaseNotes) { var n = document.getElementById('notes'); n.textContent = v.releaseNotes; n.hidden = false; }
+  }).catch(function () {
+    document.getElementById('ver').textContent = 'Open the releases page to download the latest version.';
+    document.getElementById('dl').removeAttribute('aria-disabled');
+  });
+</script>
+</body>
+</html>

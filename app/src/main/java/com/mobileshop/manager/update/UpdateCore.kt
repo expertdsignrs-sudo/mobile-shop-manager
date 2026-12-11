@@ -31,7 +31,14 @@ object UpdateConfig {
     const val OWNER_REPO = "expertdsignrs-sudo/mobile-shop-manager"
 
     /** GitHub serves the newest non-draft, non-prerelease release's asset at this fixed address. */
-    const val METADATA_URL = "https://github.com/$OWNER_REPO/releases/latest/download/version.json"
+    const val GITHUB_METADATA_URL = "https://github.com/$OWNER_REPO/releases/latest/download/version.json"
+
+    /** Our own address (GitHub Pages on the knowlixa.com subdomain). Survives a repository rename; GitHub is the fallback. */
+    const val DOMAIN_HOST = "app.knowlixa.com"
+    const val DOMAIN_METADATA_URL = "https://$DOMAIN_HOST/version.json"
+
+    /** Tried in this order; the first that answers with valid information wins. */
+    val METADATA_URLS = listOf(DOMAIN_METADATA_URL, GITHUB_METADATA_URL)
 
     const val CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000          // automatic launch checks at most every 6 hours
     const val BACKGROUND_INTERVAL_HOURS = 12L                  // background worker period
@@ -45,9 +52,12 @@ object UpdateConfig {
 /** Which web addresses the updater may talk to. Anything else is refused, even if version.json asks for it. */
 class UrlPolicy(
     private val start: (URI) -> Boolean,
-    private val redirect: (URI) -> Boolean
+    private val redirect: (URI) -> Boolean,
+    /** Addresses allowed for the small version.json file only (never for the APK). Defaults to the same as [start]. */
+    private val metadata: (URI) -> Boolean = start
 ) {
     fun isTrustedStart(url: String): Boolean = test(url, start)
+    fun isTrustedMetadata(url: String): Boolean = test(url, metadata)
     fun isTrustedRedirect(url: String): Boolean = test(url, redirect)
 
     private fun test(url: String, rule: (URI) -> Boolean): Boolean = try {
@@ -73,7 +83,13 @@ class UrlPolicy(
                 https(u) && u.host.lowercase() == "github.com" &&
                     (u.path ?: "").startsWith("/$ownerRepo/releases/")
             },
-            redirect = { u -> https(u) && u.host.lowercase() in REDIRECT_HOSTS }
+            redirect = { u -> https(u) && u.host.lowercase() in REDIRECT_HOSTS },
+            metadata = { u ->
+                https(u) && (
+                    (u.host.lowercase() == "github.com" && (u.path ?: "").startsWith("/$ownerRepo/releases/")) ||
+                        (u.host.lowercase() == UpdateConfig.DOMAIN_HOST && u.path == "/version.json")
+                    )
+            }
         )
     }
 }
@@ -225,9 +241,10 @@ class SecureHttp(
     private val connectTimeoutMs: Int = 15_000,
     private val readTimeoutMs: Int = 30_000
 ) {
-    private fun open(url: String): HttpURLConnection {
+    private fun open(url: String, metadata: Boolean = false): HttpURLConnection {
         var current = url
-        if (!policy.isTrustedStart(current)) throw UpdateException("Refused an untrusted address.")
+        val ok = if (metadata) policy.isTrustedMetadata(current) else policy.isTrustedStart(current)
+        if (!ok) throw UpdateException("Refused an untrusted address.")
         repeat(6) {
             val c = URL(current).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
@@ -255,7 +272,7 @@ class SecureHttp(
     }
 
     fun fetchText(url: String, maxBytes: Long = UpdateConfig.MAX_METADATA_BYTES): String {
-        val c = open(url)
+        val c = open(url, metadata = true)
         try {
             val out = ByteArrayOutputStream()
             c.inputStream.use { input ->
@@ -337,5 +354,22 @@ class SecureHttp(
         } finally {
             c.disconnect()
         }
+    }
+}
+
+/** Reads version.json from the first address that works, so a problem with one host never stops updates. */
+object MetadataFetcher {
+    fun fetch(urls: List<String>, http: SecureHttp, policy: UrlPolicy): UpdateInfo {
+        var last: UpdateException? = null
+        for (u in urls) {
+            try {
+                return UpdateParser.parse(http.fetchText(u), policy)
+            } catch (e: UpdateException) {
+                last = e
+            } catch (e: java.io.IOException) {
+                last = UpdateException("Could not reach the update server. Check your internet connection.")
+            }
+        }
+        throw last ?: UpdateException("No update address is configured.")
     }
 }

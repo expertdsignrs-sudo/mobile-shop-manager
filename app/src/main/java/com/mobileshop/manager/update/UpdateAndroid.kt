@@ -132,8 +132,7 @@ class UpdateController(
         _checking.value = true
         try {
             if (userInitiated) _status.value = null
-            val text = withContext(Dispatchers.IO) { http.fetchText(UpdateConfig.METADATA_URL) }
-            val info = UpdateParser.parse(text, policy)
+            val info = withContext(Dispatchers.IO) { MetadataFetcher.fetch(UpdateConfig.METADATA_URLS, http, policy) }
             val now = clock()
             prefs.saveInfo(info, now)
             prefs.lastCheckAt = now

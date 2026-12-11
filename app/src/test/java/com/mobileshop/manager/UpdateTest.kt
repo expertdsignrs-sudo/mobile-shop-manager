@@ -1,6 +1,7 @@
 package com.mobileshop.manager
 
 import com.mobileshop.manager.update.ApkIdentity
+import com.mobileshop.manager.update.MetadataFetcher
 import com.mobileshop.manager.update.SecureHttp
 import com.mobileshop.manager.update.Sha256
 import com.mobileshop.manager.update.UpdateConfig
@@ -227,5 +228,89 @@ class UpdateTest {
         var failed = false
         try { SecureHttp(local).fetchText("$base/ok", maxBytes = 1000) } catch (e: UpdateException) { failed = true }
         assertTrue(failed)
+    }
+}
+
+class UpdateDomainTest {
+    private val gh = UrlPolicy.github()
+
+    @Test fun domainIsAcceptedOnlyForVersionJson() {
+        assertTrue(gh.isTrustedMetadata("https://app.knowlixa.com/version.json"))
+        assertTrue(gh.isTrustedMetadata(UpdateConfig.GITHUB_METADATA_URL))
+        assertFalse(gh.isTrustedMetadata("http://app.knowlixa.com/version.json"))
+        assertFalse(gh.isTrustedMetadata("https://app.knowlixa.com/other.json"))
+        assertFalse(gh.isTrustedMetadata("https://app.knowlixa.com/version.json/../x"))
+        assertFalse(gh.isTrustedMetadata("https://evil-knowlixa.com/version.json"))
+        assertFalse(gh.isTrustedMetadata("https://knowlixa.com/version.json"))
+        assertFalse(gh.isTrustedMetadata("https://app.knowlixa.com.evil.com/version.json"))
+    }
+
+    @Test fun apkMustStillComeFromGithubReleases() {
+        assertFalse(gh.isTrustedStart("https://app.knowlixa.com/version.json"))
+        assertFalse(gh.isTrustedStart("https://app.knowlixa.com/app.apk"))
+        val sha = "a".repeat(64)
+        var rejected = false
+        try {
+            UpdateParser.parse("""{"versionCode":5,"versionName":"1.5","apkDownloadUrl":"https://app.knowlixa.com/app.apk","sha256":"$sha"}""", gh)
+        } catch (e: UpdateException) { rejected = true }
+        assertTrue(rejected)
+    }
+
+    @Test fun domainComesFirstThenGithub() {
+        assertEquals(listOf(UpdateConfig.DOMAIN_METADATA_URL, UpdateConfig.GITHUB_METADATA_URL), UpdateConfig.METADATA_URLS)
+    }
+
+    // ---- fallback against a local server
+    private fun serve(vararg routes: Pair<String, Pair<Int, String>>, block: (String) -> Unit) {
+        val socket = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+        val map = routes.toMap()
+        val t = kotlin.concurrent.thread(isDaemon = true) {
+            while (!socket.isClosed) {
+                val c = try { socket.accept() } catch (e: Exception) { break }
+                kotlin.concurrent.thread(isDaemon = true) {
+                    try {
+                        c.use {
+                            val r = it.getInputStream().bufferedReader()
+                            val path = r.readLine().split(" ")[1]
+                            while (r.readLine().let { l -> l != null && l.isNotEmpty() }) { }
+                            val (code, body) = map[path] ?: (404 to "")
+                            val bytes = body.toByteArray()
+                            it.getOutputStream().write(("HTTP/1.1 $code X\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes)
+                            it.getOutputStream().flush()
+                        }
+                    } catch (e: Exception) { }
+                }
+            }
+        }
+        try { block("http://127.0.0.1:${socket.localPort}") } finally { socket.close(); t.interrupt() }
+    }
+
+    private val local = UrlPolicy(start = { it.host == "127.0.0.1" }, redirect = { it.host == "127.0.0.1" })
+    private val sha = "b".repeat(64)
+    private val good = """{"versionCode":9,"versionName":"1.9","apkDownloadUrl":"https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.9/a.apk","sha256":"$sha"}"""
+
+    // the parser checks the APK address with the real GitHub policy, so use it for parsing and the local one only to fetch
+    private fun fetchFirst(urls: List<String>): UpdateInfo =
+        MetadataFetcher.fetch(urls, SecureHttp(local), UrlPolicy.github().let { real ->
+            UrlPolicy(start = { u -> real.isTrustedStart(u.toString()) }, redirect = { true }, metadata = { true })
+        }.let { parsePolicy -> parsePolicy })
+
+    @Test fun fallsBackToGithubWhenTheDomainIsDown() = serve("/a" to (500 to ""), "/b" to (200 to good)) { base ->
+        val info = fetchFirst(listOf("$base/a", "$base/b"))
+        assertEquals(9, info.versionCode)
+    }
+
+    @Test fun fallsBackWhenTheDomainAnswersGarbage() = serve("/a" to (200 to "<html>parked domain</html>"), "/b" to (200 to good)) { base ->
+        assertEquals(9, fetchFirst(listOf("$base/a", "$base/b")).versionCode)
+    }
+
+    @Test fun usesTheDomainWhenItWorks() = serve("/a" to (200 to good.replace("\"versionCode\":9", "\"versionCode\":10")), "/b" to (200 to good)) { base ->
+        assertEquals(10, fetchFirst(listOf("$base/a", "$base/b")).versionCode)
+    }
+
+    @Test fun failsClearlyWhenBothAreDown() = serve("/a" to (500 to ""), "/b" to (404 to "")) { base ->
+        var msg = ""
+        try { fetchFirst(listOf("$base/a", "$base/b")) } catch (e: UpdateException) { msg = e.message ?: "" }
+        assertTrue(msg, msg.isNotEmpty())
     }
 }

@@ -167,3 +167,25 @@ jobs:
           WANT=$(jq -r '.sha256' "$RUNNER_TEMP/pub.json")
           [ "$GOT" = "$WANT" ] || { echo "::error::Published APK checksum $GOT does not match version.json $WANT"; exit 1; }
           echo "Published APK downloads and matches the checksum in version.json."
+
+      - name: Publish the download page and version.json (app.knowlixa.com via GitHub Pages)
+        # The release above is already live; a problem here must not undo it, and old phones still use the GitHub address.
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PAGES="$RUNNER_TEMP/pages"
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+            git fetch origin gh-pages
+            git worktree add "$PAGES" -B gh-pages origin/gh-pages
+          else
+            git worktree add --detach "$PAGES"
+            (cd "$PAGES" && git checkout --orphan gh-pages && git rm -rf . > /dev/null 2>&1 || true)
+          fi
+          cp -r site/. "$PAGES/"
+          cp "$RUNNER_TEMP/out/version.json" "$PAGES/version.json"
+          cd "$PAGES"
+          git add -A
+          git commit -m "Site for $VERSION_NAME" || echo "nothing to commit"
+          git push origin HEAD:gh-pages
