@@ -4,62 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mobile Shop Manager</title>
-<meta name="description" content="Mobile Shop Manager: stock, sales, purchases, ledgers and partner profit for a mobile phone shop. Download for Android.">
+<meta name="description" content="Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android download. Your shop data stays on your own phone.">
+<meta name="theme-color" content="#0B1F3A">
 <style>
-  :root{--navy:#0B1F3A;--navy2:#13294B;--gold:#D4A63A;--text:#EAF0F8;--muted:#9FB0C8;--card:#13294B;--line:#27406A}
+  :root{--navy:#0B1F3A;--navy2:#13294B;--navy3:#0D2342;--gold:#D4A63A;--gold2:#E8C46A;--text:#EAF0F8;--muted:#9FB0C8;--line:#27406A;--ink:#1a1405}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--navy);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
-  h1{font-size:2rem;margin:.2em 0;color:var(--gold)}
-  h2{font-size:1.15rem;margin:1.8em 0 .5em;color:var(--gold)}
-  p,li{color:var(--text)}
-  .muted{color:var(--muted)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
-  .btn{display:inline-block;background:var(--gold);color:#1a1405;font-weight:700;text-decoration:none;padding:14px 22px;border-radius:12px}
-  .btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--navy);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   a{color:var(--gold)}
-  pre{white-space:pre-wrap;background:#0d2342;border-radius:10px;padding:12px;color:var(--text);margin:8px 0 0}
-  footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:15px}
+  nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:.95rem}
+  nav a:hover{color:var(--gold)}
+  .hero{padding:40px 0 28px;display:grid;gap:28px}
+  .eyebrow{color:var(--gold);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
+  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:.3em 0 .4em}
+  h1 em{font-style:normal;color:var(--gold)}
+  .lead{color:var(--muted);font-size:1.1rem;max-width:34em}
+  .urdu{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;direction:rtl;color:var(--gold2);font-size:1.15rem;line-height:2;margin:.4em 0 0}
+  .btn{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;padding:14px 24px;border-radius:12px;border:0;font-size:1rem}
+  .btn:hover{background:var(--gold2)}
+  .btn[aria-disabled=true]{opacity:.55;pointer-events:none}
+  .btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold);margin-left:8px}
+  .card{background:var(--navy2);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .dl small{display:block;color:var(--muted)}
+  #ver{font-weight:700;font-size:1.15rem}
+  #sha{font-size:.8rem;color:var(--muted);word-break:break-all;margin-top:10px}
+  #notes{white-space:pre-wrap;background:var(--navy3);border-radius:10px;padding:12px;margin:12px 0 0;font:inherit;font-size:.9rem;color:var(--text)}
+  section{padding:30px 0}
+  h2{font-size:1.5rem;margin:0 0 .3em}
+  h2 + p{color:var(--muted);margin-top:0}
+  .grid{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .feat h3{margin:0 0 .3em;font-size:1.05rem;color:var(--gold)}
+  .feat p{margin:0;color:var(--muted);font-size:.95rem}
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+  ol.steps li{counter-increment:s;background:var(--navy2);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative}
+  ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;display:grid;place-items:center}
+  details{background:var(--navy2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--muted);margin:.6em 0 0}
+  .note{border-left:3px solid var(--gold);padding:8px 14px;color:var(--muted);background:var(--navy3);border-radius:0 10px 10px 0;margin-top:18px}
+  footer{border-top:1px solid var(--line);margin-top:30px;padding:24px 0 48px;color:var(--muted);font-size:.9rem}
+  @media(min-width:860px){.hero{grid-template-columns:1.2fr .9fr;align-items:center;padding-top:64px}}
+  @media(max-width:520px){nav a{margin-left:12px}.btn.ghost{margin:10px 0 0}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Mobile Shop Manager</h1>
-  <p class="muted">Stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Your shop data stays on your own phone.</p>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#"><span class="logo">MS</span>Mobile Shop Manager</a>
+    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#faq">FAQ</a></nav>
+  </header>
 
-  <div class="card">
-    <div id="ver" class="muted">Checking the latest version…</div>
-    <p><a id="dl" class="btn" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a></p>
-    <div id="sha" class="muted" style="font-size:.85rem;word-break:break-all"></div>
-    <pre id="notes" hidden></pre>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">For mobile phone shops &middot; Android</div>
+      <h1>Every phone, every rupee, <em>in your pocket.</em></h1>
+      <p class="lead">Track each phone by IMEI from purchase to sale. Keep customer and supplier ledgers, expenses, cash and bank balances, and partner profit in one place. Your shop data stays on your own phone.</p>
+      <p class="urdu">آپ کی دکان کا پورا حساب، آپ کے اپنے فون پر۔</p>
+      <p style="margin-top:22px"><a class="btn" href="#download">Download for Android</a><a class="btn ghost" href="privacy.html">Privacy</a></p>
+    </div>
+
+    <div class="card dl" id="download">
+      <small>Latest version</small>
+      <div id="ver">Checking the latest version…</div>
+      <p style="margin:14px 0 0"><a id="dl" class="btn" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a></p>
+      <div id="sha"></div>
+      <pre id="notes" hidden></pre>
+    </div>
   </div>
 
-  <h2>Install</h2>
-  <ol>
-    <li>Open the downloaded file. Android may ask you to allow installing from this browser or file manager. Allow it once.</li>
-    <li>If the app is already on the phone, the new version installs over it and <strong>your data is kept</strong>. Take a backup first (Settings &rarr; Back up).</li>
-    <li>After this first install, the app tells you about new versions by itself (Settings &rarr; Version &amp; updates).</li>
-  </ol>
+  <section id="features">
+    <h2>What it does</h2>
+    <p>Built around how a phone shop actually works.</p>
+    <div class="grid">
+      <div class="card feat"><h3>IMEI stock</h3><p>Each phone is its own record. See what is unsold, what it cost and what it sold for. Scan the IMEI barcode on the box with the camera.</p></div>
+      <div class="card feat"><h3>Fast sales</h3><p>Pick the phone, enter the price, take the payment. Stock, customer ledger, cash and profit all update together.</p></div>
+      <div class="card feat"><h3>Purchases and suppliers</h3><p>Record what you buy and what you still owe each supplier. Part payments are tracked until the balance is clear.</p></div>
+      <div class="card feat"><h3>Udhaar and ledgers</h3><p>Customer and supplier ledgers built from real payments, so the balances always add up.</p></div>
+      <div class="card feat"><h3>Cash and bank</h3><p>Keep cash, bank and wallet accounts with opening balances, and choose which account each payment goes to.</p></div>
+      <div class="card feat"><h3>Expenses and partners</h3><p>Rent and other expenses are taken out first. Profit is then split between partners by their share of the investment.</p></div>
+      <div class="card feat"><h3>Returns, warranty, repairs</h3><p>Handle returns and keep warranty and repair records against the right phone.</p></div>
+      <div class="card feat"><h3>Reports and invoices</h3><p>PDF and Excel reports for any date range, and invoices with your shop name and logo.</p></div>
+      <div class="card feat"><h3>Private by design</h3><p>PIN lock, a lockout after wrong PINs, and backups you can protect with a password. Nothing is uploaded.</p></div>
+    </div>
+  </section>
 
-  <h2>Is the file genuine?</h2>
-  <p>Every release shows its SHA-256 checksum above. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p>
+  <section id="install">
+    <h2>Install in three steps</h2>
+    <ol class="steps">
+      <li><strong>Download the APK</strong> with the button above and open it.</li>
+      <li><strong>Allow the install once.</strong> Android asks permission to install from your browser or file manager.</li>
+      <li><strong>Open the app and set your PIN.</strong> After that it tells you when a new version is ready.</li>
+    </ol>
+    <p class="note">Already using the app? A new version installs over the old one and your data is kept. Take a backup first (Settings &rarr; Back up).</p>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <details><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet just to look for new versions. See the <a href="privacy.html">privacy page</a>.</p></details>
+    <details><summary>Is the file genuine?</summary><p>Each release shows its SHA-256 checksum above. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p></details>
+    <details><summary>Does it update by itself?</summary><p>It tells you when a new version is available and downloads it on your tap. Android always asks you to confirm the install, so it is never silent.</p></details>
+    <details><summary>What if I change phones?</summary><p>Make a backup from Settings and restore it on the new phone. You can add a password to the backup file.</p></details>
+    <details><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page.</p></details>
+  </section>
 
   <footer>
-    <a href="privacy.html">Privacy policy</a> &middot;
+    &copy; Knowlixa &middot; <a href="privacy.html">Privacy policy</a> &middot;
     <a href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases">All versions</a>
   </footer>
-</main>
+</div>
 <script>
   // version.json is published next to this page by the release workflow.
   fetch('version.json', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (v) {
     var ok = typeof v.apkDownloadUrl === 'string' && v.apkDownloadUrl.indexOf('https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/') === 0;
     if (!ok) throw 0;
-    document.getElementById('ver').textContent = 'Latest version: ' + v.versionName + ' (build ' + v.versionCode + ')';
+    document.getElementById('ver').textContent = 'Version ' + v.versionName + ' (build ' + v.versionCode + ')';
     var a = document.getElementById('dl'); a.href = v.apkDownloadUrl; a.removeAttribute('aria-disabled');
     document.getElementById('sha').textContent = 'SHA-256: ' + v.sha256;
     if (v.releaseNotes) { var n = document.getElementById('notes'); n.textContent = v.releaseNotes; n.hidden = false; }
   }).catch(function () {
-    document.getElementById('ver').textContent = 'Open the releases page to download the latest version.';
+    document.getElementById('ver').textContent = 'Open the releases page for the latest version.';
     document.getElementById('dl').removeAttribute('aria-disabled');
   });
 </script>
