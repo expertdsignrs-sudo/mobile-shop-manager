@@ -1,0 +1,40 @@
+name: Publish site
+
+# Publishes site/ to the gh-pages branch (app.knowlixa.com) when the page changes.
+# version.json on gh-pages belongs to the release workflow and is never touched here.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy site/ onto gh-pages
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PAGES="$RUNNER_TEMP/pages"
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+            git fetch origin gh-pages
+            git worktree add "$PAGES" -B gh-pages origin/gh-pages
+          else
+            git worktree add --detach "$PAGES"
+            (cd "$PAGES" && git checkout --orphan gh-pages && git rm -rf . > /dev/null 2>&1 || true)
+          fi
+          cp -r site/. "$PAGES/"
+          cd "$PAGES"
+          git add -A
+          git commit -m "Site update from ${GITHUB_SHA::7}" || { echo "nothing to commit"; exit 0; }
+          git push origin HEAD:gh-pages
