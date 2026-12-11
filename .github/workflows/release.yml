@@ -158,8 +158,12 @@ jobs:
       - name: Verify the published release
         run: |
           set -euo pipefail
-          sleep 5
-          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/version.json" -o "$RUNNER_TEMP/pub.json"
+          # GitHub needs a little time before "latest" points at the new release, so retry for up to ~2 minutes.
+          for i in $(seq 1 24); do
+            if curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/version.json" -o "$RUNNER_TEMP/pub.json" \
+               && jq -e --argjson c "$VERSION_CODE" '.versionCode == $c' "$RUNNER_TEMP/pub.json" > /dev/null; then break; fi
+            echo "waiting for the release to become the latest ($i)"; sleep 5
+          done
           jq -e --argjson c "$VERSION_CODE" '.versionCode == $c' "$RUNNER_TEMP/pub.json" > /dev/null
           URL=$(jq -r '.apkDownloadUrl' "$RUNNER_TEMP/pub.json")
           curl -fsSL "$URL" -o "$RUNNER_TEMP/pub.apk"
