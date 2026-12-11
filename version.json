@@ -1,0 +1,9 @@
+{
+  "versionCode": 35,
+  "versionName": "1.4.1",
+  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.4.1/MobileShopManager-1.4.1.apk",
+  "sha256": "6de5348a92a78f3d5d03542ba890efb876418b676750407c256cc82af13fb165",
+  "releaseNotes": "- Updates are checked at app.knowlixa.com first, with GitHub as a backup\n- New download page and privacy policy page",
+  "minimumSupportedVersion": 1,
+  "forceUpdate": false
+}
