@@ -31,6 +31,7 @@ import com.mobileshop.manager.data.Payment
 import com.mobileshop.manager.domain.Ledger
 import com.mobileshop.manager.domain.PartyKind
 import com.mobileshop.manager.domain.PayKind
+import com.mobileshop.manager.domain.Reminder
 import com.mobileshop.manager.ui.components.AppTopBar
 import com.mobileshop.manager.ui.components.CenteredProgress
 import com.mobileshop.manager.ui.components.ChipRow
@@ -47,8 +48,9 @@ private enum class AccountsTab(val label: String) {
 }
 
 @Composable
-fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
+fun AccountsScreen(vm: AccountsViewModel, shopName: String = "", onBack: () -> Unit) {
     val state by vm.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var tab by rememberSaveable { mutableStateOf(AccountsTab.CASH) }
     var statementFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var reverseFor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -141,7 +143,13 @@ fun AccountsScreen(vm: AccountsViewModel, onBack: () -> Unit) {
 
         val party = statementFor?.let { id -> s.parties.firstOrNull { it.id == id } }
         if (party != null) {
-            StatementDialog(party, Ledger.statement(party, s.sales, s.purchases, s.payments, s.returns)) { statementFor = null }
+            val owed = s.partyBalances.firstOrNull { it.party.id == party.id }?.balance ?: 0L
+            StatementDialog(
+                party, Ledger.statement(party, s.sales, s.purchases, s.payments, s.returns),
+                reminder = if (party.kind == PartyKind.CUSTOMER && owed > 0) {
+                    { language -> sendReminder(context, shopName, party, owed, language) }
+                } else null
+            ) { statementFor = null }
         }
         val rev = reverseFor
         if (rev != null) {
@@ -206,7 +214,10 @@ private fun PaymentRow(p: Payment, accountName: String, canReverse: Boolean, onR
 }
 
 @Composable
-private fun StatementDialog(party: Party, lines: List<Ledger.StatementLine>, onDismiss: () -> Unit) {
+private fun StatementDialog(
+    party: Party, lines: List<Ledger.StatementLine>,
+    reminder: ((Reminder.Language) -> Unit)?, onDismiss: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(party.name) },
@@ -228,8 +239,31 @@ private fun StatementDialog(party: Party, lines: List<Ledger.StatementLine>, onD
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = if (reminder != null) {
+            {
+                Row {
+                    TextButton(onClick = { reminder(Reminder.Language.ROMAN_URDU) }) { Text("WhatsApp (Urdu)") }
+                    TextButton(onClick = { reminder(Reminder.Language.ENGLISH) }) { Text("WhatsApp (English)") }
+                }
+            }
+        } else null
     )
+}
+
+/** Opens WhatsApp with the reminder typed in. The shopkeeper presses Send; the app never sends anything itself. */
+private fun sendReminder(context: android.content.Context, shop: String, party: Party, owed: Long, language: Reminder.Language) {
+    val number = Reminder.whatsappNumber(party.phone)
+    if (number == null) {
+        android.widget.Toast.makeText(context, "This customer has no valid phone number.", android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    val link = Reminder.link(number, Reminder.message(shop, party.name, owed, language))
+    try {
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, "No app can open WhatsApp links on this phone.", android.widget.Toast.LENGTH_LONG).show()
+    }
 }
 
 /** Create a cash/bank account, or (name locked) set what an account already held when the app started being used. */
