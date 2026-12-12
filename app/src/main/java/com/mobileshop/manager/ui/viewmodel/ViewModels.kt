@@ -166,7 +166,7 @@ class AccountsViewModel(private val repo: ShopRepository) : ViewModel() {
             val cap = extra[2] as List<CapitalEntry>
             @Suppress("UNCHECKED_CAST")
             val ip = extra[3] as List<InvestorPayout>
-            AccountsState(a, Ledger.accountBalances(a, pay, ex, di, cap, ip), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret) as AccountsState?
+            AccountsState(a, Ledger.accountBalances(a, pay, ex, di, cap, ip), Ledger.partyBalances(pa, s, pu, pay), pa, s, pu, pay, ret, ex) as AccountsState?
         }.stateIn(viewModelScope, WhileVisible, null)
 
     var message by mutableStateOf<String?>(null)
@@ -203,7 +203,8 @@ data class AccountsState(
     val sales: List<Sale>,
     val purchases: List<Purchase>,
     val payments: List<Payment>,
-    val returns: List<com.mobileshop.manager.data.SaleReturn> = emptyList()
+    val returns: List<com.mobileshop.manager.data.SaleReturn> = emptyList(),
+    val expenses: List<Expense> = emptyList()
 )
 
 class InventoryViewModel(repo: ShopRepository) : ViewModel() {

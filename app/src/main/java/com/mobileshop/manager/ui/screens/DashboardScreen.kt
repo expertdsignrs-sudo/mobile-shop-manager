@@ -29,7 +29,7 @@ import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit, onProfit: () -> Unit) {
+fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit, onProfit: () -> Unit, onDayClose: () -> Unit = {}) {
     val stats by vm.stats.collectAsState()
     val ledger by vm.ledger.collectAsState()
     val month by vm.thisMonth.collectAsState()
@@ -112,6 +112,7 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onAccounts) { Text("Accounts & ledgers") }
                 TextButton(onClick = onProfit) { Text("Profit & expenses") }
+                TextButton(onClick = onDayClose) { Text("Day close") }
             }
         }
         item { SectionTitle("Recent transactions") }

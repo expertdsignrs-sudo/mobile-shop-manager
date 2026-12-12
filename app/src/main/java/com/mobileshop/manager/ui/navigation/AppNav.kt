@@ -73,6 +73,7 @@ object Routes {
     const val SALE_FORM = "sale_form?productId={productId}"
     const val SETTINGS = "settings"
     const val ACCOUNTS = "accounts"
+    const val DAY_CLOSE = "day_close"
     const val PROFIT = "profit"
     const val PARTNERS = "partners"
     const val EXPORT = "export"
@@ -140,6 +141,7 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
                     viewModel<DashboardViewModel>(factory = factory),
                     onSettings = { nav.navigate(Routes.SETTINGS) },
                     onAccounts = { nav.navigate(Routes.ACCOUNTS) },
+                    onDayClose = { nav.navigate(Routes.DAY_CLOSE) },
                     onProfit = { nav.navigate(Routes.PROFIT) }
                 )
             }
@@ -183,6 +185,9 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
             }
             composable(Routes.PROFIT) {
                 ProfitScreen(viewModel<ProfitViewModel>(factory = factory), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.DAY_CLOSE) {
+                DayCloseScreen(viewModel<AccountsViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
             composable(Routes.ACCOUNTS) {
                 val shopVm = viewModel<ShopProfileViewModel>(factory = factory)
