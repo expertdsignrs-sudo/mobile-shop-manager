@@ -63,6 +63,7 @@ fun SettingsScreen(
     vm: SettingsViewModel,
     lock: LockController,
     shop: com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel,
+    account: com.mobileshop.manager.account.AccountController,
     onPartners: () -> Unit,
     onExport: () -> Unit,
     onVersion: () -> Unit,
@@ -168,6 +169,7 @@ fun SettingsScreen(
                     onClick = onVersion,
                     modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text("Version & updates") }
+                AccountSection(account)
             }
             if (editShop) {
                 ShopDetailsDialog(shopProfile, onSave = { p -> shop.save(p) { editShop = false } }, onDismiss = { editShop = false })

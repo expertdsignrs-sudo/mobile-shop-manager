@@ -20,6 +20,9 @@ class ShopApp : Application() {
     /** Checks GitHub Releases for a newer version; see docs/AUTO_UPDATE.md. */
     val updates: UpdateController by lazy { UpdateController(this) }
 
+    /** The account the shopkeeper signs in with (asked for on knowlixa.com, approved by the admin). */
+    val account: com.mobileshop.manager.account.AccountController by lazy { com.mobileshop.manager.account.AccountController(this) }
+
     override fun onCreate() {
         super.onCreate()
         UpdateScheduler.schedule(this)

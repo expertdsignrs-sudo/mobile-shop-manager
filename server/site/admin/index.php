@@ -1,0 +1,201 @@
+<?php
+declare(strict_types=1);
+
+/* Admin panel: sign in with the admin password, then approve, decline or block shopkeeper accounts. */
+
+require __DIR__ . '/../private/lib.php';
+
+secure_headers();
+start_session('/admin');
+
+const IDLE_SECONDS = 1800;
+$msg = null;
+$err = null;
+
+try {
+    // Sign out after 30 minutes without activity.
+    if (!empty($_SESSION['admin']) && time() - (int) ($_SESSION['last'] ?? 0) > IDLE_SECONDS) {
+        $_SESSION = [];
+        $err = 'You were signed out after 30 minutes of inactivity.';
+    }
+    $in = !empty($_SESSION['admin']);
+    $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+
+    if ($post && !(csrf_ok() && same_origin())) {
+        $err = 'This page expired. Please try again.';
+        $post = false;
+    }
+
+    if ($post && !$in) {
+        $ip = client_ip();
+        if (rate_over('admin:ip:' . $ip, 8, 900) || rate_over('admin:all', 30, 900)) {
+            $err = 'Too many attempts. Wait 15 minutes.';
+        } else {
+            $hash = admin_hash();
+            if ($hash !== '' && password_verify((string) ($_POST['password'] ?? ''), $hash)) {
+                session_regenerate_id(true);
+                $_SESSION['admin'] = true;
+                $_SESSION['last'] = time();
+                csrf_token();
+                audit('admin', 'login', null, $ip);
+                $in = true;
+            } else {
+                rate_add('admin:ip:' . $ip);
+                rate_add('admin:all');
+                $err = 'Wrong password.';
+            }
+        }
+    } elseif ($post && $in) {
+        $act = (string) ($_POST['act'] ?? '');
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($act === 'logout') {
+            $_SESSION = [];
+            session_destroy();
+            header('Location: ./');
+            exit;
+        }
+        if ($act === 'password') {
+            $cur = (string) ($_POST['current'] ?? '');
+            $new = (string) ($_POST['new'] ?? '');
+            if (!password_verify($cur, admin_hash())) {
+                $err = 'The current password is wrong.';
+            } elseif (strlen($new) < 10) {
+                $err = 'Use at least 10 characters for the new password.';
+            } elseif ($new !== (string) ($_POST['again'] ?? '')) {
+                $err = 'The two new passwords are not the same.';
+            } else {
+                setting_set('admin_hash', password_hash($new, PASSWORD_DEFAULT));
+                audit('admin', 'password_changed', null);
+                $msg = 'Password changed.';
+            }
+        } elseif (in_array($act, ['approve', 'decline', 'block', 'delete'], true)) {
+            $u = user_by_id($id);
+            if ($u === null) {
+                $err = 'That account no longer exists.';
+            } elseif ($act === 'delete') {
+                if (($_POST['confirm'] ?? '') !== '1') {
+                    $err = 'Tick "sure" to delete an account.';
+                } else {
+                    db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+                    audit('admin', 'delete', $id, $u['email']);
+                    $msg = 'Account deleted.';
+                }
+            } else {
+                $to = ['approve' => 'approved', 'decline' => 'declined', 'block' => 'blocked'][$act];
+                // Changing the status also retires every token handed out before, so a block takes effect at the next check.
+                db()->prepare('UPDATE users SET status = ?, decided_at = ?, token_version = token_version + 1 WHERE id = ?')->execute([$to, time(), $id]);
+                audit('admin', $act, $id, $u['email']);
+                $msg = $u['name'] . ': ' . $to . '.';
+            }
+        }
+        $_SESSION['last'] = time();
+    }
+    if ($in) {
+        $_SESSION['last'] = time();
+    }
+} catch (Throwable $e) {
+    error_log('msm admin: ' . $e->getMessage());
+    $err = 'The service is not available right now.';
+    $in = false;
+}
+
+$csrf = csrf_token();
+page_head('Admin - Mobile Shop Manager');
+
+if (empty($_SESSION['admin'])) {
+    ?>
+<h1>Admin</h1>
+<?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
+<div class="card" style="max-width:420px">
+  <form method="post">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+    <label for="password">Admin password</label><input id="password" type="password" name="password" required autocomplete="current-password">
+    <p><button type="submit">Sign in</button></p>
+  </form>
+</div>
+<?php
+    page_end();
+    exit;
+}
+
+$filter = (string) ($_GET['f'] ?? 'pending');
+if (!in_array($filter, ['pending', 'approved', 'declined', 'blocked', 'all'], true)) {
+    $filter = 'pending';
+}
+$counts = ['pending' => 0, 'approved' => 0, 'declined' => 0, 'blocked' => 0];
+foreach (db()->query('SELECT status, COUNT(*) AS n FROM users GROUP BY status') as $row) {
+    $counts[$row['status']] = (int) $row['n'];
+}
+if ($filter === 'all') {
+    $users = db()->query('SELECT * FROM users ORDER BY created_at DESC LIMIT 300')->fetchAll();
+} else {
+    $s = db()->prepare('SELECT * FROM users WHERE status = ? ORDER BY created_at DESC LIMIT 300');
+    $s->execute([$filter]);
+    $users = $s->fetchAll();
+}
+$log = db()->query('SELECT * FROM audit ORDER BY id DESC LIMIT 15')->fetchAll();
+$fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
+?>
+<div class="row" style="justify-content:space-between;align-items:center">
+  <h1>Accounts</h1>
+  <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="logout"><button class="sec" type="submit">Sign out</button></form>
+</div>
+<?php if ($msg): ?><div class="msg ok"><?= h($msg) ?></div><?php endif; ?>
+<?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
+
+<div class="row">
+  <?php foreach (['pending', 'approved', 'declined', 'blocked'] as $f): ?>
+    <a class="btn <?= $filter === $f ? '' : 'sec' ?>" style="<?= $filter === $f ? '' : 'background:transparent;color:var(--gold);border:1px solid var(--gold)' ?>" href="?f=<?= $f ?>"><?= ucfirst($f) ?> (<?= $counts[$f] ?>)</a>
+  <?php endforeach; ?>
+  <a class="btn" style="background:transparent;color:var(--gold);border:1px solid var(--gold)" href="?f=all">All</a>
+</div>
+
+<div class="card scroll">
+<?php if (!$users): ?>
+  <p class="muted">Nothing here.</p>
+<?php else: ?>
+  <table>
+    <tr><th>Person</th><th>Contact</th><th>Status</th><th>Actions</th></tr>
+    <?php foreach ($users as $u): ?>
+    <tr>
+      <td><strong><?= h($u['name']) ?></strong><br><?= h($u['shop']) ?><br><span class="muted">Asked <?= h($fmt($u['created_at'])) ?></span></td>
+      <td><?= h($u['email']) ?><br><a href="https://wa.me/<?= h(whatsapp_number($u['phone'])) ?>" rel="noopener noreferrer"><?= h($u['phone']) ?></a><br><span class="muted">Last sign-in <?= h($fmt($u['last_login'])) ?></span></td>
+      <td><span class="tag <?= h($u['status']) ?>"><?= h($u['status']) ?></span><br><span class="muted"><?= $u['decided_at'] ? h($fmt($u['decided_at'])) : '' ?></span></td>
+      <td>
+        <div class="row">
+          <?php foreach ([['approve', 'Approve', ''], ['decline', 'Decline', 'sec'], ['block', 'Block', 'sec'], ['delete', 'Delete', 'bad']] as [$act, $label, $cls]):
+              if (($act === 'approve' && $u['status'] === 'approved') || ($act === 'decline' && $u['status'] === 'declined') || ($act === 'block' && $u['status'] === 'blocked')) continue; ?>
+          <form method="post">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="<?= $act ?>"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+            <?php if ($act === 'delete'): ?><label style="display:inline;margin:0 4px 0 0"><input type="checkbox" name="confirm" value="1" required> sure</label><?php endif; ?>
+            <button class="<?= $cls ?>" type="submit"><?= $label ?></button>
+          </form>
+          <?php endforeach; ?>
+        </div>
+      </td>
+    </tr>
+    <?php endforeach; ?>
+  </table>
+<?php endif; ?>
+</div>
+
+<div class="card">
+  <h2>Change admin password</h2>
+  <form method="post" style="max-width:420px">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="password">
+    <label for="current">Current password</label><input id="current" type="password" name="current" required autocomplete="current-password">
+    <label for="new">New password (at least 10 characters)</label><input id="new" type="password" name="new" required minlength="10" autocomplete="new-password">
+    <label for="again">New password again</label><input id="again" type="password" name="again" required minlength="10" autocomplete="new-password">
+    <p><button type="submit">Change password</button></p>
+  </form>
+</div>
+
+<div class="card scroll">
+  <h2>Recent activity</h2>
+  <table>
+    <?php foreach ($log as $l): ?>
+    <tr><td><?= h($fmt($l['ts'])) ?></td><td><?= h($l['actor']) ?></td><td><?= h($l['action']) ?></td><td class="muted"><?= h((string) $l['detail']) ?></td></tr>
+    <?php endforeach; ?>
+  </table>
+</div>
+<?php page_end();

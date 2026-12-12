@@ -93,7 +93,7 @@ private val topLevel = listOf(
 )
 
 @Composable
-fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs, updates: com.mobileshop.manager.update.UpdateController) {
+fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs, updates: com.mobileshop.manager.update.UpdateController, account: com.mobileshop.manager.account.AccountController) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -190,6 +190,7 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
                 SettingsScreen(
                     viewModel<SettingsViewModel>(factory = factory), lock,
                     shop = viewModel<ShopProfileViewModel>(factory = factory),
+                    account = account,
                     onPartners = { nav.navigate(Routes.PARTNERS) },
                     onExport = { nav.navigate(Routes.EXPORT) },
                     onVersion = { nav.navigate(Routes.VERSION) },
