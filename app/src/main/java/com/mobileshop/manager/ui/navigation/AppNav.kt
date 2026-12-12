@@ -37,6 +37,7 @@ import com.mobileshop.manager.security.BackupPrefs
 import com.mobileshop.manager.security.LockController
 import com.mobileshop.manager.ui.screens.AccountsScreen
 import com.mobileshop.manager.ui.screens.DashboardScreen
+import com.mobileshop.manager.ui.screens.DayCloseScreen
 import com.mobileshop.manager.ui.screens.ProfitScreen
 import com.mobileshop.manager.ui.screens.PartnersScreen
 import com.mobileshop.manager.ui.screens.ExportScreen
