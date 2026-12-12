@@ -6,6 +6,10 @@ declare(strict_types=1);
 require __DIR__ . '/../private/lib.php';
 
 secure_headers();
+// Never let a CDN or the web server cache a page that carries a session cookie or a CSRF token.
+header('Pragma: no-cache');
+header('X-LiteSpeed-Cache-Control: no-cache');
+header('CDN-Cache-Control: no-store');
 start_session('/admin');
 
 const IDLE_SECONDS = 1800;
