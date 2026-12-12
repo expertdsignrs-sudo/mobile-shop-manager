@@ -2,7 +2,14 @@
 
 How to reach Knowlixa about Mobile Shop Manager.
 
-## Questions, problems and ideas
+## Ghulam Fareed
+
+Founder, Knowlixa. Arifwala, Pakistan.
+
+- Phone / WhatsApp: [0315 1053057](tel:+923151053057) ([WhatsApp](https://wa.me/923151053057))
+- Email: [expertdsignrs@gmail.com](mailto:expertdsignrs@gmail.com)
+
+## Bugs and ideas
 
 Open an issue on the project page: https://github.com/expertdsignrs-sudo/mobile-shop-manager/issues
 

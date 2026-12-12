@@ -14,6 +14,10 @@ Knowlixa builds simple, dependable tools for the way small shops in Pakistan act
 
 Track each phone by IMEI from purchase to sale, keep customer and supplier ledgers, expenses, cash and bank balances, and partner profit. It is free to download for Android 7.0 or newer. See the [download page](https://knowlixa.com/) for the current version, or read the [privacy policy](https://knowlixa.com/privacy.html).
 
+## Who is behind it
+
+Knowlixa is run by **Ghulam Fareed** in Arifwala, Pakistan. He is a graphic designer and co-owner of a mobile phone shop, and Mobile Shop Manager was first built for that shop's daily work.
+
 ## Get in touch
 
-See the [contact page](https://knowlixa.com/contact.html). The code and release history are public at [GitHub](https://github.com/expertdsignrs-sudo/mobile-shop-manager).
+Call or WhatsApp 0315 1053057, email expertdsignrs@gmail.com, or see the [contact page](https://knowlixa.com/contact.html). The code and release history are public at [GitHub](https://github.com/expertdsignrs-sudo/mobile-shop-manager).

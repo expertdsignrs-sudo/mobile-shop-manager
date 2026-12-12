@@ -13,7 +13,7 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 ## Company
 
 - [About Knowlixa](https://knowlixa.com/about.md): who we are and what we believe
-- [Contact](https://knowlixa.com/contact.md): how to ask a question or report a problem
+- [Contact](https://knowlixa.com/contact.md): phone, WhatsApp and email of the founder, Ghulam Fareed, and where to report a problem
 - [Privacy policy](https://knowlixa.com/privacy.md): how the app handles data
 
 ## Optional
