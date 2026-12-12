@@ -23,6 +23,7 @@ try {
 
     if ($post && !(csrf_ok() && same_origin())) {
         $err = 'This page expired. Please try again.';
+        $err .= ' [diag: cookie=' . (isset($_COOKIE['msm_sid']) ? 'yes' : 'no') . ' sess_csrf=' . (isset($_SESSION['csrf']) ? 'yes' : 'no') . ' posted=' . (($_POST['csrf'] ?? '') !== '' ? 'yes' : 'no') . ' origin=' . (same_origin() ? 'ok' : 'bad:' . ($_SERVER['HTTP_ORIGIN'] ?? '') . '/' . ($_SERVER['HTTP_HOST'] ?? '')) . ']';
         $post = false;
     }
 
