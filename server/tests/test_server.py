@@ -43,6 +43,9 @@ try:
     # ---- basics
     st, txt, h = Client().req('/api/?a=login')
     check('api rejects GET', st == 405)
+    st, txt, h = Client().req('/api/?a=health')
+    j = json.loads(txt)
+    check('health check answers without secrets', st == 200 and j == {'ok': True, 'service': 'up', 'php': j.get('php')} and 'db' not in txt.lower(), txt)
     st, txt, h = Client().req('/api/?a=nope', json_body={})
     check('unknown action 404', st == 404)
     st, txt, h = Client().req('/api/?a=login', data={'a': 'b'})

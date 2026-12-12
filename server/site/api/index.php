@@ -10,6 +10,16 @@ declare(strict_types=1);
 
 require __DIR__ . '/../private/lib.php';
 
+// A plain GET to ?a=health says whether the service and its database are up. It reveals nothing else.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_GET['a'] ?? '') === 'health') {
+    try {
+        db()->query('SELECT 1')->fetchColumn();
+        json_out(200, ['ok' => true, 'service' => 'up', 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION]);
+    } catch (Throwable $e) {
+        error_log('msm health: ' . $e->getMessage());
+        json_out(503, ['ok' => false, 'service' => 'down', 'code' => get_class($e) . ':' . (string) $e->getCode()]);
+    }
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_out(405, ['ok' => false, 'status' => 'error', 'error' => 'Use POST.']);
 }
