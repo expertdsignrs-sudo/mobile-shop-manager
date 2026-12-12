@@ -1,0 +1,20 @@
+# Knowlixa: delivery rules for agents and crawlers.
+<IfModule mod_mime.c>
+    AddType text/markdown .md
+    AddType text/plain .txt
+    AddDefaultCharset UTF-8
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # A client that asks for Markdown gets the Markdown version of the page.
+    RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+    RewriteRule ^$ index.md [L]
+    RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+    RewriteRule ^(about|contact|privacy)(\.html)?$ $1.md [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always append Vary "Accept"
+    Header always set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\""
+</IfModule>

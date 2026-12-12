@@ -1,0 +1,22 @@
+# Knowlixa
+
+> Knowlixa builds practical software for small shops. Its first product, Mobile Shop Manager, is a free Android app for mobile phone shops: IMEI stock, sales, purchases, customer and supplier ledgers, expenses, cash and bank accounts, partner profit sharing, reports and invoices. Shop data stays on the phone.
+
+Every page is also available as Markdown: send `Accept: text/markdown`, or add the `.md` file for the page.
+
+## Product
+
+- [Mobile Shop Manager](https://knowlixa.com/index.md): what the app does, how to install it, and answers to common questions
+- [Latest version details](https://app.knowlixa.com/version.json): version name, build number, SHA-256 checksum, release notes and download link (JSON)
+- [All releases](https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases): every published version
+
+## Company
+
+- [About Knowlixa](https://knowlixa.com/about.md): who we are and what we believe
+- [Contact](https://knowlixa.com/contact.md): how to ask a question or report a problem
+- [Privacy policy](https://knowlixa.com/privacy.md): how the app handles data
+
+## Optional
+
+- [Source code and issues](https://github.com/expertdsignrs-sudo/mobile-shop-manager)
+- [Sitemap](https://knowlixa.com/sitemap.xml)

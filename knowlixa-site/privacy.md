@@ -1,0 +1,34 @@
+# Privacy policy
+
+Mobile Shop Manager (Android app). Last updated: December 2026.
+
+## Your shop data stays on your phone
+
+Products, sales, purchases, customers, suppliers, partners, expenses and settings are stored only in the app's private storage on your phone. We do not run a server that receives this data, and the app does not send it anywhere.
+
+## What the app connects to
+
+- **Update check.** The app asks `app.knowlixa.com` (and GitHub as a fallback) for the latest version number. This request contains no shop data and no account. As with any web request, the server can see the phone's IP address.
+- **Update download.** If you tap Update, the app downloads the new version from this project's GitHub Releases.
+
+## Camera and barcode scanning
+
+The IMEI scanner uses Google's code scanner provided by Google Play services. The app itself does not request camera permission and does not store images. Scanning is handled by Google's component; see Google's privacy information for that service.
+
+## Backups
+
+Backups are files you create and keep yourself. They are not uploaded by the app. You can protect a backup with a password; if the password is lost the file cannot be opened by anyone.
+
+## What we do not do
+
+- No advertising, no analytics and no tracking inside the app.
+- No selling or sharing of your data.
+- Android's automatic cloud backup of the app's data is turned off.
+
+## Deleting your data
+
+Uninstalling the app, or clearing its storage in Android settings, deletes all shop data on that phone. Backup files you saved elsewhere stay until you delete them.
+
+## Contact
+
+Questions: open an issue at [the project page](https://github.com/expertdsignrs-sudo/mobile-shop-manager/issues).
