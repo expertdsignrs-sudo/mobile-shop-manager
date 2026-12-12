@@ -13,10 +13,10 @@ import java.net.URL
  */
 object AccountConfig {
     /**
-     * When false the app opens without asking for an account. Keep it false until the account service
-     * on knowlixa.com is deployed and tested, otherwise nobody could get past the sign-in screen.
+     * When true the app asks for an account approved on knowlixa.com. The service is deployed (admin panel
+     * verified live). Set to false only to ship a build that must open without any account.
      */
-    const val REQUIRED = false
+    const val REQUIRED = true
 
     const val API_URL = "https://knowlixa.com/api/"
     const val LOGIN_URL = API_URL + "?a=login"

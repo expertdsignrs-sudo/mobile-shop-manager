@@ -89,8 +89,12 @@
   <h2>What the app connects to</h2>
   <ul>
     <li><strong>Update check.</strong> The app asks <code>app.knowlixa.com</code> (and GitHub as a fallback) for the latest version number. This request contains no shop data and no account. As with any web request, the server can see the phone's IP address.</li>
+    <li><strong>Account sign-in.</strong> To use the app you need an account approved by the owner. The app sends your email and password to <code>knowlixa.com</code> to sign in, and later sends a sign-in token to keep the account valid. Your shop data is never sent.</li>
     <li><strong>Update download.</strong> If you tap Update, the app downloads the new version from this project's GitHub Releases.</li>
   </ul>
+
+  <h2>Accounts</h2>
+  <p>When you create an account on knowlixa.com we store your name, shop name, phone number, email address and a salted hash of your password (never the password itself), plus the approval status and sign-in times. We use this only to decide who may use the app and to contact you about your account. We do not sell it or share it. To have your account deleted, contact us using the details on the Contact page.</p>
 
   <h2>Camera and barcode scanning</h2>
   <p>The IMEI scanner uses Google's code scanner provided by Google Play services. The app itself does not request camera permission and does not store images. Scanning is handled by Google's component; see Google's privacy information for that service.</p>

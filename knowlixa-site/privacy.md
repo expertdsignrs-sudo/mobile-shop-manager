@@ -9,7 +9,12 @@ Products, sales, purchases, customers, suppliers, partners, expenses and setting
 ## What the app connects to
 
 - **Update check.** The app asks `app.knowlixa.com` (and GitHub as a fallback) for the latest version number. This request contains no shop data and no account. As with any web request, the server can see the phone's IP address.
+- **Account sign-in.** To use the app you need an account approved by the owner. The app sends your email and password to `knowlixa.com` to sign in, and later sends a sign-in token to keep the account valid. Your shop data is never sent.
 - **Update download.** If you tap Update, the app downloads the new version from this project's GitHub Releases.
+
+## Accounts
+
+When you create an account on knowlixa.com we store your name, shop name, phone number, email address and a salted hash of your password (never the password itself), plus the approval status and sign-in times. We use this only to decide who may use the app and to contact you about your account. We do not sell it or share it. To have your account deleted, contact us using the details on the Contact page.
 
 ## Camera and barcode scanning
 

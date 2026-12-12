@@ -51,3 +51,7 @@ Because you asked for no GitHub secrets, this key is public in the repository. I
 
 ## First rollout
 Phones that already have the app do not contain the updater. Install the first build that has it by hand (over the old app; data is kept). After that, updates arrive by themselves.
+
+## Accounts (from 1.5.0)
+
+The app asks for an account approved by the owner. People create an account on `https://knowlixa.com/account/`; the owner approves it in `https://knowlixa.com/admin/`; the user then signs in on the app with the same email and password. Only account details live on the server (PHP + MySQL under `server/`); shop data stays on the phone. A token lasts 14 days, is refreshed every 6 hours while online, and the app works offline until it expires. Blocking or declining an account ends the session at its next check. `AccountConfig.REQUIRED` switches the gate on or off.
