@@ -4,13 +4,13 @@ declare(strict_types=1);
 /* Public page: a shopkeeper asks for an account, or checks whether it has been approved. */
 
 require __DIR__ . '/../private/lib.php';
+require __DIR__ . '/../private/forms.php';
 
 secure_headers();
 // Never let a CDN or the web server cache a page that carries a session cookie or a CSRF token.
 header('Pragma: no-cache');
 header('X-LiteSpeed-Cache-Control: no-cache');
 header('CDN-Cache-Control: no-store');
-start_session('/account');
 
 $errors = [];
 $notice = null;
@@ -21,7 +21,7 @@ $tab = 'register';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $do = (string) ($_POST['do'] ?? '');
-        if (!csrf_ok() || !same_origin()) {
+        if (!form_token_ok('account', (string) ($_POST['csrf'] ?? '')) || !request_is_ours()) {
             $errors['form'] = 'This page expired. Please try again.';
         } elseif (!empty($_POST['website'])) {
             $notice = 'Request received.'; // hidden field filled in: a bot. Pretend it worked.
@@ -65,7 +65,7 @@ try {
     $errors['form'] = 'The service is not available right now. Please try again later.';
 }
 
-$csrf = csrf_token();
+$csrf = form_token('account');
 page_head('Create an account - Mobile Shop Manager');
 ?>
 <p><a href="/">&larr; Mobile Shop Manager</a></p>

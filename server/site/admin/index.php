@@ -4,31 +4,40 @@ declare(strict_types=1);
 /* Admin panel: sign in with the admin password, then approve, decline or block shopkeeper accounts. */
 
 require __DIR__ . '/../private/lib.php';
+require __DIR__ . '/../private/forms.php';
 
 secure_headers();
 // Never let a CDN or the web server cache a page that carries a session cookie or a CSRF token.
 header('Pragma: no-cache');
 header('X-LiteSpeed-Cache-Control: no-cache');
 header('CDN-Cache-Control: no-store');
-start_session('/admin');
 
 const IDLE_SECONDS = 1800;
 $msg = null;
 $err = null;
 
+$c = admin_cookie_read();
+$in = false;
 try {
-    // Sign out after 30 minutes without activity.
-    if (!empty($_SESSION['admin']) && time() - (int) ($_SESSION['last'] ?? 0) > IDLE_SECONDS) {
-        $_SESSION = [];
-        $err = 'You were signed out after 30 minutes of inactivity.';
+    // Sign out after 30 minutes without activity, and always after 12 hours.
+    if ($c !== null && (time() - $c['last'] > IDLE_SECONDS || time() - $c['iat'] > 43200)) {
+        $c = null;
+        admin_cookie_clear();
+        $err = 'You were signed out. Please sign in again.';
     }
-    $in = !empty($_SESSION['admin']);
+    $in = $c !== null;
     $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
-    if ($post && !(csrf_ok() && same_origin())) {
-        $err = 'This page expired. Please try again.';
-        $err .= ' [diag: cookie=' . (isset($_COOKIE['msm_sid']) ? 'yes' : 'no') . ' sess_csrf=' . (isset($_SESSION['csrf']) ? 'yes' : 'no') . ' posted=' . (($_POST['csrf'] ?? '') !== '' ? 'yes' : 'no') . ' origin=' . (same_origin() ? 'ok' : 'bad:' . ($_SERVER['HTTP_ORIGIN'] ?? '') . '/' . ($_SERVER['HTTP_HOST'] ?? '')) . ']';
-        $post = false;
+    if (!$in && !$post && ($_GET['in'] ?? '') === '1') {
+        $err = 'Your browser did not keep the sign-in cookie. Allow cookies for knowlixa.com and try again.';
+    }
+    if ($post) {
+        $tok = (string) ($_POST['csrf'] ?? '');
+        $tokOk = $in ? hash_equals(admin_csrf($c['nonce']), $tok) : form_token_ok('login', $tok);
+        if (!($tokOk && request_is_ours())) {
+            $err = 'This page expired. Please reload the page and try again.';
+            $post = false;
+        }
     }
 
     if ($post && !$in) {
@@ -38,12 +47,10 @@ try {
         } else {
             $hash = admin_hash();
             if ($hash !== '' && password_verify((string) ($_POST['password'] ?? ''), $hash)) {
-                session_regenerate_id(true);
-                $_SESSION['admin'] = true;
-                $_SESSION['last'] = time();
-                csrf_token();
+                admin_cookie_set(bin2hex(random_bytes(8)), time());
                 audit('admin', 'login', null, $ip);
-                $in = true;
+                header('Location: ./?in=1');
+                exit;
             } else {
                 rate_add('admin:ip:' . $ip);
                 rate_add('admin:all');
@@ -54,8 +61,7 @@ try {
         $act = (string) ($_POST['act'] ?? '');
         $id = (int) ($_POST['id'] ?? 0);
         if ($act === 'logout') {
-            $_SESSION = [];
-            session_destroy();
+            admin_cookie_clear();
             header('Location: ./');
             exit;
         }
@@ -93,10 +99,9 @@ try {
                 $msg = $u['name'] . ': ' . $to . '.';
             }
         }
-        $_SESSION['last'] = time();
     }
-    if ($in) {
-        $_SESSION['last'] = time();
+    if ($in && $c !== null) {
+        admin_cookie_set($c['nonce'], $c['iat']);
     }
 } catch (Throwable $e) {
     error_log('msm admin: ' . $e->getMessage());
@@ -104,10 +109,10 @@ try {
     $in = false;
 }
 
-$csrf = csrf_token();
+$csrf = $in && $c !== null ? admin_csrf($c['nonce']) : form_token('login');
 page_head('Admin - Mobile Shop Manager');
 
-if (empty($_SESSION['admin'])) {
+if (!$in) {
     ?>
 <h1>Admin</h1>
 <?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
