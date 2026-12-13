@@ -73,6 +73,12 @@ function migrate(PDO $p): void
         v TEXT NOT NULL
     )$eng");
     try {
+        // 1 = an admin set a temporary password; the owner must choose their own before signing in to the app.
+        $p->exec('ALTER TABLE users ADD COLUMN must_change INT NOT NULL DEFAULT 0');
+    } catch (PDOException $e) {
+        // already there
+    }
+    try {
         $p->exec('CREATE INDEX attempts_bucket ON attempts (bucket, ts)');
     } catch (PDOException $e) {
         // already there
@@ -136,15 +142,65 @@ function page_end(): void
 
 /* ---------- request helpers ---------- */
 
+/** True when $ip lies inside $cidr ("1.2.3.0/24", "2001:db8::/32" or a single address). */
+function ip_in_cidr(string $ip, string $cidr): bool
+{
+    [$net, $bits] = array_pad(explode('/', $cidr, 2), 2, null);
+    $a = @inet_pton($ip);
+    $b = @inet_pton((string) $net);
+    if ($a === false || $b === false || strlen($a) !== strlen($b)) {
+        return false;
+    }
+    $max = strlen($a) * 8;
+    $bits = $bits === null || !ctype_digit((string) $bits) ? $max : min((int) $bits, $max);
+    $full = intdiv($bits, 8);
+    if (substr($a, 0, $full) !== substr($b, 0, $full)) {
+        return false;
+    }
+    $rest = $bits % 8;
+    if ($rest === 0) {
+        return true;
+    }
+    $mask = (0xFF << (8 - $rest)) & 0xFF;
+    return (ord($a[$full]) & $mask) === (ord($b[$full]) & $mask);
+}
+
+/** A proxy we trust to tell the truth in X-Forwarded-For: private or reserved addresses, plus config "trusted_proxies". */
+function is_trusted_proxy(string $ip): bool
+{
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        return false;
+    }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        return true;
+    }
+    foreach ((array) cfg('trusted_proxies', []) as $cidr) {
+        if (ip_in_cidr($ip, (string) $cidr)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * The caller's address. X-Forwarded-For is only read when the connection itself comes from a trusted proxy, and then the
+ * list is walked from the right: the first address that is not one of our own proxies is the client. Anything a client
+ * wrote at the left of the header is ignored, so it cannot be used to dodge or to frame an address.
+ */
 function client_ip(): string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-    // Behind a proxy or CDN the connection address is private or reserved; only then trust the forwarded address.
-    $public = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-    if (!$public && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $first = trim(explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
-        if (filter_var($first, FILTER_VALIDATE_IP) !== false) {
-            return $first;
+    $xff = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+    if ($xff === '' || !is_trusted_proxy($ip)) {
+        return $ip;
+    }
+    $hops = array_reverse(array_map('trim', explode(',', $xff)));
+    foreach ($hops as $hop) {
+        if (filter_var($hop, FILTER_VALIDATE_IP) === false) {
+            return $ip; // a malformed header is not trusted at all
+        }
+        if (!is_trusted_proxy($hop)) {
+            return $hop;
         }
     }
     return $ip;
@@ -263,6 +319,7 @@ function validate_registration(array $in): array
 function register_user(array $clean): bool
 {
     if (user_by_email($clean['email']) !== null) {
+        password_hash($clean['password'], PASSWORD_DEFAULT); // same work as a new account, so timing does not reveal it
         return false;
     }
     try {
@@ -277,27 +334,94 @@ function register_user(array $clean): bool
 }
 
 /**
- * Checks an email and password. code is one of: invalid, limited, pending, approved, declined, blocked.
+ * Checks an email and password only. code: invalid, limited or ok.
+ *
+ * Failures are counted three ways so a stranger who only knows an owner's email cannot lock the owner out:
+ *   - per email AND address (6 in 15 minutes): the limit that normally trips,
+ *   - per address (60): one source cannot try many accounts,
+ *   - per email overall (40): a high ceiling against a spread-out guessing attack. It is the only limit another
+ *     address can trip, and it needs 40 wrong passwords in 15 minutes, far above anything an owner does.
+ *
+ * @return array{code: string, user: ?array}
+ */
+function credentials_state(string $email, string $password): array
+{
+    $ip = client_ip();
+    $byPair = 'login:pair:' . sha1($ip . '|' . $email);
+    $byIp = 'login:ip:' . $ip;
+    $byEmail = 'login:email:' . sha1($email);
+    if (rate_over($byPair, 6, 900) || rate_over($byIp, 60, 900) || rate_over($byEmail, 40, 900)) {
+        return ['code' => 'limited', 'user' => null];
+    }
+    $u = user_by_email($email);
+    $valid = password_verify($password, $u['pass_hash'] ?? DUMMY_HASH) && $u !== null;
+    if (!$valid) {
+        rate_add($byPair);
+        rate_add($byIp);
+        rate_add($byEmail);
+        return ['code' => 'invalid', 'user' => null];
+    }
+    return ['code' => 'ok', 'user' => $u];
+}
+
+/**
+ * Checks an email and password. code is one of: invalid, limited, pending, approved, declined, blocked, reset.
+ * "reset" means the right password was given, but it is a temporary one set by the admin and must be changed first.
  * The status of an account is only revealed after the right password, so a stranger learns nothing.
  *
  * @return array{code: string, user: ?array}
  */
 function check_credentials(string $email, string $password): array
 {
-    $ip = client_ip();
-    $byIp = 'login:ip:' . $ip;
-    $byEmail = 'login:email:' . sha1($email);
-    if (rate_over($byIp, 60, 900) || rate_over($byEmail, 6, 900)) {
-        return ['code' => 'limited', 'user' => null];
+    $r = credentials_state($email, $password);
+    if ($r['code'] !== 'ok') {
+        return $r;
     }
-    $u = user_by_email($email);
-    $valid = password_verify($password, $u['pass_hash'] ?? DUMMY_HASH) && $u !== null;
-    if (!$valid) {
-        rate_add($byIp);
-        rate_add($byEmail);
-        return ['code' => 'invalid', 'user' => null];
+    $u = $r['user'];
+    if ($u['status'] === 'approved' && (int) ($u['must_change'] ?? 0) === 1) {
+        return ['code' => 'reset', 'user' => $u];
     }
     return ['code' => (string) $u['status'], 'user' => $u];
+}
+
+/** Sets a new password the owner chose. Retires every token handed out before. Never logs a password. */
+function change_password(array $user, string $new): void
+{
+    db()->prepare('UPDATE users SET pass_hash = ?, must_change = 0, token_version = token_version + 1 WHERE id = ?')
+        ->execute([password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+    audit('user', 'password_changed', (int) $user['id']);
+}
+
+/** @return string error text, or '' when the new password is fine */
+function password_problem(string $new): string
+{
+    if (strlen($new) < 8) return 'Use at least 8 characters.';
+    if (strlen($new) > 200) return 'That password is too long.';
+    return '';
+}
+
+/** A random temporary password without look-alike characters. */
+function temp_password(): string
+{
+    $a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $out = '';
+    for ($i = 0; $i < 12; $i++) {
+        $out .= $a[random_int(0, strlen($a) - 1)];
+    }
+    return $out;
+}
+
+/**
+ * Admin action: gives the account a one-time temporary password, retires all its tokens and forces a change.
+ * Returns the temporary password so the admin can pass it on. It is not stored in clear and not written to the audit log.
+ */
+function admin_reset_password(int $userId): string
+{
+    $tmp = temp_password();
+    db()->prepare('UPDATE users SET pass_hash = ?, must_change = 1, token_version = token_version + 1 WHERE id = ?')
+        ->execute([password_hash($tmp, PASSWORD_DEFAULT), $userId]);
+    audit('admin', 'password_reset', $userId);
+    return $tmp;
 }
 
 /* ---------- app tokens ---------- */

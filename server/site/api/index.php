@@ -36,6 +36,7 @@ $messages = [
     'declined' => 'Your account request was declined.',
     'blocked' => 'Your account has been blocked.',
     'expired' => 'Please sign in again.',
+    'password_reset' => 'Your password was reset. Open knowlixa.com/account, choose "Change my password", then sign in here again.',
 ];
 
 $action = (string) ($_GET['a'] ?? '');
@@ -47,6 +48,9 @@ try {
             $t = token_make($u);
             db()->prepare('UPDATE users SET last_login = ? WHERE id = ?')->execute([time(), $u['id']]);
             json_out(200, ['ok' => true, 'status' => 'approved', 'name' => $u['name'], 'shop' => $u['shop'], 'email' => $u['email'], 'token' => $t['token'], 'expiresAt' => $t['expiresAt']]);
+        }
+        if ($r['code'] === 'reset') {
+            $r['code'] = 'password_reset';
         }
         $http = $r['code'] === 'limited' ? 429 : ($r['code'] === 'invalid' ? 401 : 403);
         json_out($http, ['ok' => false, 'status' => $r['code'], 'error' => $messages[$r['code']] ?? 'Not allowed.']);

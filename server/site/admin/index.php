@@ -16,9 +16,11 @@ const IDLE_SECONDS = 1800;
 $msg = null;
 $err = null;
 
-$c = admin_cookie_read();
+$c = null;
 $in = false;
+$temp = null;
 try {
+    $c = admin_cookie_read();
     // Sign out after 30 minutes without activity, and always after 12 hours.
     if ($c !== null && (time() - $c['last'] > IDLE_SECONDS || time() - $c['iat'] > 43200)) {
         $c = null;
@@ -61,6 +63,7 @@ try {
         $act = (string) ($_POST['act'] ?? '');
         $id = (int) ($_POST['id'] ?? 0);
         if ($act === 'logout') {
+            admin_epoch_bump(); // every admin cookie issued so far stops working, not only this browser's
             admin_cookie_clear();
             header('Location: ./');
             exit;
@@ -76,13 +79,21 @@ try {
                 $err = 'The two new passwords are not the same.';
             } else {
                 setting_set('admin_hash', password_hash($new, PASSWORD_DEFAULT));
+                admin_epoch_bump(); // other browsers (and anyone holding an old cookie) are signed out; this one is re-issued below
                 audit('admin', 'password_changed', null);
-                $msg = 'Password changed.';
+                $msg = 'Password changed. Other signed-in browsers were signed out.';
             }
-        } elseif (in_array($act, ['approve', 'decline', 'block', 'delete'], true)) {
+        } elseif (in_array($act, ['approve', 'decline', 'block', 'delete', 'reset'], true)) {
             $u = user_by_id($id);
             if ($u === null) {
                 $err = 'That account no longer exists.';
+            } elseif ($act === 'reset') {
+                if (($_POST['confirm'] ?? '') !== '1') {
+                    $err = 'Tick "sure" to reset a password.';
+                } else {
+                    $temp = ['name' => $u['name'], 'email' => $u['email'], 'pw' => admin_reset_password($id)];
+                    $msg = 'Temporary password set. All sign-ins of this account were ended.';
+                }
             } elseif ($act === 'delete') {
                 if (($_POST['confirm'] ?? '') !== '1') {
                     $err = 'Tick "sure" to delete an account.';
@@ -152,6 +163,9 @@ $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
 </div>
 <?php if ($msg): ?><div class="msg ok"><?= h($msg) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
+<?php if ($temp): ?><div class="msg ok">Temporary password for <strong><?= h($temp['name']) ?></strong> (<?= h($temp['email']) ?>):
+  <p style="font-size:1.4em;letter-spacing:.05em"><code><?= h($temp['pw']) ?></code></p>
+  Pass it on privately. It is shown only once and is not saved anywhere readable. The owner must sign in at knowlixa.com/account, use "Change my password", and choose a new one before the app will let them in.</div><?php endif; ?>
 
 <div class="row">
   <?php foreach (['pending', 'approved', 'declined', 'blocked'] as $f): ?>
@@ -173,11 +187,11 @@ $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
       <td><span class="tag <?= h($u['status']) ?>"><?= h($u['status']) ?></span><br><span class="muted"><?= $u['decided_at'] ? h($fmt($u['decided_at'])) : '' ?></span></td>
       <td>
         <div class="row">
-          <?php foreach ([['approve', 'Approve', ''], ['decline', 'Decline', 'sec'], ['block', 'Block', 'sec'], ['delete', 'Delete', 'bad']] as [$act, $label, $cls]):
+          <?php foreach ([['approve', 'Approve', ''], ['decline', 'Decline', 'sec'], ['block', 'Block', 'sec'], ['reset', 'Reset password', 'sec'], ['delete', 'Delete', 'bad']] as [$act, $label, $cls]):
               if (($act === 'approve' && $u['status'] === 'approved') || ($act === 'decline' && $u['status'] === 'declined') || ($act === 'block' && $u['status'] === 'blocked')) continue; ?>
           <form method="post">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="<?= $act ?>"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-            <?php if ($act === 'delete'): ?><label style="display:inline;margin:0 4px 0 0"><input type="checkbox" name="confirm" value="1" required> sure</label><?php endif; ?>
+            <?php if ($act === 'delete' || $act === 'reset'): ?><label style="display:inline;margin:0 4px 0 0"><input type="checkbox" name="confirm" value="1" required> sure</label><?php endif; ?>
             <button class="<?= $cls ?>" type="submit"><?= $label ?></button>
           </form>
           <?php endforeach; ?>
@@ -200,6 +214,7 @@ $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
   </form>
 </div>
 
+<p class="muted">The server sees your address as <?= h(client_ip()) ?> (connection from <?= h((string) ($_SERVER['REMOTE_ADDR'] ?? '')) ?>). Rate limits use the first one; if it shows the same address for everybody, add your host's proxy range to "trusted_proxies" in config.php.</p>
 <div class="card scroll">
   <h2>Recent activity</h2>
   <table>

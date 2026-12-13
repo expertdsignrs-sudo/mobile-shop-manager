@@ -24,8 +24,8 @@ def check(name, cond, extra=''):
 
 class Client:
     def __init__(self): self.jar = http.cookiejar.CookieJar(); self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
-    def req(self, path, data=None, json_body=None, method=None):
-        body = None; headers = {}
+    def req(self, path, data=None, json_body=None, method=None, headers=None):
+        body = None; headers = dict(headers or {})
         if json_body is not None: body = json.dumps(json_body).encode(); headers['Content-Type'] = 'application/json'
         elif data is not None: body = urllib.parse.urlencode(data).encode()
         r = urllib.request.Request(BASE + path, data=body, headers=headers, method=method)
@@ -33,8 +33,9 @@ class Client:
             resp = self.op.open(r, timeout=15); return resp.status, resp.read().decode(), resp.headers
         except urllib.error.HTTPError as e: return e.code, e.read().decode(), e.headers
 
-def api(a, body, raw=False):
-    st, txt, h = Client().req('/api/?a=' + a, json_body=body)
+def api(a, body, ip=None):
+    # The PHP test server connects from 127.0.0.1, a trusted proxy, so X-Forwarded-For stands in for the caller's address.
+    st, txt, h = Client().req('/api/?a=' + a, json_body=body, headers={'X-Forwarded-For': ip} if ip else None)
     return st, json.loads(txt)
 
 def csrf_of(html): return re.search(r'name="csrf" value="([0-9a-f]+)"', html).group(1)
@@ -68,9 +69,14 @@ try:
     st, page, _ = c.req('/account/', data=dict(form, website='http://spam'))
     check('honeypot is silently accepted but nothing is stored', 'Request received' in page)
     st, page, _ = c.req('/account/', data=form)
-    check('registration accepted', 'waiting for approval' in page, page[:300])
+    check('registration accepted', 'waits for approval' in page, page[:300])
     st, page, _ = c.req('/account/', data=dict(form, name='Other'))
-    check('duplicate email refused', 'already registered' in page)
+    check('duplicate email gets the same answer as a new one', 'Request received' in page and 'already registered' not in page, page[:300])
+    st, page2, _ = c.req('/account/', data=dict(form, email='brand-new@example.com'))
+    strip = lambda t: re.sub(r'name="csrf" value="[0-9a-f]+"|value="[^"]*"', '', t)
+    check('registering a new email looks the same as a duplicate', strip(page) == strip(page2))
+    n = int(subprocess.check_output(['php', '-r', "require '%s/private/lib.php'; echo db()->query(\"SELECT COUNT(*) FROM users WHERE email='ali@example.com'\")->fetchColumn();" % ROOT], env=env))
+    check('the duplicate did not create a second account', n == 1, n)
     xss = Client(); st, p2, _ = xss.req('/account/'); t2 = csrf_of(p2)
     xss.req('/account/', data=dict(csrf=t2, do='register', name='<script>alert(1)</script>', shop='<b>x</b>', phone='03111234567', email='x@example.com', password='secret123'))
 
@@ -140,26 +146,116 @@ try:
     st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'})
     check('re-approved account signs in again', st == 200 and j['ok'])
 
-    # ---- rate limit
+    # ---- rate limit: a stranger who knows the email must not lock the owner out
+    for _ in range(8): api('login', {'email': 'ali@example.com', 'password': 'nope'}, ip='203.0.113.9')
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'nope'}, ip='203.0.113.9')
+    check('the guessing address is stopped', st == 429 and j['status'] == 'limited', (st, j))
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'}, ip='198.51.100.7')
+    check('the owner from another address still signs in', st == 200 and j['ok'], (st, j))
+    for i in range(40): api('login', {'email': 'ali@example.com', 'password': 'nope'}, ip='192.0.2.%d' % (10 + i))
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'}, ip='198.51.100.7')
+    check('a spread-out attack on one email trips the high per-email ceiling', st == 429, (st, j))
+    st, j = api('login', {'email': 'x@example.com', 'password': 'x'}, ip='198.51.100.8')
+    check('other emails are not affected', st == 401, (st, j))
+    # same-address guessing against the owner's own address is limited at 6
+    code = "require '%s/private/lib.php'; db()->exec('DELETE FROM attempts');" % ROOT
+    subprocess.check_call(['php', '-r', code], env=env)
     for _ in range(6): api('login', {'email': 'ali@example.com', 'password': 'nope'})
     st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'})
-    check('too many wrong passwords locks the account for a while (even the right one)', st == 429 and j['status'] == 'limited', (st, j))
+    check('six wrong passwords from one address lock that address and email pair', st == 429 and j['status'] == 'limited', (st, j))
+    subprocess.check_call(['php', '-r', code], env=env)
+
+    # ---- client_ip: X-Forwarded-For cannot be spoofed
+    def ip_with(remote, xff, trusted='[]'):
+        code = "$_SERVER['REMOTE_ADDR']='%s'; %s require '%s/private/lib.php'; echo client_ip();" % (remote, ("$_SERVER['HTTP_X_FORWARDED_FOR']='%s';" % xff) if xff else '', ROOT)
+        e = dict(env, MSM_CONFIG=os.path.join(tmp, 'config_ip.php'))
+        open(e['MSM_CONFIG'], 'w').write("<?php return ['trusted_proxies'=>%s];" % trusted)
+        return subprocess.check_output(['php', '-r', code], env=e).decode()
+    check('a direct client cannot choose its address with the header', ip_with('203.0.113.5', '1.2.3.4') == '203.0.113.5')
+    check('behind a private proxy the forwarded client is used', ip_with('10.0.0.2', '203.0.113.9') == '203.0.113.9')
+    check('a spoofed left-hand entry is ignored', ip_with('10.0.0.2', '1.1.1.1, 203.0.113.9') == '203.0.113.9')
+    check('a malformed header is not trusted', ip_with('10.0.0.2', '203.0.113.9, bogus') == '10.0.0.2')
+    check('a public proxy is trusted only when configured', ip_with('198.51.100.20', '203.0.113.9') == '198.51.100.20')
+    check('configured proxy range is honoured', ip_with('198.51.100.20', '203.0.113.9', "['198.51.100.0/24']") == '203.0.113.9')
+    check('chained trusted proxies are skipped', ip_with('198.51.100.20', '203.0.113.9, 198.51.100.21', "['198.51.100.0/24']") == '203.0.113.9')
+    check('IPv6 ranges match', ip_with('2001:db8::5', '203.0.113.9', "['2001:db8::/32']") == '203.0.113.9')
+
+    # ---- admin resets a password
+    st, page, _ = a.req('/admin/?f=all'); csrf = csrf_of(page)
+    st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'reset', 'id': ali})
+    check('reset needs the "sure" tick', 'Tick &quot;sure&quot; to reset' in page)
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'})
+    old_token = j['token']
+    st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'reset', 'id': ali, 'confirm': '1'})
+    m = re.search(r'<code>([A-Za-z0-9]{12})</code>', page)
+    check('reset shows a temporary password once', m is not None and 'Temporary password set' in page, page[:300])
+    temp = m.group(1)
+    st, page, _ = a.req('/admin/')
+    check('the temporary password is not shown again', temp not in page)
+    st, j = api('refresh', {'token': old_token})
+    check('reset ends every old sign-in', st == 401, (st, j))
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'secret123'})
+    check('the old password no longer works', st == 401, (st, j))
+    st, j = api('login', {'email': 'ali@example.com', 'password': temp})
+    check('the temporary password does not open the app, it demands a change', st == 403 and j['status'] == 'password_reset' and 'token' not in j and 'account' in j['error'], (st, j))
+    row = subprocess.check_output(['php', '-r', "require '%s/private/lib.php'; $u=user_by_id(%d); echo $u['pass_hash'], '|', $u['must_change'], '|', json_encode(db()->query('SELECT detail, action FROM audit')->fetchAll());" % (ROOT, ali)], env=env).decode()
+    check('the temporary password is stored only as a hash', temp not in row and row.startswith('$2y$') and '|1|' in row)
+    check('the audit log records the reset but never the password', 'password_reset' in row and temp not in row)
+    c3 = Client(); st, p, _ = c3.req('/account/')
+    st, p, _ = c3.req('/account/', data={'csrf': csrf_of(p), 'do': 'status', 'email': 'ali@example.com', 'password': temp})
+    check('the status page tells the owner to change it', 'Password reset.' in p, p[-500:])
+    tk = csrf_of(p)
+    cp = {'csrf': tk, 'do': 'changepw', 'email': 'ali@example.com', 'current': temp, 'new': 'my-own-password', 'again': 'my-own-password'}
+    st, p, _ = c3.req('/account/', data=dict(cp, current='wrong-one'))
+    check('changing a password needs the right current one', 'Email or current password is wrong' in p)
+    st, p, _ = c3.req('/account/', data=dict(cp, new='short', again='short'))
+    check('a short new password is refused', 'at least 8' in p)
+    st, p, _ = c3.req('/account/', data=dict(cp, again='different-one'))
+    check('mismatched new passwords are refused', 'not the same' in p)
+    st, p, _ = c3.req('/account/', data=dict(cp, new=temp, again=temp))
+    check('the new password must differ', 'different from the current' in p)
+    st, p, _ = c3.req('/account/', data=cp)
+    check('the owner changes the password', 'Password changed' in p, p[-500:])
+    st, j = api('login', {'email': 'ali@example.com', 'password': temp})
+    check('the temporary password is dead after the change', st == 401)
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'my-own-password'})
+    check('the new password opens the app', st == 200 and j['ok'], (st, j))
+    tok2 = j['token']
+    st, p, _ = c3.req('/account/', data=dict(cp, current='my-own-password', new='another-password', again='another-password'))
+    check('a normal change works without a reset', 'Password changed' in p)
+    st, j = api('refresh', {'token': tok2})
+    check('a password change ends other sign-ins', st == 401, (st, j))
+    st, j = api('login', {'email': 'ali@example.com', 'password': 'another-password'})
+    check('and the latest password works', st == 200)
+    acts = subprocess.check_output(['php', '-r', "require '%s/private/lib.php'; echo json_encode(db()->query('SELECT actor, action FROM audit')->fetchAll());" % ROOT], env=env).decode()
+    check('both changes are in the audit log', 'password_changed' in acts and 'password_reset' in acts)
 
     # ---- change admin password
     st, page, _ = a.req('/admin/'); csrf = csrf_of(page)
+    old_cookie = [c_.value for c_ in a.jar if c_.name == 'msm_admin'][0]
+    def replay(value):
+        r = Client()
+        st_, pg, _ = r.req('/admin/', headers={'Cookie': 'msm_admin=' + value})
+        return 'Accounts' in pg and 'Admin password' not in pg
+    check('a copy of the admin cookie works while it is valid', replay(old_cookie))
     st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'password', 'current': 'bad', 'new': 'a-new-long-password', 'again': 'a-new-long-password'})
     check('change password needs the current one', 'current password is wrong' in page)
     st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'password', 'current': ADMIN_PW, 'new': 'short', 'again': 'short'})
     check('short new password refused', 'at least 10' in page)
     st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'password', 'current': ADMIN_PW, 'new': 'a-new-long-password', 'again': 'a-new-long-password'})
     check('password changes', 'Password changed' in page)
+    check('a cookie copied before the change is now useless', not replay(old_cookie))
+    check('the browser that changed it stays signed in', 'Accounts' in a.req('/admin/')[1])
     d = Client(); st, p, _ = d.req('/admin/'); st, p, _ = d.req('/admin/', data={'csrf': csrf_of(p), 'password': ADMIN_PW})
     check('old admin password no longer works', 'Wrong password' in p)
     st, p, _ = d.req('/admin/'); st, p, _ = d.req('/admin/', data={'csrf': csrf_of(p), 'password': 'a-new-long-password'})
     check('new admin password works', 'Accounts' in p)
+    cookie2 = [c_.value for c_ in a.jar if c_.name == 'msm_admin'][0]
+    check('current cookie works before sign out', replay(cookie2))
     st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'logout'})
     st, page, _ = a.req('/admin/')
     check('sign out works', 'Admin password' in page)
+    check('a cookie copied before sign out is useless afterwards', not replay(cookie2))
 finally:
     srv.terminate()
 print('server tests: %d passed, %d failed' % (passed, failed))

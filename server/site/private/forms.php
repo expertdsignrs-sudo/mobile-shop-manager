@@ -37,9 +37,23 @@ function admin_cookie_opts(int $expires): array
     return ['expires' => $expires, 'path' => '/admin', 'secure' => (bool) cfg('secure_cookies', true), 'httponly' => true, 'samesite' => 'Lax'];
 }
 
+/**
+ * Changes whenever the admin password changes or the admin signs out. It is part of every admin cookie, so bumping it
+ * retires all cookies issued before (stolen ones included).
+ */
+function admin_epoch(): string
+{
+    return substr(hmac_hex('epoch|' . admin_hash() . '|' . (setting_get('admin_epoch') ?? '0')), 0, 16);
+}
+
+function admin_epoch_bump(): void
+{
+    setting_set('admin_epoch', bin2hex(random_bytes(8)));
+}
+
 function admin_cookie_set(string $nonce, int $iat): void
 {
-    $body = sprintf('%08x%08x', $iat, time()) . $nonce;
+    $body = sprintf('%08x%08x', $iat, time()) . $nonce . admin_epoch();
     setcookie(ADMIN_COOKIE, $body . hmac_hex("admin|$body"), admin_cookie_opts(0));
 }
 
@@ -52,11 +66,14 @@ function admin_cookie_clear(): void
 function admin_cookie_read(): ?array
 {
     $v = (string) ($_COOKIE[ADMIN_COOKIE] ?? '');
-    if (!preg_match('/^([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{16})([0-9a-f]{64})$/', $v, $m)) {
+    if (!preg_match('/^([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{64})$/', $v, $m)) {
         return null;
     }
-    if (!hash_equals(hmac_hex("admin|$m[1]$m[2]$m[3]"), $m[4])) {
+    if (!hash_equals(hmac_hex("admin|$m[1]$m[2]$m[3]$m[4]"), $m[5])) {
         return null;
+    }
+    if (!hash_equals(admin_epoch(), $m[4])) {
+        return null; // issued before the last password change or sign-out
     }
     return ['iat' => (int) hexdec($m[1]), 'last' => (int) hexdec($m[2]), 'nonce' => $m[3]];
 }

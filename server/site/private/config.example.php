@@ -9,4 +9,7 @@ return [
     // password_hash() of the first admin password. The admin page can change it afterwards.
     'admin_hash' => 'HASH',
     'secure_cookies' => true,
+    // Proxies or CDN ranges whose X-Forwarded-For header may be believed, besides private addresses.
+    // Leave empty unless the admin page shows the same address for every visitor. Never list a range you do not control.
+    'trusted_proxies' => [],
 ];

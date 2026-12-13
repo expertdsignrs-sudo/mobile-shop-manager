@@ -15,6 +15,7 @@ header('CDN-Cache-Control: no-store');
 $errors = [];
 $notice = null;
 $status = null;
+$changed = null;
 $old = ['name' => '', 'shop' => '', 'phone' => '', 'email' => ''];
 $tab = 'register';
 
@@ -35,12 +36,10 @@ try {
             }
             if (!$errors) {
                 rate_add($ip);
-                if (register_user($clean)) {
-                    $notice = 'Request received. Your account is waiting for approval. Once it is approved, sign in on the app with this email and password.';
-                    $old = ['name' => '', 'shop' => '', 'phone' => '', 'email' => ''];
-                } else {
-                    $errors['email'] = 'This email is already registered. Use "Check my status" to see where it stands.';
-                }
+                // The same answer whether or not the email is already registered, so this page cannot be used to find out.
+                register_user($clean);
+                $notice = 'Request received. If this email was not registered before, the account now waits for approval. Once it is approved, sign in on the app with this email and password. If you already have an account, use "Check my status" below.';
+                $old = ['name' => '', 'shop' => '', 'phone' => '', 'email' => ''];
             }
         } elseif ($do === 'status') {
             $tab = 'status';
@@ -50,6 +49,7 @@ try {
                 'approved' => ['Approved', 'You can sign in on the app with this email and password.'],
                 'declined' => ['Declined', 'This request was not approved.'],
                 'blocked' => ['Blocked', 'This account has been blocked.'],
+                'reset' => ['Password reset', 'This is a temporary password. Use "Change my password" below to choose your own, then sign in on the app.'],
             ];
             if ($r['code'] === 'limited') {
                 $errors['status'] = 'Too many attempts. Please wait 15 minutes.';
@@ -57,6 +57,25 @@ try {
                 $errors['status'] = 'Email or password is wrong.';
             } else {
                 $status = $words[$r['code']] ?? ['Unknown', ''];
+            }
+        } elseif ($do === 'changepw') {
+            $tab = 'changepw';
+            $email = normalize_email((string) ($_POST['email'] ?? ''));
+            $new = (string) ($_POST['new'] ?? '');
+            $r = credentials_state($email, (string) ($_POST['current'] ?? ''));
+            if ($r['code'] === 'limited') {
+                $errors['changepw'] = 'Too many attempts. Please wait 15 minutes.';
+            } elseif ($r['code'] !== 'ok') {
+                $errors['changepw'] = 'Email or current password is wrong.';
+            } elseif (password_problem($new) !== '') {
+                $errors['changepw'] = password_problem($new);
+            } elseif ($new !== (string) ($_POST['again'] ?? '')) {
+                $errors['changepw'] = 'The two new passwords are not the same.';
+            } elseif (hash_equals((string) $_POST['current'], $new)) {
+                $errors['changepw'] = 'Choose a password different from the current one.';
+            } else {
+                change_password($r['user'], $new);
+                $changed = 'Password changed. Sign in on the app with the new password. Any phone that was signed in will ask you to sign in again.';
             }
         }
     }
@@ -103,6 +122,19 @@ page_head('Create an account - Mobile Shop Manager');
     <?php if (isset($errors['status'])): ?><div class="msg err"><?= h($errors['status']) ?></div><?php endif; ?>
     <?php if ($status): ?><div class="msg ok"><strong><?= h($status[0]) ?>.</strong> <?= h($status[1]) ?></div><?php endif; ?>
     <p><button class="sec" type="submit">Check</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2>Change my password</h2>
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="do" value="changepw">
+    <label for="cemail">Email</label><input id="cemail" type="email" name="email" required maxlength="190" autocomplete="email">
+    <label for="ccur">Current (or temporary) password</label><input id="ccur" type="password" name="current" required maxlength="200" autocomplete="current-password">
+    <label for="cnew">New password (at least 8 characters)</label><input id="cnew" type="password" name="new" required minlength="8" maxlength="200" autocomplete="new-password">
+    <label for="cagain">New password again</label><input id="cagain" type="password" name="again" required minlength="8" maxlength="200" autocomplete="new-password">
+    <?php if (isset($errors['changepw'])): ?><div class="msg err"><?= h($errors['changepw']) ?></div><?php endif; ?>
+    <?php if ($changed): ?><div class="msg ok"><?= h($changed) ?></div><?php endif; ?>
+    <p><button class="sec" type="submit">Change password</button></p>
   </form>
 </div>
 <p class="muted"><a href="/privacy.html">Privacy policy</a></p>
