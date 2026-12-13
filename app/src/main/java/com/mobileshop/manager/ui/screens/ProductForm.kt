@@ -195,7 +195,7 @@ fun ProductFormScreen(vm: ProductFormViewModel, onBack: () -> Unit, onSell: (Lon
                     alwaysShowQuantity = vm.isEditing
                 )
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton(if (vm.isEditing) "Save changes" else "Add phone", onClick = { vm.save(onBack) }, busy = vm.saving)
+                PrimaryButton(if (vm.isEditing) "Save changes" else "Add phone", onClick = { vm.save(onBack) }, busy = vm.saving, writes = true)
                 if (vm.isEditing && (vm.input.quantity.toIntOrNull() ?: 0) > 0) {
                     OutlinedButton(
                         onClick = { onSell(vm.productId) },

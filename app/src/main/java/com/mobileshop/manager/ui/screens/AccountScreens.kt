@@ -46,9 +46,9 @@ private fun openSignupPage(context: android.content.Context) {
     }
 }
 
-/** Shown before the shop screens when nobody is signed in, or when the 14-day offline period has run out. */
+/** The sign-in screen. Shown over the read-only app; "Not now" returns to the records. */
 @Composable
-fun AccountGateScreen(account: AccountController) {
+fun AccountGateScreen(account: AccountController, onCancel: (() -> Unit)? = null) {
     val context = LocalContext.current
     var email by rememberSaveable { mutableStateOf(account.session?.email.orEmpty()) }
     var password by rememberSaveable { mutableStateOf("") }
@@ -64,7 +64,7 @@ fun AccountGateScreen(account: AccountController) {
         Text("Sign in", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
-            if (hadSession) "Please sign in again. This needs an internet connection."
+            if (hadSession) "Please sign in again. This needs an internet connection. Until then your records are read-only."
             else "Use the account that was approved for you. Your shop data stays on this phone.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
         )
@@ -83,6 +83,9 @@ fun AccountGateScreen(account: AccountController) {
                 onClick = { openSignupPage(context) },
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text("Ask for an account") }
+            if (onCancel != null) {
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Not now - keep looking at my records") }
+            }
             Text(
                 "Ask for an account or check its status at knowlixa.com/account",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -111,6 +114,13 @@ fun AccountSection(account: AccountController) {
                 "Checked with the server automatically. It keeps working without internet for up to $left more day" + (if (left == 1) "." else "s."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (account.readOnly) {
+                Text(
+                    "Your records are read-only until you sign in again.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
+                )
+                PrimaryButton("Sign in again", onClick = { account.requestSignIn() })
+            }
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Sign out") }
         }
     }
@@ -122,5 +132,21 @@ fun AccountSection(account: AccountController) {
             confirmButton = { TextButton(onClick = { confirm = false; account.signOut() }) { Text("Sign out") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
         )
+    }
+}
+
+/** Strip shown on every screen while the records cannot be changed. */
+@Composable
+fun ReadOnlyBanner(onSignIn: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "Read-only: sign in to add or change records. You can still view, back up and export.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onSignIn) { Text("Sign in") }
     }
 }

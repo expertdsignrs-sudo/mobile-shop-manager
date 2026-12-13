@@ -106,7 +106,7 @@ fun AccountsScreen(vm: AccountsViewModel, shopName: String = "", onBack: () -> U
                         )
                     }
                     item {
-                        com.mobileshop.manager.ui.components.PrimaryButton("Add bank or wallet account", onClick = { addingAccount = true })
+                        com.mobileshop.manager.ui.components.PrimaryButton("Add bank or wallet account", onClick = { addingAccount = true }, writes = true)
                     }
                     item {
                         TextButton(onClick = { vm.runCheck() }) { Text("Check data for mistakes") }

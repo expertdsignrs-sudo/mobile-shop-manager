@@ -138,7 +138,7 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
             )
 
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Record purchase", onClick = { vm.save(onBack) }, busy = vm.saving)
+            PrimaryButton("Record purchase", onClick = { vm.save(onBack) }, busy = vm.saving, writes = true)
             Spacer(Modifier.height(24.dp))
         }
     }

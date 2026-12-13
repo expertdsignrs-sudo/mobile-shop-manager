@@ -82,14 +82,16 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onNewPurchase,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("New purchase") }
-        )
+        if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
+            ExtendedFloatingActionButton(
+                onClick = onNewPurchase,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("New purchase") }
+            )
+        }
     }
     val cancelTarget = cancelFor?.let { byId[it] }
     if (cancelTarget != null) {

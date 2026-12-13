@@ -6,7 +6,9 @@ enum class Field {
     PURCHASE_PRICE, SELLING_PRICE, QUANTITY,
     PRODUCT, CUSTOMER_NAME, CUSTOMER_PHONE, UNIT_PRICE, AMOUNT_PAID,
     SUPPLIER_NAME, SUPPLIER_PHONE, DATE, NOTE,
-    PARTNER_NAME, PARTNER_CAPITAL, PARTNER_SHARE, CATEGORY
+    PARTNER_NAME, PARTNER_CAPITAL, PARTNER_SHARE, CATEGORY,
+    /** Not about an input: the account does not allow changes right now (read-only mode). */
+    ACCOUNT
 }
 
 sealed interface Validated<out T> {

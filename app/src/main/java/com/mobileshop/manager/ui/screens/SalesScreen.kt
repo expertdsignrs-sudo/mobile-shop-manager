@@ -122,14 +122,16 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onNewSale,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("New sale") }
-        )
+        if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
+            ExtendedFloatingActionButton(
+                onClick = onNewSale,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("New sale") }
+            )
+        }
     }
 
     val payTarget = paymentFor?.let { byId[it] }

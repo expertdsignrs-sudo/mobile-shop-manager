@@ -83,14 +83,16 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
                 items(shown, key = { it.id }) { p -> ProductCard(p, onClick = { onEdit(p.id) }, onSell = { onSell(p.id) }) }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onAdd,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Add phone") }
-        )
+        if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
+            ExtendedFloatingActionButton(
+                onClick = onAdd,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Add phone") }
+            )
+        }
     }
 }
 

@@ -436,11 +436,13 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** True for buttons that save or change records: they stay disabled in read-only mode. */
+    writes: Boolean = false
 ) {
     Button(
         onClick = onClick,
-        enabled = enabled && !busy,
+        enabled = enabled && !busy && !(writes && LocalReadOnly.current),
         modifier = modifier.fillMaxWidth().height(52.dp),
         shape = RoundedCornerShape(14.dp)
     ) {
@@ -451,6 +453,9 @@ fun PrimaryButton(
         }
     }
 }
+
+/** True while the account does not allow changes (see [com.mobileshop.manager.data.WriteGate]). */
+val LocalReadOnly = androidx.compose.runtime.compositionLocalOf { false }
 
 /* ------------------------------------------------------------------ dialogs */
 

@@ -128,10 +128,12 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
             }
         }
     ) { padding ->
+        androidx.compose.foundation.layout.Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
+        if (account.readOnly) com.mobileshop.manager.ui.screens.ReadOnlyBanner(onSignIn = { account.requestSignIn() })
         NavHost(
             navController = nav,
             startDestination = Routes.DASHBOARD,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+            modifier = Modifier.weight(1f),
             enterTransition = { fadeIn(tween(220)) },
             exitTransition = { fadeOut(tween(160)) },
             popEnterTransition = { fadeIn(tween(220)) },
@@ -218,6 +220,7 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
             composable(Routes.PURCHASE_FORM) {
                 PurchaseFormScreen(viewModel<PurchaseFormViewModel>(factory = factory), onBack = { nav.popBackStack() })
             }
+        }
         }
     }
 }

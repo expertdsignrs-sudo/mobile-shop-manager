@@ -39,11 +39,16 @@ class MainActivity : ComponentActivity() {
             ShopTheme {
                 when (lock.gate) {
                     Gate.OPEN -> {
-                        if (app.account.open) {
+                        // Records stay viewable even when the account cannot be confirmed; changes are blocked in the
+                        // repository (WriteGate) and the screens show a read-only strip with a Sign in button.
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.mobileshop.manager.ui.components.LocalReadOnly provides app.account.readOnly
+                        ) {
                             AppNav(app.repository, lock, app.backupPrefs, app.updates, app.account)
                             UpdateDialogHost(app.updates)
-                        } else {
-                            GateBox { AccountGateScreen(app.account) }
+                            if (app.account.signInOpen) {
+                                GateBox { AccountGateScreen(app.account, onCancel = { app.account.dismissSignIn() }) }
+                            }
                         }
                     }
                     Gate.LOCKED -> GateBox { LockScreen(lock) }

@@ -10,7 +10,7 @@ import com.mobileshop.manager.update.UpdateController
 import com.mobileshop.manager.update.UpdateScheduler
 
 class ShopApp : Application() {
-    val repository: ShopRepository by lazy { ShopRepository(AppDatabase.create(this)) }
+    val repository: ShopRepository by lazy { ShopRepository(AppDatabase.create(this), writeGate = { account.canWrite() }) }
     val pinStore: PinStore by lazy { PinStore(this) }
     val backupPrefs: BackupPrefs by lazy { BackupPrefs(this) }
 

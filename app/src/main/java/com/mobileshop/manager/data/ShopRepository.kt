@@ -47,9 +47,10 @@ class ShopRepository(
     private val capital: CapitalDao,
     private val investorPayouts: InvestorPayoutDao,
     private val transactor: Transactor,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val writeGate: WriteGate = WriteGate.OPEN
 ) {
-    constructor(db: AppDatabase) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), db.shopProfileDao(), db.investorDao(), db.capitalDao(), db.investorPayoutDao(), RoomTransactor(db))
+    constructor(db: AppDatabase, writeGate: WriteGate = WriteGate.OPEN) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), db.shopProfileDao(), db.investorDao(), db.capitalDao(), db.investorPayoutDao(), RoomTransactor(db), writeGate = writeGate)
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
@@ -110,7 +111,7 @@ class ShopRepository(
     }
 
     /** Deletes the stock record only; past sales and purchases keep their own copy of the details. */
-    suspend fun deleteProduct(id: Long): SaveResult = transactor.run {
+    suspend fun deleteProduct(id: Long): SaveResult = write {
         val used = purchases.getAll().any { it.productId == id && !it.voided } || sales.getAll().any { it.productId == id && !it.voided }
         if (used) {
             SaveResult.Rejected(Field.PRODUCT, "This item has purchases or sales. Cancel those first (or keep the item with stock 0)")
@@ -384,7 +385,7 @@ class ShopRepository(
      * Older entry point: "the customer has now paid X in total". An increase is recorded as a new
      * receipt; lowering the total is not allowed here (reverse the specific payment instead).
      */
-    suspend fun updatePayment(id: Long, totalPaid: Long): SaveResult = transactor.run {
+    suspend fun updatePayment(id: Long, totalPaid: Long): SaveResult = write {
         val s = sales.getById(id)
         when {
             s == null -> SaveResult.Rejected(Field.AMOUNT_PAID, "Sale not found")
@@ -489,7 +490,7 @@ class ShopRepository(
     }
 
     /** Cancels a wrong expense: it stays in history but no longer counts, and the money returns to the account. */
-    suspend fun voidExpense(id: Long): SaveResult = transactor.run {
+    suspend fun voidExpense(id: Long): SaveResult = write {
         if (expenses.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Expense not found or already cancelled") else SaveResult.Success(id)
     }
 
@@ -509,7 +510,7 @@ class ShopRepository(
         }
     }
 
-    suspend fun voidPartnerPayout(id: Long): SaveResult = transactor.run {
+    suspend fun voidPartnerPayout(id: Long): SaveResult = write {
         if (distributions.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
     }
 
@@ -526,7 +527,7 @@ class ShopRepository(
 
     /* ---------------- shop profile ---------------- */
 
-    suspend fun saveShopProfile(profile: ShopProfile): SaveResult = transactor.run {
+    suspend fun saveShopProfile(profile: ShopProfile): SaveResult = write {
         if (profile.name.trim().isEmpty()) {
             SaveResult.Rejected(Field.PARTNER_NAME, "Enter the shop name")
         } else {
@@ -582,7 +583,7 @@ class ShopRepository(
     }
 
     /** Cancels a capital entry made by mistake. Rejected if it would leave a partner with negative capital. */
-    suspend fun voidCapitalEntry(id: Long): SaveResult = transactor.run {
+    suspend fun voidCapitalEntry(id: Long): SaveResult = write {
         val all = capital.getAll()
         val e = all.firstOrNull { it.id == id }
         if (e == null || e.voided) {
@@ -616,7 +617,7 @@ class ShopRepository(
         }
     }
 
-    suspend fun voidInvestorPayout(id: Long): SaveResult = transactor.run {
+    suspend fun voidInvestorPayout(id: Long): SaveResult = write {
         if (investorPayouts.markVoided(id, clock()) == 0) SaveResult.Rejected(Field.AMOUNT_PAID, "Payout not found or already cancelled") else SaveResult.Success(id)
     }
 
@@ -633,12 +634,12 @@ class ShopRepository(
     }
 
     /** Sets the money an account already held when the app started being used. */
-    suspend fun setAccountOpening(accountId: Long, opening: Long): SaveResult = transactor.run {
+    suspend fun setAccountOpening(accountId: Long, opening: Long): SaveResult = write {
         if (accounts.setOpening(accountId, opening) == 0) SaveResult.Rejected(Field.PARTNER_NAME, "Account not found") else SaveResult.Success(accountId)
     }
 
     /** Sets the opening balance of a customer / supplier (money carried in). */
-    suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = transactor.run {
+    suspend fun setPartyOpening(partyId: Long, opening: Long): SaveResult = write {
         if (parties.setOpening(partyId, opening) == 0) SaveResult.Rejected(Field.PRODUCT, "Not found") else SaveResult.Success(partyId)
     }
 
@@ -659,7 +660,7 @@ class ShopRepository(
      * record is rejected the shop's current data is left exactly as it was.
      */
     suspend fun restoreAll(data: BackupData): SaveResult =
-        try {
+        blocked() ?: try {
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
                 investorPayouts.deleteAll()
@@ -698,10 +699,17 @@ class ShopRepository(
 
     /* ---------------- helpers ---------------- */
 
+    /** Read-only mode: a rejection for every write while the account does not allow changes. */
+    private fun blocked(): SaveResult.Rejected? =
+        if (writeGate.canWrite()) null else SaveResult.Rejected(Field.ACCOUNT, WriteGate.MESSAGE)
+
+    /** A write that does not need the IMEI backstop: checks the gate, then runs in one transaction. */
+    private suspend fun write(block: suspend () -> SaveResult): SaveResult = blocked() ?: transactor.run(block)
+
     /** Backstop: the unique indexes also reject a duplicate IMEI if a race ever got past the checks. */
     private suspend fun guarded(block: suspend () -> SaveResult): SaveResult =
         try {
-            block()
+            blocked() ?: block()
         } catch (e: SQLiteConstraintException) {
             SaveResult.Rejected(Field.IMEI1, "This IMEI already exists in the database")
         }

@@ -187,7 +187,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
             )
 
             Spacer(Modifier.height(8.dp))
-            PrimaryButton(if (vm.cart.isEmpty()) "Mark as sold" else "Record invoice", onClick = { vm.save(onBack) }, busy = vm.saving)
+            PrimaryButton(if (vm.cart.isEmpty()) "Mark as sold" else "Record invoice", onClick = { vm.save(onBack) }, busy = vm.saving, writes = true)
             Spacer(Modifier.height(24.dp))
         }
     }

@@ -24,11 +24,21 @@ class AccountController(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshing = false
 
-    var session by mutableStateOf(load())
+    /** Copy readable from any thread, so the repository can ask [canWrite] before every change. */
+    @Volatile private var snapshot: AccountSession? = load()
+
+    var session by mutableStateOf(snapshot)
         private set
 
-    /** True when the shop screens may be shown. */
-    var open by mutableStateOf(computeOpen(session))
+    /**
+     * True when the records may be viewed, backed up and exported but not changed: nobody is signed in, the offline
+     * period has run out, or the account was blocked or declined. The PIN lock is unaffected.
+     */
+    var readOnly by mutableStateOf(!canWrite())
+        private set
+
+    /** The sign-in screen is shown on top of the read-only app. */
+    var signInOpen by mutableStateOf(false)
         private set
 
     var busy by mutableStateOf(false)
@@ -37,8 +47,11 @@ class AccountController(
     var message by mutableStateOf<String?>(null)
         private set
 
-    private fun computeOpen(s: AccountSession?): Boolean =
-        !AccountConfig.REQUIRED || AccountPolicy.access(s, clock()) == Access.ALLOWED
+    /** Asked by the repository before every change, so it holds even while a screen still looks editable. */
+    fun canWrite(): Boolean = !AccountConfig.REQUIRED || AccountPolicy.access(snapshot, clock()) == Access.ALLOWED
+
+    fun requestSignIn() { message = null; signInOpen = true }
+    fun dismissSignIn() { signInOpen = false; message = null }
 
     private fun load(): AccountSession? {
         val token = prefs.getString("token", null) ?: return null
@@ -58,15 +71,17 @@ class AccountController(
             .putString("email", s.email).putString("name", s.name).putString("shop", s.shop).putString("token", s.token)
             .putLong("expires", s.expiresAtMs).putLong("refreshed", s.refreshedAtMs)
             .apply()
+        snapshot = s
         session = s
-        open = computeOpen(s)
+        readOnly = !canWrite()
+        if (!readOnly) signInOpen = false
     }
 
     /** Called whenever the app comes to the front: re-checks the offline period and, when due, asks the server again. */
     fun onAppStart() {
-        open = computeOpen(session)
+        readOnly = !canWrite()
         val s = session ?: return
-        if (open && AccountPolicy.refreshDue(s, clock())) refresh(s)
+        if (!readOnly && AccountPolicy.refreshDue(s, clock())) refresh(s)
     }
 
     private fun refresh(s: AccountSession) {
@@ -108,8 +123,9 @@ class AccountController(
 
     fun signOut(reason: String? = null) {
         prefs.edit().clear().apply()
+        snapshot = null
         session = null
-        open = computeOpen(null)
+        readOnly = !canWrite()
         message = reason
     }
 
