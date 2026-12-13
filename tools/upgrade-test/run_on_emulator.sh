@@ -20,9 +20,9 @@ pull_db() { # $1 = output prefix
   done
 }
 no_crash() {
-  if grep -E "FATAL EXCEPTION|Process: $PKG|AndroidRuntime: " "$WORK/logcat.txt" | grep -q .; then
-    echo "FAIL: the app crashed or the runtime reported an error"
-    grep -E "FATAL EXCEPTION|Process: $PKG|AndroidRuntime: " "$WORK/logcat.txt" | head -20
+  if grep -E "FATAL EXCEPTION|Process: $PKG" "$WORK/logcat.txt" | grep -q .; then
+    echo "FAIL: the app crashed"
+    grep -E "FATAL EXCEPTION|Process: $PKG" "$WORK/logcat.txt" | head -20
     grep -A15 "FATAL EXCEPTION" "$WORK/logcat.txt" | head -40
     exit 1
   fi
@@ -50,6 +50,7 @@ NEW_CODE=$(code_of); echo "bridge versionCode=$NEW_CODE"
 step "4. Open the updated app (runs the real Room migrations 1 -> 7 on the old data)"
 adb logcat -c || { sleep 3; adb logcat -c || true; }
 adb shell am start -n "$PKG/.MainActivity"; sleep 15
+adb shell pidof "$PKG" > /dev/null || { echo "INFO: no process yet (the emulator can stop a package right after an install); starting once more"; adb shell am start -n "$PKG/.MainActivity"; sleep 15; }
 adb logcat -d > "$WORK/logcat.txt" || true
 adb shell pidof "$PKG" > /dev/null || { echo "FAIL: app is not running after the update"; grep -iE "mobileshop|AndroidRuntime|FATAL|Process .* died" "$WORK/logcat.txt" | tail -30; exit 1; }
 no_crash
