@@ -37,7 +37,7 @@ class ReadOnlyTest {
         assertEquals(WriteGate.MESSAGE, msg)
     }
 
-    @Test fun everyWriteIsRefusedWhileClosedAndNothingChanges() = runBlocking {
+    @Test fun everyWriteIsRefusedWhileClosedAndNothingChanges() = runBlocking<Unit> {
         open = true
         assertTrue(repo.addProduct(phone()) is SaveResult.Success)
         val before = repo.exportAll()
@@ -60,7 +60,7 @@ class ReadOnlyTest {
         assertEquals(before, repo.exportAll())
     }
 
-    @Test fun readingAndBackupStillWorkWhileClosed() = runBlocking {
+    @Test fun readingAndBackupStillWorkWhileClosed() = runBlocking<Unit> {
         open = true
         repo.addProduct(phone())
         open = false
@@ -69,7 +69,7 @@ class ReadOnlyTest {
         repo.integrityIssues()
     }
 
-    @Test fun writesWorkAgainOnceOpen() = runBlocking {
+    @Test fun writesWorkAgainOnceOpen() = runBlocking<Unit> {
         open = false
         assertBlocked(repo.addProduct(phone()))
         open = true
