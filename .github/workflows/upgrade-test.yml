@@ -1,8 +1,9 @@
 name: Upgrade test (emulator)
 
-# Installs the first public build on an Android emulator, gives it an old-format shop database, then updates it in place
-# with the current build (debug, then signed release) and checks the data, the migrations and the signing key.
-# Run it from the Actions tab before relying on a release. No secrets are used.
+# Installs the first public build on an Android emulator, gives it an old-format shop database, then updates it in place:
+#   old build -> bridge build (original key) -> rotated build (new key + lineage) -> old-key-only build (must be refused on Android 9+).
+# The new key here is a throw-away created inside the run; no real key or secret is used. Run it from the Actions tab
+# (any branch) before relying on a release. See docs/KEY_ROTATION.md.
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +16,10 @@ jobs:
   upgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 28, 30, 33]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,25 +44,41 @@ jobs:
           (cd "$RUNNER_TEMP/old" && gradle assembleDebug --stacktrace)
           cp "$RUNNER_TEMP/old/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/work/old.apk"
 
-      - name: Build the NEW app (debug and release)
+      - name: Build the NEW app (unsigned release) three times, with rising version numbers
         run: |
           set -euo pipefail
           CODE=$(git rev-list --count HEAD)
-          gradle assembleDebug -PappVersionCode=$CODE -PappVersionName=9.0.$CODE --stacktrace
-          gradle assembleRelease -PappVersionCode=$((CODE+1)) -PappVersionName=9.0.$((CODE+1)) --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/work/new-debug.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/work/new-release.apk"
+          for n in 1 2 3; do
+            gradle assembleRelease -PappVersionCode=$((CODE+n)) -PappVersionName=9.0.$((CODE+n)) --stacktrace
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/work/unsigned$n.apk"
+          done
 
-      - name: Both APKs use the same signing key
+      - name: Sign with the original key, and with a throw-away new key plus lineage
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for f in old new-debug new-release; do
-            echo -n "$f: "; "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/work/$f.apk" | grep -m1 "SHA-256 digest"
+          W="$RUNNER_TEMP/work"
+          ROT=$(jq -r '.rotationMinSdk' update/policy.json)
+          LEG="$RUNNER_TEMP/old/app/debug.keystore"   # the original (public) key, taken from the OLD commit; test use only
+          keytool -genkeypair -keystore "$W/new.jks" -storepass testtest -keypass testtest -alias newkey -keyalg RSA -keysize 2048 -validity 9000 -dname "CN=throwaway test key"
+          "$BT/apksigner" rotate --out "$W/lineage" --old-signer --ks "$LEG" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android \
+            --new-signer --ks "$W/new.jks" --ks-pass pass:testtest --ks-key-alias newkey --key-pass pass:testtest
+          legacy=(--ks "$LEG" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android)
+          for n in 1 2 3; do "$BT/zipalign" -f -p 4 "$W/unsigned$n.apk" "$W/aligned$n.apk"; done
+          "$BT/apksigner" sign "${legacy[@]}" --out "$W/bridge.apk" "$W/aligned1.apk"
+          "$BT/apksigner" sign "${legacy[@]}" --next-signer --ks "$W/new.jks" --ks-pass pass:testtest --ks-key-alias newkey --key-pass pass:testtest \
+            --lineage "$W/lineage" --rotation-min-sdk-version "$ROT" --out "$W/rotated.apk" "$W/aligned2.apk"
+          "$BT/apksigner" sign "${legacy[@]}" --out "$W/legacy_again.apk" "$W/aligned3.apk"
+          for f in old bridge rotated legacy_again; do
+            echo "--- $f"; "$BT/apksigner" verify --verbose --print-certs "$W/$f.apk" | grep -E "Verified using|certificate SHA-256" | head -8
           done
-          A=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/work/old.apk" | grep -m1 "SHA-256 digest")
-          B=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/work/new-release.apk" | grep -m1 "SHA-256 digest")
-          [ "$A" = "$B" ] || { echo "::error::signing key differs between old and new"; exit 1; }
+          # The old build and the bridge build must carry the same certificate.
+          A=$("$BT/apksigner" verify --print-certs "$W/old.apk" | grep -m1 "SHA-256 digest")
+          B=$("$BT/apksigner" verify --print-certs "$W/bridge.apk" | grep -m1 "SHA-256 digest")
+          [ "$A" = "$B" ] || { echo "::error::bridge build is not signed like the old build"; exit 1; }
+          # From Android $ROT the rotated build must show a different certificate; below it, the original one.
+          cert_for() { "$BT/apksigner" verify --print-certs --min-sdk-version "$1" --max-sdk-version "$1" "$W/rotated.apk" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}'; }
+          [ "$(cert_for 26)" != "$(cert_for $ROT)" ] || { echo "::error::rotation did not change the certificate seen from Android $ROT"; exit 1; }
 
       - name: Enable KVM
         run: |
@@ -69,11 +90,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           OLD_APK: ${{ runner.temp }}/work/old.apk
-          NEW_DEBUG_APK: ${{ runner.temp }}/work/new-debug.apk
-          NEW_RELEASE_APK: ${{ runner.temp }}/work/new-release.apk
+          BRIDGE_APK: ${{ runner.temp }}/work/bridge.apk
+          ROTATED_APK: ${{ runner.temp }}/work/rotated.apk
+          LEGACY_AGAIN_APK: ${{ runner.temp }}/work/legacy_again.apk
+          ROTATION_MIN_SDK: "28"
           WORK: ${{ runner.temp }}/work
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
@@ -83,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: upgrade-test-logs
+          name: upgrade-test-logs-api${{ matrix.api }}
           path: |
             ${{ runner.temp }}/work/*.txt
             ${{ runner.temp }}/work/after.db*

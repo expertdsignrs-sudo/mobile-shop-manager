@@ -1,4 +1,5 @@
 {
   "forceUpdate": false,
-  "minimumSupportedVersion": 1
+  "minimumSupportedVersion": 1,
+  "rotationMinSdk": 28
 }

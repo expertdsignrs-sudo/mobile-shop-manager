@@ -215,24 +215,62 @@ object UpdatePolicy {
     }
 }
 
-/** Checks that the downloaded file really is this app, a newer build, and signed by the same key as the installed app. */
+/** Who signed an app: the certificate(s) it is signed with now, and every certificate in its rotation history (including the current one). */
+data class SignerInfo(val current: Set<String>, val history: Set<String> = current) {
+    companion object { val NONE = SignerInfo(emptySet(), emptySet()) }
+}
+
+/**
+ * Which signing certificates the updater accepts for a downloaded APK. Fingerprints are SHA-256 of the public certificate
+ * (not secret) and come from update/legacy-cert.sha256 and update/signing-cert.sha256 at build time.
+ *
+ * - [legacy]: the original key every installed phone has. Android 8.1 and older cannot rotate keys, so on those versions
+ *   even a rotated APK still presents this certificate.
+ * - [current]: the new private key. From [rotationMinSdk] (Android 9 by default) the APK presents this certificate, and the
+ *   old key alone is no longer accepted, so someone holding only the old, public key cannot push an update.
+ * Nothing set = no pin (the old behaviour: the update must be signed like the installed app).
+ */
+class SigningPolicy(val legacy: String?, val current: String?, val rotationMinSdk: Int) {
+    fun allowedFor(sdk: Int): Set<String> = when {
+        current == null -> setOfNotNull(legacy)
+        sdk >= rotationMinSdk -> setOf(current)
+        else -> setOfNotNull(legacy, current)
+    }
+
+    companion object {
+        private val HEX = Regex("[0-9a-f]{64}")
+        fun of(legacy: String, current: String, rotationMinSdk: Int) =
+            SigningPolicy(legacy.lowercase().takeIf { HEX.matches(it) }, current.lowercase().takeIf { HEX.matches(it) }, rotationMinSdk)
+    }
+}
+
+/** Checks that the downloaded file really is this app, the announced build, officially signed, and a legal update of the installed app. */
 object ApkIdentity {
     fun problem(
         expectedPackage: String,
-        installedSigners: Set<String>,
+        installed: SignerInfo,
         info: UpdateInfo,
         apkPackage: String?,
         apkVersionCode: Long,
-        apkSigners: Set<String>
+        apk: SignerInfo,
+        allowed: Set<String> = emptySet()
     ): String? = when {
         apkPackage == null -> "The downloaded file is not a valid Android app."
         apkPackage != expectedPackage -> "The downloaded file is for a different app."
         apkVersionCode != info.versionCode.toLong() -> "The downloaded file is not the version that was announced."
-        // If either side's certificates cannot be read here, Android's own installer still enforces the match.
-        apkSigners.isNotEmpty() && installedSigners.isNotEmpty() && installedSigners != apkSigners ->
+        allowed.isNotEmpty() && apk.current.isEmpty() ->
+            "Could not check who signed the downloaded file, so nothing was installed. Install the update from the website instead."
+        allowed.isNotEmpty() && !allowed.containsAll(apk.current) ->
+            "The downloaded file is not signed with this app's official key. Nothing was installed."
+        // If the installed app's certificates cannot be read here, Android's own installer still enforces the match.
+        apk.current.isNotEmpty() && installed.current.isNotEmpty() && !continues(installed, apk) ->
             "The downloaded file is signed with a different key, so Android would refuse it. Nothing was installed."
         else -> null
     }
+
+    /** Same signer, or the new file proves (rotation lineage) that it descends from the installed signer. */
+    fun continues(installed: SignerInfo, apk: SignerInfo): Boolean =
+        installed.current == apk.current || apk.history.containsAll(installed.current)
 }
 
 /** Small HTTPS client that follows redirects only to trusted GitHub hosts. */

@@ -19,30 +19,31 @@ android {
         // CI passes these (see .github/workflows). The versionCode must only ever go up, or Android refuses the update.
         versionCode = (providers.gradleProperty("appVersionCode").orNull ?: "1").toInt()
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
+
+        // Public certificate fingerprints the in-app updater trusts (see update/ and docs/KEY_ROTATION.md).
+        val updateDir = rootProject.file("update")
+        fun fingerprint(name: String): String =
+            updateDir.resolve(name).takeIf { it.exists() }?.readText()?.trim()?.lowercase()
+                ?.takeIf { Regex("[0-9a-f]{64}").matches(it) } ?: ""
+        val rotationMinSdk = Regex("\"rotationMinSdk\"\\s*:\\s*(\\d+)")
+            .find(updateDir.resolve("policy.json").readText())?.groupValues?.get(1) ?: "28"
+        buildConfigField("String", "LEGACY_CERT_SHA256", "\"${fingerprint("legacy-cert.sha256")}\"")
+        buildConfigField("String", "CURRENT_CERT_SHA256", "\"${fingerprint("signing-cert.sha256")}\"")
+        buildConfigField("int", "ROTATION_MIN_SDK", rotationMinSdk)
     }
 
-    // One permanent key for every build, debug and release. It is committed on purpose (no GitHub secrets are used),
-    // so it protects nothing against someone with repository access, but it keeps every build signed identically and
-    // therefore installable over the previous one without erasing shop data. Never replace this file: phones that have
-    // the app installed would refuse updates signed with a different key. See docs/AUTO_UPDATE.md.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-        create("release") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
+    // Signing: nothing secret lives in this repository.
+    //  - Debug builds are a separate app (".debug" suffix) signed with the standard Android debug key that Gradle
+    //    creates on each machine. They can never be installed over, or be mistaken for, a real release.
+    //  - Release builds come out UNSIGNED. .github/workflows/release.yml signs them with apksigner, using the
+    //    keystores and passwords from GitHub Secrets, and refuses to release if a secret is missing.
+    // See docs/KEY_ROTATION.md.
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
-            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -57,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {

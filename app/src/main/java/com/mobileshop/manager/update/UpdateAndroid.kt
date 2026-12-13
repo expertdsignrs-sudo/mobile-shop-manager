@@ -16,6 +16,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.mobileshop.manager.BuildConfig
 import com.mobileshop.manager.ShopApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -228,11 +229,20 @@ class UpdateController(
         }
     }
 
-    private fun signers(pi: android.content.pm.PackageInfo?): Set<String> {
-        if (pi == null) return emptySet()
-        val sigs: Array<android.content.pm.Signature>? =
-            if (Build.VERSION.SDK_INT >= 28) pi.signingInfo?.apkContentsSigners else @Suppress("DEPRECATION") pi.signatures
-        return sigs?.map { Sha256.toHex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }?.toSet() ?: emptySet()
+    private fun hex(sig: android.content.pm.Signature) = Sha256.toHex(MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()))
+
+    private fun signerInfo(pi: android.content.pm.PackageInfo?): SignerInfo {
+        if (pi == null) return SignerInfo.NONE
+        if (Build.VERSION.SDK_INT >= 28) {
+            val si = pi.signingInfo ?: return SignerInfo.NONE
+            val current = si.apkContentsSigners?.map { hex(it) }?.toSet() ?: emptySet()
+            val history = if (si.hasMultipleSigners()) current
+            else si.signingCertificateHistory?.map { hex(it) }?.toSet()?.plus(current) ?: current
+            return SignerInfo(current, history)
+        }
+        @Suppress("DEPRECATION")
+        val current = pi.signatures?.map { hex(it) }?.toSet() ?: emptySet()
+        return SignerInfo(current, current)
     }
 
     private fun identityProblem(file: File, info: UpdateInfo): String? {
@@ -240,16 +250,18 @@ class UpdateController(
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
         val installed = try { pm.getPackageInfo(app.packageName, flags) } catch (e: Exception) { null }
         var archive = pm.getPackageArchiveInfo(file.path, flags)
-        var apkSigners = signers(archive)
-        if (apkSigners.isEmpty() && Build.VERSION.SDK_INT >= 28) {
+        var apk = signerInfo(archive)
+        if (apk.current.isEmpty() && Build.VERSION.SDK_INT >= 28) {
             // Some Android versions only fill the older field for files that are not installed yet.
             @Suppress("DEPRECATION")
             archive = pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES) ?: archive
             @Suppress("DEPRECATION")
-            apkSigners = archive?.signatures?.map { Sha256.toHex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }?.toSet() ?: emptySet()
+            val legacy = archive?.signatures?.map { hex(it) }?.toSet() ?: emptySet()
+            apk = SignerInfo(legacy, legacy)
         }
         val apkCode = archive?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: -1L
-        return ApkIdentity.problem(app.packageName, signers(installed), info, archive?.packageName, apkCode, apkSigners)
+        val policy = SigningPolicy.of(BuildConfig.LEGACY_CERT_SHA256, BuildConfig.CURRENT_CERT_SHA256, BuildConfig.ROTATION_MIN_SDK)
+        return ApkIdentity.problem(app.packageName, signerInfo(installed), info, archive?.packageName, apkCode, apk, policy.allowedFor(Build.VERSION.SDK_INT))
     }
 
     /** Hands the checked APK to Android's installer. Android shows its own confirmation screen. */

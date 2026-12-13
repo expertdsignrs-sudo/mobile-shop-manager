@@ -2,7 +2,8 @@ name: Release APK
 
 # Publishes a signed APK and version.json to GitHub Releases. The app reads
 #   https://github.com/<repo>/releases/latest/download/version.json
-# No secrets are used: the workflow only uses the automatic GITHUB_TOKEN that GitHub gives every run.
+# The APK is signed here with apksigner using keystores kept ONLY in GitHub Secrets (see docs/KEY_ROTATION.md).
+# If a secret is missing the run stops before anything is built or published.
 on:
   push:
     tags: ["v*"]
@@ -23,6 +24,11 @@ on:
         description: "Oldest build number still allowed to run (0 = use update/policy.json)"
         required: false
         default: "0"
+      signing:
+        description: "rotated = new key + lineage (normal). legacy-bridge = old key only, ONLY for the one transition release."
+        type: choice
+        options: [rotated, legacy-bridge]
+        default: rotated
 
 permissions:
   contents: write
@@ -50,6 +56,37 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
+      - name: Check the signing secrets exist (stops here if not)
+        env:
+          SIGN_MODE: ${{ github.event.inputs.signing || 'rotated' }}
+          LEGACY_KEYSTORE_B64: ${{ secrets.LEGACY_KEYSTORE_B64 }}
+          LEGACY_KEYSTORE_PASSWORD: ${{ secrets.LEGACY_KEYSTORE_PASSWORD }}
+          LEGACY_KEY_ALIAS: ${{ secrets.LEGACY_KEY_ALIAS }}
+          LEGACY_KEY_PASSWORD: ${{ secrets.LEGACY_KEY_PASSWORD }}
+          NEW_KEYSTORE_B64: ${{ secrets.NEW_KEYSTORE_B64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.NEW_KEYSTORE_PASSWORD }}
+          NEW_KEY_ALIAS: ${{ secrets.NEW_KEY_ALIAS }}
+          NEW_KEY_PASSWORD: ${{ secrets.NEW_KEY_PASSWORD }}
+          SIGNING_LINEAGE_B64: ${{ secrets.SIGNING_LINEAGE_B64 }}
+        run: |
+          set -euo pipefail
+          need="LEGACY_KEYSTORE_B64 LEGACY_KEYSTORE_PASSWORD LEGACY_KEY_ALIAS LEGACY_KEY_PASSWORD"
+          if [ "$SIGN_MODE" = "rotated" ]; then
+            need="$need NEW_KEYSTORE_B64 NEW_KEYSTORE_PASSWORD NEW_KEY_ALIAS NEW_KEY_PASSWORD SIGNING_LINEAGE_B64"
+          fi
+          missing=""
+          for n in $need; do [ -n "${!n:-}" ] || missing="$missing $n"; done
+          if [ -n "$missing" ]; then
+            echo "::error title=Signing secrets missing::Add these GitHub Secrets and run again:$missing. Steps are in docs/KEY_ROTATION.md. Nothing was built or published."
+            exit 1
+          fi
+          echo "SIGN_MODE=$SIGN_MODE" >> "$GITHUB_ENV"
+          echo "All signing secrets for mode '$SIGN_MODE' are present."
+          if [ "$SIGN_MODE" = "rotated" ]; then
+            CUR=$(tr -d '[:space:]' < update/signing-cert.sha256)
+            [[ "$CUR" =~ ^[0-9a-f]{64}$ ]] || { echo "::error title=Certificate fingerprint not set::update/signing-cert.sha256 must contain the SHA-256 of the NEW certificate (docs/KEY_ROTATION.md, step 5), committed BEFORE the bridge release."; exit 1; }
+          fi
 
       - name: Work out version and release policy
         env:
@@ -104,10 +141,49 @@ jobs:
       - name: Run unit tests
         run: gradle testDebugUnitTest --stacktrace
 
-      - name: Build signed release APK
+      - name: Build the release APK (unsigned)
         run: gradle assembleRelease -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME --stacktrace
 
-      - name: Check the APK (package, version, signing key)
+      - name: Sign the APK with apksigner (keys come from GitHub Secrets)
+        env:
+          LEGACY_KEYSTORE_B64: ${{ secrets.LEGACY_KEYSTORE_B64 }}
+          LEGACY_KEYSTORE_PASSWORD: ${{ secrets.LEGACY_KEYSTORE_PASSWORD }}
+          LEGACY_KEY_ALIAS: ${{ secrets.LEGACY_KEY_ALIAS }}
+          LEGACY_KEY_PASSWORD: ${{ secrets.LEGACY_KEY_PASSWORD }}
+          NEW_KEYSTORE_B64: ${{ secrets.NEW_KEYSTORE_B64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.NEW_KEYSTORE_PASSWORD }}
+          NEW_KEY_ALIAS: ${{ secrets.NEW_KEY_ALIAS }}
+          NEW_KEY_PASSWORD: ${{ secrets.NEW_KEY_PASSWORD }}
+          SIGNING_LINEAGE_B64: ${{ secrets.SIGNING_LINEAGE_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(ls app/build/outputs/apk/release/*-unsigned.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          UNSIGNED="$RUNNER_TEMP/aligned.apk"
+          ROT=$(jq -r '.rotationMinSdk' update/policy.json)
+          KEYS="$RUNNER_TEMP/keys"; mkdir -p "$KEYS"
+          printf '%s' "$LEGACY_KEYSTORE_B64" | base64 -d > "$KEYS/legacy.jks"
+          # The original key signs for Android 8.1 and older (they cannot rotate); with a lineage the new key signs for Android $ROT and newer.
+          if [ "$SIGN_MODE" = "rotated" ]; then
+            printf '%s' "$NEW_KEYSTORE_B64" | base64 -d > "$KEYS/new.jks"
+            printf '%s' "$SIGNING_LINEAGE_B64" | base64 -d > "$KEYS/lineage"
+            "$BT/apksigner" sign \
+              --ks "$KEYS/legacy.jks" --ks-key-alias "$LEGACY_KEY_ALIAS" --ks-pass env:LEGACY_KEYSTORE_PASSWORD --key-pass env:LEGACY_KEY_PASSWORD \
+              --next-signer \
+              --ks "$KEYS/new.jks" --ks-key-alias "$NEW_KEY_ALIAS" --ks-pass env:NEW_KEYSTORE_PASSWORD --key-pass env:NEW_KEY_PASSWORD \
+              --lineage "$KEYS/lineage" --rotation-min-sdk-version "$ROT" \
+              --out app/build/outputs/apk/release/app-release.apk "$UNSIGNED"
+          else
+            "$BT/apksigner" sign \
+              --ks "$KEYS/legacy.jks" --ks-key-alias "$LEGACY_KEY_ALIAS" --ks-pass env:LEGACY_KEYSTORE_PASSWORD --key-pass env:LEGACY_KEY_PASSWORD \
+              --out app/build/outputs/apk/release/app-release.apk "$UNSIGNED"
+          fi
+          rm -rf "$KEYS"
+          echo "Signed ($SIGN_MODE)."
+
+      - name: Check the APK (package, version, signing keys)
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -120,12 +196,22 @@ jobs:
           echo "$BADGE" | grep -q "versionName='$VERSION_NAME'" || { echo "::error::versionName mismatch"; exit 1; }
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/sig.txt"
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" "$RUNNER_TEMP/sig.txt" || { echo "::error::APK is not v2-signed"; exit 1; }
-          GOT=$(grep -m1 "certificate SHA-256 digest" "$RUNNER_TEMP/sig.txt" | awk '{print $NF}')
-          WANT=$(tr -d '[:space:]' < update/signing-cert.sha256)
-          if [ "$GOT" != "$WANT" ]; then
-            echo "::error::Signing key changed ($GOT, expected $WANT). Phones would refuse this update."; exit 1
+          # Which certificate does each Android version see? Ask apksigner to verify as that version.
+          cert_for() { "$BT/apksigner" verify --print-certs --min-sdk-version "$1" --max-sdk-version "$1" "$APK" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}'; }
+          LEGACY=$(tr -d '[:space:]' < update/legacy-cert.sha256)
+          ROT=$(jq -r '.rotationMinSdk' update/policy.json)
+          [ "$(cert_for 24)" = "$LEGACY" ] || { echo "::error::Android 7 sees a different certificate than the original key"; exit 1; }
+          [ "$(cert_for $((ROT-1)))" = "$LEGACY" ] || { echo "::error::Android below $ROT does not see the original key"; exit 1; }
+          if [ "$SIGN_MODE" = "rotated" ]; then
+            CUR=$(tr -d '[:space:]' < update/signing-cert.sha256)
+            [ "$(cert_for "$ROT")" = "$CUR" ] || { echo "::error::Android $ROT does not see the NEW certificate"; exit 1; }
+            [ "$(cert_for 34)" = "$CUR" ] || { echo "::error::Android 14 does not see the NEW certificate"; exit 1; }
+            [ "$CUR" != "$LEGACY" ] || { echo "::error::new and original certificates are the same"; exit 1; }
+            echo "Rotated: original key below Android $ROT, new key from Android $ROT."
+          else
+            [ "$(cert_for 34)" = "$LEGACY" ] || { echo "::error::bridge build must be signed only by the original key"; exit 1; }
+            echo "Bridge build: original key only."
           fi
-          echo "Signing key matches the permanent key."
 
       - name: Create version.json
         run: |

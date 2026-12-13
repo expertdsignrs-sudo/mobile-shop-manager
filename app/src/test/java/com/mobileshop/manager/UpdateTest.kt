@@ -4,6 +4,8 @@ import com.mobileshop.manager.update.ApkIdentity
 import com.mobileshop.manager.update.MetadataFetcher
 import com.mobileshop.manager.update.SecureHttp
 import com.mobileshop.manager.update.Sha256
+import com.mobileshop.manager.update.SignerInfo
+import com.mobileshop.manager.update.SigningPolicy
 import com.mobileshop.manager.update.UpdateConfig
 import com.mobileshop.manager.update.UpdateDecision
 import com.mobileshop.manager.update.UpdateException
@@ -128,13 +130,68 @@ class UpdateTest {
     // ---- APK identity
     @Test fun identityChecks() {
         val i = info(26)
-        val k = setOf("cert1")
+        val k = SignerInfo(setOf("cert1"))
         assertNull(ApkIdentity.problem("p.app", k, i, "p.app", 26, k))
         assertTrue(ApkIdentity.problem("p.app", k, i, "p.other", 26, k)!!.contains("different app"))
         assertTrue(ApkIdentity.problem("p.app", k, i, "p.app", 25, k)!!.contains("not the version"))
-        assertTrue(ApkIdentity.problem("p.app", k, i, "p.app", 26, setOf("cert2"))!!.contains("different key"))
+        assertTrue(ApkIdentity.problem("p.app", k, i, "p.app", 26, SignerInfo(setOf("cert2")))!!.contains("different key"))
         assertTrue(ApkIdentity.problem("p.app", k, i, null, 26, k)!!.contains("not a valid"))
-        assertNull(ApkIdentity.problem("p.app", k, i, "p.app", 26, emptySet())) // unreadable: Android enforces at install
+        assertNull(ApkIdentity.problem("p.app", k, i, "p.app", 26, SignerInfo.NONE)) // unpinned and unreadable: Android enforces at install
+    }
+
+    private val old = "a".repeat(64)
+    private val new = "b".repeat(64)
+    private val evil = "c".repeat(64)
+
+    @Test fun policyAllowsWhatEachAndroidVersionCanShow() {
+        val unpinned = SigningPolicy.of(old, "NOT-SET", 28)
+        assertEquals(setOf(old), unpinned.allowedFor(24))
+        assertEquals(setOf(old), unpinned.allowedFor(34))
+        val rotated = SigningPolicy.of(old, new, 28)
+        assertEquals(setOf(old, new), rotated.allowedFor(24))   // Android 7 / 8: cannot rotate, still shows the old certificate
+        assertEquals(setOf(old, new), rotated.allowedFor(27))
+        assertEquals(setOf(new), rotated.allowedFor(28))        // Android 9 and newer: only the new key
+        assertEquals(setOf(new), rotated.allowedFor(34))
+        assertTrue(SigningPolicy.of("", "", 28).allowedFor(30).isEmpty()) // nothing configured: no pin
+    }
+
+    @Test fun rotatedUpdateIsAcceptedByPhonesThatHaveTheOldKey() {
+        val i = info(30)
+        val installedOld = SignerInfo(setOf(old))
+        val rotatedApk = SignerInfo(setOf(new), setOf(old, new))           // new key, lineage old -> new
+        val allowed = SigningPolicy.of(old, new, 28).allowedFor(30)
+        assertNull(ApkIdentity.problem("p.app", installedOld, i, "p.app", 30, rotatedApk, allowed))
+        // Already rotated phone updating to the next rotated build.
+        assertNull(ApkIdentity.problem("p.app", SignerInfo(setOf(new), setOf(old, new)), i, "p.app", 30, rotatedApk, allowed))
+    }
+
+    @Test fun oldKeyAloneIsRefusedOnceTheNewKeyIsPinned() {
+        val i = info(30)
+        val oldOnly = SignerInfo(setOf(old))
+        val allowed = SigningPolicy.of(old, new, 28).allowedFor(30)
+        assertTrue(ApkIdentity.problem("p.app", oldOnly, i, "p.app", 30, oldOnly, allowed)!!.contains("official key"))
+        // ...but on Android 8.1 and older the same file is the only kind that can exist, so it is accepted there.
+        assertNull(ApkIdentity.problem("p.app", oldOnly, i, "p.app", 30, oldOnly, SigningPolicy.of(old, new, 28).allowedFor(26)))
+    }
+
+    @Test fun strangerWhoHoldsTheOldKeyCannotRotateToTheirOwnKey() {
+        val i = info(30)
+        val forged = SignerInfo(setOf(evil), setOf(old, evil)) // lineage signed with the public old key, current signer is the attacker's
+        val allowed = SigningPolicy.of(old, new, 28).allowedFor(30)
+        assertTrue(ApkIdentity.problem("p.app", SignerInfo(setOf(old)), i, "p.app", 30, forged, allowed)!!.contains("official key"))
+    }
+
+    @Test fun rotatedPhoneRefusesAnApkThatIsNotItsDescendant() {
+        val i = info(30)
+        val installedRotated = SignerInfo(setOf(new), setOf(old, new))
+        val oldOnly = SignerInfo(setOf(old))
+        // Unpinned build (policy not set): the continuity rule alone must still reject going back to the old key.
+        assertTrue(ApkIdentity.problem("p.app", installedRotated, i, "p.app", 30, oldOnly)!!.contains("different key"))
+    }
+
+    @Test fun pinnedBuildRefusesWhenTheDownloadedSignatureCannotBeRead() {
+        val allowed = SigningPolicy.of(old, new, 28).allowedFor(30)
+        assertTrue(ApkIdentity.problem("p.app", SignerInfo(setOf(old)), info(30), "p.app", 30, SignerInfo.NONE, allowed)!!.contains("Could not check"))
     }
 
     // ---- real downloads against a local server
