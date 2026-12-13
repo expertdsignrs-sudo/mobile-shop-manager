@@ -9,10 +9,13 @@ set -euo pipefail
 PKG=com.mobileshop.manager
 step() { echo; echo "=== $*"; }
 code_of() { adb shell dumpsys package "$PKG" | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2; }
+adb root >/dev/null 2>&1 || true; adb wait-for-device
+
 pull_db() { # $1 = output prefix
   adb shell am force-stop "$PKG"; sleep 2
   for suffix in "" "-wal" "-shm"; do
-    adb exec-out run-as "$PKG" cat "databases/mobile_shop.db$suffix" > "$1$suffix" 2>/dev/null || true
+    # The release build is not debuggable, so run-as is refused. The google_apis emulator image allows adb root.
+    adb exec-out "cat /data/data/$PKG/databases/mobile_shop.db$suffix 2>/dev/null" > "$1$suffix" || true
     [ -s "$1$suffix" ] || rm -f "$1$suffix"
   done
 }
@@ -42,10 +45,10 @@ NEW_CODE=$(code_of); echo "bridge versionCode=$NEW_CODE"
 [ "$NEW_CODE" -gt "$OLD_CODE" ] || { echo "FAIL: version did not increase"; exit 1; }
 
 step "4. Open the updated app (runs the real Room migrations 1 -> 7 on the old data)"
-adb logcat -c
+adb logcat -c || { sleep 3; adb logcat -c || true; }
 adb shell am start -n "$PKG/.MainActivity"; sleep 15
 adb logcat -d > "$WORK/logcat.txt" || true
-adb shell pidof "$PKG" > /dev/null || { echo "FAIL: app is not running after the update"; exit 1; }
+adb shell pidof "$PKG" > /dev/null || { echo "FAIL: app is not running after the update"; grep -iE "mobileshop|AndroidRuntime|FATAL|Process .* died" "$WORK/logcat.txt" | tail -30; exit 1; }
 no_crash
 
 step "5. Check the data left behind"
@@ -60,11 +63,11 @@ adb install -r "$ROTATED_APK" 2>&1 | tee "$WORK/rotated.txt"
 grep -q "Success" "$WORK/rotated.txt" || { echo "FAIL: Android refused the key-rotated update"; exit 1; }
 ROT_CODE=$(code_of); echo "rotated versionCode=$ROT_CODE"
 [ "$ROT_CODE" -gt "$NEW_CODE" ] || { echo "FAIL: rotated version did not increase"; exit 1; }
-adb logcat -c
+adb logcat -c || { sleep 3; adb logcat -c || true; }
 adb shell am start -n "$PKG/.MainActivity"; sleep 12
 adb logcat -d > "$WORK/logcat2.txt" || true
 cp "$WORK/logcat2.txt" "$WORK/logcat.txt"
-adb shell pidof "$PKG" > /dev/null || { echo "FAIL: rotated app is not running"; exit 1; }
+adb shell pidof "$PKG" > /dev/null || { echo "FAIL: rotated app is not running"; grep -iE "mobileshop|AndroidRuntime|FATAL|Process .* died" "$WORK/logcat.txt" | tail -30; exit 1; }
 no_crash
 pull_db "$WORK/after2.db"
 python3 tools/upgrade-test/verify_db.py "$WORK/after2.db"
