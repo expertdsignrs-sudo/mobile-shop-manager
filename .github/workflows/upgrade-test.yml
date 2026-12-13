@@ -73,8 +73,8 @@ jobs:
             echo "--- $f"; "$BT/apksigner" verify --verbose --print-certs "$W/$f.apk" | grep -E "Verified using|certificate SHA-256" | head -8
           done
           # The old build and the bridge build must carry the same certificate.
-          A=$("$BT/apksigner" verify --print-certs "$W/old.apk" | grep -m1 "SHA-256 digest")
-          B=$("$BT/apksigner" verify --print-certs "$W/bridge.apk" | grep -m1 "SHA-256 digest")
+          A=$("$BT/apksigner" verify --print-certs "$W/old.apk" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}')
+          B=$("$BT/apksigner" verify --print-certs "$W/bridge.apk" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}')
           [ "$A" = "$B" ] || { echo "::error::bridge build is not signed like the old build"; exit 1; }
           # From Android $ROT the rotated build must show a different certificate; below it, the original one.
           cert_for() { "$BT/apksigner" verify --print-certs --min-sdk-version "$1" --max-sdk-version "$1" "$W/rotated.apk" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}'; }
