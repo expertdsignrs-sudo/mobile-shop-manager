@@ -20,8 +20,11 @@ pull_db() { # $1 = output prefix
   done
 }
 no_crash() {
-  if grep -E "FATAL EXCEPTION|AndroidRuntime: " "$WORK/logcat.txt" | grep -q .; then
-    echo "FAIL: the app crashed"; grep -B2 -A12 "FATAL EXCEPTION" "$WORK/logcat.txt" | head -40; exit 1
+  if grep -E "FATAL EXCEPTION|Process: $PKG|AndroidRuntime: " "$WORK/logcat.txt" | grep -q .; then
+    echo "FAIL: the app crashed or the runtime reported an error"
+    grep -E "FATAL EXCEPTION|Process: $PKG|AndroidRuntime: " "$WORK/logcat.txt" | head -20
+    grep -A15 "FATAL EXCEPTION" "$WORK/logcat.txt" | head -40
+    exit 1
   fi
 }
 
