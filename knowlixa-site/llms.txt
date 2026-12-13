@@ -1,6 +1,6 @@
 # Knowlixa
 
-> Knowlixa builds practical software for small shops. Its first product, Mobile Shop Manager, is a free Android app for mobile phone shops: IMEI stock, sales, purchases, customer and supplier ledgers, expenses, cash and bank accounts, partner profit sharing, reports and invoices. Shop data stays on the phone.
+> Knowlixa builds practical software for small shops. Its first product, Mobile Shop Manager, is a free Android app for mobile phone shops: IMEI stock, sales, purchases, customer and supplier ledgers, expenses, cash and bank accounts, partner profit sharing, reports and invoices. Shop data stays on the phone. The app needs an account approved by the owner to sign in; the internet is used only for sign-in and update checks.
 
 Every page is also available as Markdown: send `Accept: text/markdown`, or add the `.md` file for the page.
 

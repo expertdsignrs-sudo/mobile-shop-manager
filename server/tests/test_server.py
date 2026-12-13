@@ -106,7 +106,7 @@ try:
     # find the id of Ali and approve
     st, page, _ = a.req('/admin/?f=all'); csrf = csrf_of(page)
     rows = re.findall(r'<strong>(.*?)</strong><br>(.*?)<br>.*?name="id" value="(\d+)"', page, re.S)
-    ali = [int(r[2]) for r in rows if r[0] == 'Ali Khan'][0]
+    ali = int(subprocess.check_output(['php', '-r', "require '%s/private/lib.php'; echo user_by_email('ali@example.com')['id'];" % ROOT], env=env))
     st, page, _ = a.req('/admin/', data={'csrf': csrf, 'act': 'approve', 'id': ali})
     check('approve works', 'Ali Khan: approved' in page, page[:300])
     check('delete needs the "sure" tick', 'Tick &quot;sure&quot;' in a.req('/admin/', data={'csrf': csrf, 'act': 'delete', 'id': ali})[1])

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mobile Shop Manager by Knowlixa</title>
-<meta name="description" content="Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android download. Your shop data stays on your own phone.">
+<meta name="description" content="Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android app (an approved account is needed to sign in). Your shop data stays on your own phone.">
 <meta name="theme-color" content="#0B1F3A">
 <link rel="canonical" href="https://knowlixa.com/">
 <link rel="alternate" type="text/markdown" href="/index.md">
@@ -82,7 +82,7 @@
     "Customer and supplier ledgers",
     "Cash and bank accounts",
     "Expenses and partner profit sharing",
-    "Returns, warranty and repairs",
+    "Customer returns",
     "PDF and Excel reports",
     "PIN lock and password-protected backups"
    ]
@@ -109,7 +109,7 @@
      "name": "Where is my shop data stored?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "On your phone only. The app uses the internet just to look for new versions."
+      "text": "On your phone only. The app uses the internet only to sign in to your account, to keep that sign-in valid, and to look for new versions. No shop records are sent."
      }
     },
     {
@@ -117,7 +117,7 @@
      "name": "Is it on the Play Store?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Not yet. For now it is downloaded from this page."
+      "text": "Not yet. For now it is downloaded from this page. You need an account approved by us to sign in."
      }
     },
     {
@@ -182,7 +182,7 @@ nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#"><span class="logo">MS</span>Mobile Shop Manager</a>
-    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a class="cta" href="/account/">Create account</a><a href="/admin/" rel="nofollow">Admin</a></nav>
+    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a class="cta" href="/account/">Create account</a></nav>
   </header>
 
   <div class="hero">
@@ -213,7 +213,7 @@ nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14
       <div class="card feat"><h3>Udhaar and ledgers</h3><p>Customer and supplier ledgers built from real payments, so the balances always add up.</p></div>
       <div class="card feat"><h3>Cash and bank</h3><p>Keep cash, bank and wallet accounts with opening balances, and choose which account each payment goes to.</p></div>
       <div class="card feat"><h3>Expenses and partners</h3><p>Rent and other expenses are taken out first. Profit is then split between partners by their share of the investment.</p></div>
-      <div class="card feat"><h3>Returns, warranty, repairs</h3><p>Handle returns and keep warranty and repair records against the right phone.</p></div>
+      <div class="card feat"><h3>Customer returns</h3><p>Take a returned phone back, put it back in stock and refund the customer from the right cash or bank account.</p></div>
       <div class="card feat"><h3>Reports and invoices</h3><p>PDF and Excel reports for any date range, and invoices with your shop name and logo.</p></div>
       <div class="card feat"><h3>Private by design</h3><p>PIN lock, a lockout after wrong PINs, and backups you can protect with a password. Nothing is uploaded.</p></div>
     </div>
@@ -222,20 +222,21 @@ nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14
   <section id="install">
     <h2>Install in three steps</h2>
     <ol class="steps">
+      <li><strong>Create an account</strong> at <a href="/account/">knowlixa.com/account</a>. The app only works with an approved account, and we approve it by hand.</li>
       <li><strong>Download the APK</strong> with the button above and open it.</li>
       <li><strong>Allow the install once.</strong> Android asks permission to install from your browser or file manager.</li>
-      <li><strong>Open the app and set your PIN.</strong> After that it tells you when a new version is ready.</li>
+      <li><strong>Open the app, sign in and set your PIN.</strong> After that it tells you when a new version is ready.</li>
     </ol>
     <p class="note">Already using the app? A new version installs over the old one and your data is kept. Take a backup first (Settings &rarr; Back up).</p>
   </section>
 
   <section id="faq">
     <h2>Questions</h2>
-    <details><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet just to look for new versions. See the <a href="privacy.html">privacy page</a>.</p></details>
+    <details><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet only to sign in to your account, to keep that sign-in valid, and to look for new versions. No shop records are sent. See the <a href="privacy.html">privacy page</a>.</p></details>
     <details><summary>Is the file genuine?</summary><p>Each release shows its SHA-256 checksum above. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p></details>
     <details><summary>Does it update by itself?</summary><p>It tells you when a new version is available and downloads it on your tap. Android always asks you to confirm the install, so it is never silent.</p></details>
     <details><summary>What if I change phones?</summary><p>Make a backup from Settings and restore it on the new phone. You can add a password to the backup file.</p></details>
-    <details><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page.</p></details>
+    <details><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page. An approved account is needed to sign in.</p></details>
   </section>
 
   <footer>
@@ -276,7 +277,7 @@ nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14
           return Promise.resolve(reply({
             name: 'Mobile Shop Manager', publisher: 'Knowlixa', platform: 'Android 7.0 or newer', price: 'Free',
             summary: 'IMEI stock, sales, purchases, customer and supplier ledgers, expenses, cash and bank accounts, partner profit sharing, reports and invoices for a mobile phone shop.',
-            data: 'Shop data stays on the phone. The app only contacts the internet to look for updates.',
+            data: 'Shop data stays on the phone. The app contacts the internet only to sign in to your account and to look for updates.',
             download: 'https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest',
             privacy: 'https://knowlixa.com/privacy.html', llms: 'https://knowlixa.com/llms.txt'
           }));

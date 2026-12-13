@@ -1,6 +1,6 @@
 # Issue register (Phase 1 audit)
 
-Status after milestone M4 (schema v7, backup v6). P0 = wrong money / lost data, P1 = broken business flow, P2 = missing feature, P3 = polish.
+Status checked against the code on the `hardening-review` branch (schema v7, backup v6). P0 = wrong money / lost data, P1 = broken business flow, P2 = missing feature, P3 = polish.
 
 | # | Pri | Issue found in the audit | Status |
 |---|-----|--------------------------|--------|
@@ -13,7 +13,7 @@ Status after milestone M4 (schema v7, backup v6). P0 = wrong money / lost data, 
 | 7 | P1 | Old data had no payments/parties | FIXED (M1): migration 2->3 builds cash account, receipts, customers, suppliers (SQL checked against what Room generates in CI; not run on a real SQLite in the repo's tests); v1 backups upgrade the same way |
 | 8 | P1 | Backup missed ledger data | FIXED (M1): backup format v2 |
 | 9 | P1 | One item per sale (no multi-item invoice) | FIXED (M2): invoice with several items, saved all-or-nothing, one payment spread over the lines. Multi-item *purchases* still one item each (OPEN) |
-| 10 | P1 | Returns / refunds | FIXED (M2): units back to stock, bill and profit shrink, refund paid from cash. Warranty/repair tracking and returns to suppliers OPEN |
+| 10 | P1 | Returns / refunds | FIXED (M2): units back to stock, bill and profit shrink, refund paid from cash. Returns to suppliers OPEN. Warranty and repair tracking is NOT part of the app (it is a shop manager, not a repair-shop app) and is not planned |
 | 10b | P1 | Per-IMEI cost | OK: every IMEI phone is its own stock row with its own cost; bulk items use weighted-average cost |
 | 11 | P1 | No expenses, no net profit | FIXED (M3): expenses by category paid from an account, net profit = gross profit - expenses, per month |
 | 12 | P1 | Partner profit ignored expenses; no monthly distribution | FIXED (M3): expenses spread over partners in proportion to their profit share; partners' net shares + shop share = net profit exactly; payouts limited to what is due and come out of cash. Capital accounts (partner capital in/out) and fixed-percentage shop-wide partnerships OPEN |
@@ -28,10 +28,20 @@ Status after milestone M4 (schema v7, backup v6). P0 = wrong money / lost data, 
 | 25 | P2 | PDF / Excel export with date range | FIXED (M4): 12 reports (Settings > Export reports). Excel is a real .xlsx |
 | 26 | P3 | Same-name customers without phone share one ledger line | KNOWN: documented, enter the phone number to separate them |
 | 27 | P3 | A return counts in the month of the original sale (closed months do not move) | POLICY, documented |
-| 14 | P2 | Restore not yet tested on a real phone; no safety copy / PIN before restore | OPEN: M5 |
-| 15 | P2 | Only one cash account is created automatically; no screen to add bank accounts or set opening balances | OPEN (small, M2) |
+| 14 | P2 | Restore: no safety copy / PIN before restore | FIXED in code: PIN is asked before a restore and a `before-restore-*` safety copy is kept. Still not tested on a real phone |
+| 15 | P2 | Only one cash account is created automatically; no screen to add bank accounts or set opening balances | FIXED: Accounts screen adds bank/wallet accounts and sets opening balances |
 | 16 | P2 | Migrated purchases are *assumed* paid in cash (old app did not record it); cash may show negative until an opening balance is set | KNOWN, documented |
-| 15b | P2 | Opening balances for customers/suppliers (`setPartyOpening`) have no screen | OPEN: M5 |
+| 15b | P2 | Opening balances for customers/suppliers (`setPartyOpening`) have no screen | OPEN: the repository function exists, no screen calls it |
 | 17 | P3 | No cloud sync, no fingerprint unlock | NOT BUILT |
 
-Testing limits: business rules, migration SQL and backup are tested by automated tests (91 passing). The screens compile in CI but have not been tapped through on a phone.
+Testing limits: business rules, migration SQL and backup are covered by about 200 automated test methods (unit tests run in CI on every push; the count is the number of `@Test` methods, check the CI log for the current pass count). The screens compile in CI but have not been tapped through on a phone.
+
+## Hardening review (branch `hardening-review`)
+
+| # | Pri | Issue | Status |
+|---|-----|-------|--------|
+| 28 | P0 | Release signing key and password were public in the repository | CODE FIXED: keystore removed from the tree, release builds are unsigned until signed from GitHub Secrets, debug builds use `.debug` id. The old key stays in git history and must be rotated by the owner: see `docs/KEY_ROTATION.md` (manual steps, not done) |
+| 29 | P1 | Whole app closed when the account expired or was blocked | FIXED in code: read-only mode. Writes are refused in `ShopRepository` (tests: `ReadOnlyTest`); viewing, backup and exports stay available; PIN lock unchanged |
+| 30 | P1 | No password reset or change | FIXED in code: admin one-time temporary password (ends all sign-ins, forces a change) and "Change my password" on knowlixa.com/account; both audited, passwords never logged |
+| 31 | P1 | Login lock-out by anyone who knows an email; admin cookie survived password change; email enumeration at registration; spoofable client address | FIXED in code: limits per email+address, per address and a high per-email ceiling; admin cookie epoch; same answer for new and existing emails; `client_ip()` trusts X-Forwarded-For only from trusted proxies. Server not updated until the files are uploaded |
+| 32 | P2 | Website claimed warranty and repair tracking and "internet only for updates" | FIXED in the site files on this branch; the live site is updated only after upload |
