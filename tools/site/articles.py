@@ -1,7 +1,86 @@
 # One entry per blog article, newest first. "write today's blog" = add a new dict at the top, then run: python3 tools/site/blog.py
 ARTICLES = [
 {
+ "slug": "pta-tax-imei-check-pakistan-phone-shops",
+ "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
+ "date": "2026-12-14",
+ "date_human": "14 December 2026",
+ "main_keyword": "PTA tax IMEI check",
+ "keywords": ["PTA tax IMEI check", "how to check PTA tax Pakistan", "check IMEI before buying phone Pakistan", "PTA approved phone check", "DIRBS registration", "mobile shop record keeping", "FBR mobile phone tax"],
+ "title": "PTA Tax IMEI Check in Pakistan: A Guide for Phone Shops",
+ "desc": "PTA tax IMEI check in Pakistan: what a phone shop should verify before buying or selling a phone, who charges the tax, and how to keep IMEI records.",
+ "h1": "PTA Tax IMEI Check in Pakistan: A Practical Guide for Mobile Phone Shops",
+ "card": "What to verify before you buy or sell a phone in Pakistan, who charges the tax, and how to keep an IMEI record that protects your shop.",
+ "img": "/img/stock.webp",
+ "img_alt": "The Stock screen of Mobile Shop Manager listing phones with their IMEI and price",
+ "intro": "Every phone shop in Pakistan hears the same question sooner or later: \"Is this phone PTA approved? Has the tax been paid?\" Without a habit of <strong>PTA tax IMEI check</strong>, one wrong phone can cost a shop money and its good name. This guide explains in plain English what to check, who is responsible for what, and how to keep an IMEI record. It is useful for shop owners, for overseas Pakistanis who buy phones for family, and for anyone who wants to understand how phone registration works in Pakistan.",
+ "body": """
+<h2>How PTA, FBR and the IMEI fit together</h2>
+<p>A phone is identified by its <strong>IMEI number</strong>. PTA runs the registration system, called DIRBS. According to a ProPakistani report of August 2026, a PTA official told a Senate committee that PTA does not charge mobile phone tax. The <strong>FBR</strong> charges and collects it, and the FBR sets a phone's tax through its IMEI.</p>
+<p>The same report says the registration system does not tell new and used phones apart for tax purposes. For a shop the point is simple: <strong>the phone's IMEI must be registered in the right category and its tax must be paid.</strong></p>
+
+<h2>What to check before you buy or sell a phone</h2>
+<ul>
+<li><strong>Write down the IMEI.</strong> Dial <code>*#06#</code> to see it on the phone. It should match the box and the label on the device.</li>
+<li><strong>Check the status on PTA's official website or official channel.</strong> The way to check can change, so confirm the current method on the official PTA site.</li>
+<li><strong>Look at the category.</strong> A PTA advisory reported by The News in February 2025 said a phone should be registered under the correct CNIC or passport category.</li>
+<li><strong>Pay tax only through authorised banking channels.</strong> The same advisory warned about fraudulent intermediaries.</li>
+<li><strong>Keep the box and accessories complete.</strong> It helps the buyer trust that the phone is genuine.</li>
+</ul>
+<div class="note"><p><strong>Important:</strong> tax amounts, deadlines (for example a 60-day window) and rules change. Confirm any number or date with the official FBR and PTA websites before you quote it to a customer.</p></div>
+
+<h2>Instalments for PTA tax</h2>
+<p>A ProPakistani report of 23 June 2026 said the Finance Bill 2026-27 allows PTA tax on imported phones to be paid in instalments. According to the report, the procedure was still to be notified and all instalments had to be paid before the end of the financial year in which the phone was imported. <strong>Check how this works today before you promise it to a customer.</strong></p>
+
+<h2>Why a shop needs its own IMEI record</h2>
+<p>A customer returns a month later and says the phone has a problem or the network stopped working. If you cannot show when you bought the phone, from whom, and to whom you sold it, the argument drags on. A few notes prevent that.</p>
+<h3>When you buy</h3>
+<ul>
+<li>Model, colour, storage and IMEI.</li>
+<li>Seller, purchase price and date.</li>
+<li>The date you checked the tax status.</li>
+</ul>
+<h3>When you sell</h3>
+<ul>
+<li>Buyer's name and phone number.</li>
+<li>Selling price and date.</li>
+<li>If it is on credit (udhaar), the due date and the balance.</li>
+</ul>
+
+<h2>Credit and profit depend on the same record</h2>
+<p>When the IMEI, purchase price and selling price sit in one place, the profit on each phone is easy to see. When the customer's credit balance is kept there too, nobody has to rely on memory or a paper register to know who owes what.</p>
+
+<h2>Keeping it all in one place</h2>
+<p><a href="/#features">Mobile Shop Manager</a> is built for this. You can enter each phone's <strong>IMEI in stock</strong>, keep a <strong>credit ledger</strong> for every customer, and see <strong>profit</strong> in the reports. To be clear: the app keeps your records, it does not check PTA or FBR tax status for you. You still check that on the official site. The app is a free Android download and you need an account we have approved to sign in. See the <a href="/#download">download section</a>, <a href="/account/">ask for an account</a>, or read <a href="/about.html">about us</a>.</p>
+
+<h2>Summary</h2>
+<ul>
+<li>The FBR charges the tax, PTA handles registration, and the IMEI links them.</li>
+<li>Check the IMEI and tax status on an official source before you buy or sell.</li>
+<li>Record IMEI, purchase, sale and credit for every phone.</li>
+<li>Rules change, so confirm figures and dates on the official sites.</li>
+</ul>
+""",
+ "faq": [
+  ("Who charges mobile phone tax in Pakistan, PTA or FBR?", "According to a ProPakistani report of August 2026, a PTA official said PTA does not charge the tax. The FBR charges and collects it, and PTA registers devices through DIRBS."),
+  ("Is the tax different for new and used phones?", "The same report says the registration system does not tell new and used phones apart for tax purposes. Customs duty is calculated separately. Check the FBR website for amounts."),
+  ("Can PTA tax be paid in instalments?", "A June 2026 ProPakistani report said the Finance Bill 2026-27 allows instalments for imported phones, with the details to be notified later. Confirm the current rules on an official source."),
+  ("Does Mobile Shop Manager check PTA tax status?", "No. It records your phones' IMEI, purchases, sales, credit and profit. You check PTA or FBR status on the official website."),
+ ],
+ "sources": [
+  ("ProPakistani: PTA confirms tax on old and new phones is still the same (21 Aug 2026)", "https://propakistani.pk/2026/08/21/pta-confirms-tax-on-old-and-new-phones-is-still-the-same/"),
+  ("ProPakistani: Govt officially confirms installment plans for PTA tax (23 June 2026)", "https://propakistani.pk/2026/06/23/govt-officially-confirms-installment-plans-for-pta-tax/"),
+  ("The News: PTA warns mobile buyers to verify FBR tax compliance before purchase (Feb 2025)", "https://thenews.com.pk/print/1280450-pta-warns-mobile-buyers-to-verify-fbr-tax-compliance-before-purchase"),
+ ],
+ "social": {
+  "headline": "Selling phones in Pakistan? Check the IMEI first.",
+  "text": "Who charges phone tax in Pakistan, what to verify before you buy or sell, and how to keep an IMEI record. A plain-English guide for phone shops: https://knowlixa.com/blog/pta-tax-imei-check-pakistan-phone-shops.html",
+  "tags": "#PTA #IMEI #Pakistan #MobileShop #MobileShopManager",
+ },
+},
+{
  "slug": "pta-tax-imei-check-kaise-karein",
+ "lang": "ur-Latn", "alt": "pta-tax-imei-check-pakistan-phone-shops",
  "date": "2026-12-14",
  "date_human": "14 December 2026",
  "main_keyword": "PTA tax IMEI check",
