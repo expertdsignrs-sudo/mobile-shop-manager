@@ -2,6 +2,7 @@ package com.mobileshop.manager
 
 import com.mobileshop.manager.data.ShopRepository
 import com.mobileshop.manager.domain.ProductData
+import com.mobileshop.manager.domain.PurchaseData
 import com.mobileshop.manager.domain.SaleData
 
 /** DEMO BUILD ONLY. Fills an empty database with invented sample shop data so screenshots can be taken. Never released. */
@@ -33,19 +34,22 @@ object DemoSeed {
             P("iPhone", "11", 4, 64, "White", "35693803564392", 82000, 91000)
         )
         val ids = ArrayList<Pair<P, String>>()
-        phones.forEach { p ->
+        // Accessories first so the newest-first Stock list starts with phones.
+        repo.recordPurchase(PurchaseData(null, ProductData("Charger", "20W Fast", 0, 0, "White", null, null, 900, 1500, 40), 40, 900, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
+        repo.recordPurchase(PurchaseData(null, ProductData("Earbuds", "Wireless Pro", 0, 0, "Black", null, null, 1400, 2400, 25), 25, 1400, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
+        phones.forEachIndexed { k, p ->
             val im = imei(p.body)
-            repo.addProduct(ProductData(p.brand, p.model, p.ram, p.rom, p.colour, im, null, p.cost, p.sell, 1))
+            // The first phone is bought on credit: 20,000 paid, the rest owed to the supplier.
+            repo.recordPurchase(PurchaseData(null, ProductData(p.brand, p.model, p.ram, p.rom, p.colour, im, null, p.cost, p.sell, 1), 1, p.cost,
+                "Al-Madina Traders", "03001112222", now - 5 * day, "", if (k == 1) 40000L else null))
             ids += p to im
         }
-        repo.addProduct(ProductData("Charger", "20W Fast", 0, 0, "White", null, null, 900, 1500, 40))
-        repo.addProduct(ProductData("Earbuds", "Wireless Pro", 0, 0, "Black", null, null, 1400, 2400, 25))
         val all = repo.exportAll().products
         fun idOf(im: String) = all.first { it.imei1 == im }.id
         // Sales over the last days; some customers still owe money (udhaar).
         suspend fun sale(i: Int, paid: Long, who: String, phone: String, ago: Long) {
             val (p, im) = ids[i]
-            repo.recordSale(SaleData(idOf(im), 1, p.sell, paid, who, phone, im, now - ago * day / 4, ""))
+            repo.recordSale(SaleData(idOf(im), 1, p.sell, paid, who, phone, im, now - ago * 20 * 60_000L, ""))
         }
         sale(0, 42500, "Walk-in", "", 1)
         sale(2, 20000, "Usman Ali", "03001234567", 2)

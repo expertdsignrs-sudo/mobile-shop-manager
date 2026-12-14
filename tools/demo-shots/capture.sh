@@ -30,9 +30,10 @@ shot() { sleep 3; adb exec-out screencap -p > "$OUT/$1.png"; echo "saved $1"; }
 shot 1-home
 tap_text "Stock"; shot 2-stock
 tap_text "Sales"; shot 3-sales
-tap_text "Reports"; shot 4-reports
-tap_text "Home"; sleep 2; tap_text "Accounts & ledgers"; shot 5-accounts
-adb shell input swipe 540 1700 540 700 300; shot 5b-accounts-scrolled
+tap_text "Reports"; tap_text "Monthly"; shot 4-reports
+tap_text "Home"; sleep 2; adb shell input swipe 540 1500 540 500 300; sleep 1; tap_text "Accounts & ledgers"; shot 5-accounts
+tap_text "Usman Ali"; shot 5b-ledger
+adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap_text "Day close"; shot 6-dayclose
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap_text "Stock"; sleep 2
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/stock_ui.xml" >/dev/null 2>&1
