@@ -34,6 +34,7 @@ tap_text "Stock"; shot 2-stock
 tap_text "Sales"; shot 3-sales
 tap_text "Reports"; tap_text "Monthly"; shot 4-reports
 tap_text "Home"; sleep 2; adb shell input swipe 540 1500 540 500 300; sleep 1; tap_text "Accounts & ledgers"; shot 5-accounts
+tap_text "Customers"; shot 5c-customers
 tap_text "Usman Ali"; shot 5b-ledger
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap_text "Day close"; shot 6-dayclose
