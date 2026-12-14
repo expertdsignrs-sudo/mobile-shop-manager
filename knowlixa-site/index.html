@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.className="js"</script>
 <title>Mobile Shop Manager by Knowlixa</title>
 <meta name="description" content="Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android app (an approved account is needed to sign in). Your shop data stays on your own phone.">
-<meta name="theme-color" content="#0B1F3A">
+<meta name="theme-color" content="#FBFAF6">
 <link rel="canonical" href="https://knowlixa.com/">
 <link rel="alternate" type="text/markdown" href="/index.md">
 <link rel="describedby" type="text/plain" href="/llms.txt">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Mobile Shop Manager by Knowlixa"><meta property="og:description" content="IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Your shop data stays on your own phone."><meta property="og:url" content="https://knowlixa.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Mobile Shop Manager by Knowlixa"><meta property="og:description" content="Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android app (an approved account is needed to sign in). Your shop data stays on your own phone."><meta property="og:url" content="https://knowlixa.com/">
+<link rel="stylesheet" href="/site.css">
 <script type="application/ld+json">{
  "@context": "https://schema.org",
  "@graph": [
@@ -99,7 +101,7 @@
     "@id": "https://knowlixa.com/#mobile-shop-manager"
    },
    "inLanguage": "en",
-   "dateModified": "2026-12-12"
+   "dateModified": "2026-12-14"
   },
   {
    "@type": "FAQPage",
@@ -132,119 +134,130 @@
   }
  ]
 }</script>
-
-<style>
-  :root{--navy:#0B1F3A;--navy2:#13294B;--navy3:#0D2342;--gold:#D4A63A;--gold2:#E8C46A;--text:#EAF0F8;--muted:#9FB0C8;--line:#27406A;--ink:#1a1405}
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--navy);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  a{color:var(--gold)}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
-  header.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0;flex-wrap:wrap;gap:6px 12px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none}
-  .logo{width:34px;height:34px;border-radius:9px;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:15px}
-  nav a{color:var(--muted);text-decoration:none;margin-left:14px;font-size:.92rem;white-space:nowrap}
-  nav a:hover{color:var(--gold)}
-  .hero{padding:40px 0 28px;display:grid;gap:28px}
-  .eyebrow{color:var(--gold);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
-  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:.3em 0 .4em}
-  h1 em{font-style:normal;color:var(--gold)}
-  .lead{color:var(--muted);font-size:1.1rem;max-width:34em}
-  .urdu{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;direction:rtl;color:var(--gold2);font-size:1.15rem;line-height:2;margin:.4em 0 0}
-  .btn{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;padding:14px 24px;border-radius:12px;border:0;font-size:1rem}
-  .btn:hover{background:var(--gold2)}
-  .btn[aria-disabled=true]{opacity:.55;pointer-events:none}
-  .btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold);margin-left:8px}
-  .card{background:var(--navy2);border:1px solid var(--line);border-radius:18px;padding:22px}
-  .dl small{display:block;color:var(--muted)}
-  #ver{font-weight:700;font-size:1.15rem}
-  #sha{font-size:.8rem;color:var(--muted);word-break:break-all;margin-top:10px}
-  #notes{white-space:pre-wrap;background:var(--navy3);border-radius:10px;padding:12px;margin:12px 0 0;font:inherit;font-size:.9rem;color:var(--text)}
-  section{padding:30px 0}
-  h2{font-size:1.5rem;margin:0 0 .3em}
-  h2 + p{color:var(--muted);margin-top:0}
-  .grid{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-  .feat h3{margin:0 0 .3em;font-size:1.05rem;color:var(--gold)}
-  .feat p{margin:0;color:var(--muted);font-size:.95rem}
-  ol.steps{counter-reset:s;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
-  ol.steps li{counter-increment:s;background:var(--navy2);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative}
-  ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;display:grid;place-items:center}
-  details{background:var(--navy2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
-  summary{cursor:pointer;font-weight:600}
-  details p{color:var(--muted);margin:.6em 0 0}
-  .note{border-left:3px solid var(--gold);padding:8px 14px;color:var(--muted);background:var(--navy3);border-radius:0 10px 10px 0;margin-top:18px}
-  footer{border-top:1px solid var(--line);margin-top:30px;padding:24px 0 48px;color:var(--muted);font-size:.9rem}
-  @media(min-width:860px){.hero{grid-template-columns:1.2fr .9fr;align-items:center;padding-top:64px}}
-  @media(max-width:520px){nav{display:flex;flex-wrap:wrap;gap:2px 0}nav a{margin:0 14px 0 0}.btn.ghost{margin:10px 0 0}}
-nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14px;border-radius:999px;margin-left:12px}nav a.cta:hover{color:var(--ink);background:var(--gold2)}</style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="#"><span class="logo">MS</span>Mobile Shop Manager</a>
-    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a class="cta" href="/account/">Create account</a></nav>
-  </header>
+<header class="site-header"><div class="wrap bar"><a class="brand" href="/"><span class="mark" aria-hidden="true">MS</span>Mobile Shop Manager</a><nav class="nav" aria-label="Main"><a href="/features.html">Features</a><a href="/download.html">Download</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></nav><details class="menu"><summary>Menu</summary><nav aria-label="Main menu"><a href="/features.html">Features</a><a href="/download.html">Download</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></nav></details></div></header>
+<main>
 
-  <div class="hero">
-    <div>
-      <div class="eyebrow">For mobile phone shops &middot; Android</div>
-      <h1>Every phone, every rupee, <em>in your pocket.</em></h1>
-      <p class="lead">Track each phone by IMEI from purchase to sale. Keep customer and supplier ledgers, expenses, cash and bank balances, and partner profit in one place. Your shop data stays on your own phone.</p>
-      <p class="urdu">آپ کی دکان کا پورا حساب، آپ کے اپنے فون پر۔</p>
-      <p style="margin-top:22px"><a class="btn" href="#download">Download for Android</a><a class="btn ghost" href="privacy.html">Privacy</a></p>
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow">For mobile phone shops &middot; Android</div>
+    <h1>Your mobile shop&rsquo;s accounts, on your phone</h1>
+    <p class="lead">Know every phone by its IMEI, every customer who still owes you, and what you really earned today.</p>
+    <div class="actions">
+      <a class="btn main" href="#download">Download for Android</a>
+      <a class="btn alt" href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager." rel="noopener">Message us on WhatsApp</a>
     </div>
+    <p class="fine">Free &middot; Needs an account that we approve &middot; Your shop records stay on your phone</p>
+  </div>
+  <div class="phone big"><img src="/img/home.webp" width="360" height="612" alt="Mobile Shop Manager home screen showing today's sales, profit and recent transactions" fetchpriority="high"></div>
+</div>
 
-    <div class="card dl" id="download">
-      <small>Latest version</small>
-      <div id="ver">Checking the latest version…</div>
-      <p style="margin:14px 0 0"><a id="dl" class="btn" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a></p>
-      <div id="sha"></div>
-      <pre id="notes" hidden></pre>
+<section class="tint" id="problems">
+  <div class="wrap">
+    <div class="kicker">Sound familiar?</div>
+    <h2>Three things that cost a shop money</h2>
+    <div class="problems">
+      <div class="prob rise"><h3>Udhaar gets forgotten</h3><p class="ask">Who owes you, and how much, and since when?</p>
+        <p class="fix">Every customer has a ledger built from real payments. <b>Send a WhatsApp reminder</b> straight from it.</p></div>
+      <div class="prob rise"><h3>An IMEI is hard to find</h3><p class="ask">The customer is waiting and the number is on a slip somewhere.</p>
+        <p class="fix">Each phone is its own record. <b>Search or scan the IMEI</b> and see whether it is in stock, sold, and for how much.</p></div>
+      <div class="prob rise"><h3>Profit is a guess</h3><p class="ask">Cash is in the drawer, but is the shop really making money?</p>
+        <p class="fix">Sales, purchases and expenses meet in one place, so you see <b>profit for the day and the month</b>, not a feeling.</p></div>
     </div>
   </div>
+</section>
 
-  <section id="features">
-    <h2>What it does</h2>
-    <p>Built around how a phone shop actually works.</p>
-    <div class="grid">
-      <div class="card feat"><h3>IMEI stock</h3><p>Each phone is its own record. See what is unsold, what it cost and what it sold for. Scan the IMEI barcode on the box with the camera.</p></div>
-      <div class="card feat"><h3>Fast sales</h3><p>Pick the phone, enter the price, take the payment. Stock, customer ledger, cash and profit all update together.</p></div>
-      <div class="card feat"><h3>Purchases and suppliers</h3><p>Record what you buy and what you still owe each supplier. Part payments are tracked until the balance is clear.</p></div>
-      <div class="card feat"><h3>Udhaar and ledgers</h3><p>Customer and supplier ledgers built from real payments, so the balances always add up.</p></div>
-      <div class="card feat"><h3>Cash and bank</h3><p>Keep cash, bank and wallet accounts with opening balances, and choose which account each payment goes to.</p></div>
-      <div class="card feat"><h3>Expenses and partners</h3><p>Rent and other expenses are taken out first. Profit is then split between partners by their share of the investment.</p></div>
-      <div class="card feat"><h3>Customer returns</h3><p>Take a returned phone back, put it back in stock and refund the customer from the right cash or bank account.</p></div>
-      <div class="card feat"><h3>Reports and invoices</h3><p>PDF and Excel reports for any date range, and invoices with your shop name and logo.</p></div>
-      <div class="card feat"><h3>Private by design</h3><p>PIN lock, a lockout after wrong PINs, and backups you can protect with a password. Nothing is uploaded.</p></div>
-    </div>
-  </section>
+<section id="features">
+  <div class="wrap">
+    <div class="kicker">What you get</div>
+    <h2>Built around how a phone shop works</h2>
 
-  <section id="install">
-    <h2>Install in three steps</h2>
-    <ol class="steps">
-      <li><strong>Create an account</strong> at <a href="/account/">knowlixa.com/account</a>. The app only works with an approved account, and we approve it by hand.</li>
-      <li><strong>Download the APK</strong> with the button above and open it.</li>
-      <li><strong>Allow the install once.</strong> Android asks permission to install from your browser or file manager.</li>
-      <li><strong>Open the app, sign in and set your PIN.</strong> After that it tells you when a new version is ready.</li>
+    <div class="feature rise"><div><h3>Stock by IMEI</h3><p>Every phone is tracked on its own, from the day you buy it until the day it is sold.</p>
+      <ul><li>Scan the IMEI barcode with the camera</li><li>See what is unsold, what it cost and what it sold for</li></ul></div>
+      <div class="shot"><div class="phone"><img src="/img/stock.webp" width="360" height="612" alt="The Stock screen listing phones with their IMEI and price" loading="lazy" decoding="async"></div></div></div>
+
+    <div class="feature rise"><div><h3>Sales and invoices</h3><p>Pick the phone, enter the price, take the payment. Stock, the customer&rsquo;s ledger, cash and profit all update together.</p>
+      <ul><li>Part payments are fine; the rest becomes udhaar</li><li>Invoices carry your shop name</li></ul></div>
+      <div class="shot"><div class="phone"><img src="/img/sales.webp" width="360" height="612" alt="The Sales screen listing recent sales" loading="lazy" decoding="async"></div></div></div>
+
+    <div class="feature rise"><div><h3>Udhaar ledgers</h3><p>See every customer and supplier balance in one list, and open any of them to see exactly how it was made.</p>
+      <ul><li>Customers who owe you, suppliers you owe</li><li>Cash, bank and wallet accounts side by side</li></ul></div>
+      <div class="shot"><div class="phone"><img src="/img/ledger.webp" width="360" height="612" alt="A customer ledger listing sales and payments, with WhatsApp reminder buttons in Urdu and English" loading="lazy" decoding="async"></div></div></div>
+
+    <div class="feature rise"><div><h3>Reports</h3><p>Sales, purchases, expenses and profit for any period, ready to share or print.</p>
+      <ul><li>PDF and Excel export</li><li>Partner profit split by share</li></ul></div>
+      <div class="shot"><div class="phone"><img src="/img/reports.webp" width="360" height="612" alt="The Reports screen" loading="lazy" decoding="async"></div></div></div>
+  </div>
+</section>
+
+<section id="video" hidden>
+  <div class="wrap"><div class="kicker">30 seconds</div><h2>See it working</h2>
+    <div class="video-box"><video controls preload="none" playsinline muted aria-label="A 30-second tour of Mobile Shop Manager"></video></div></div>
+</section>
+
+<section class="tint" id="trust">
+  <div class="wrap trust">
+    <div><div class="kicker">Who makes it</div><h2>Made in Arifwala, used in a real shop</h2>
+      <p class="who">I am Ghulam Fareed. I co-own Mobile Zone in Arifwala and built Mobile Shop Manager for my own shop. If something does not work for your shop, you talk to me, not a call centre.</p></div>
+    <dl class="facts">
+      <div><dt>Where your data lives</dt><dd>On your phone. No shop records are sent to us.</dd></div>
+      <div><dt>What uses the internet</dt><dd>Signing in to your account and checking for new versions. Nothing else.</dd></div>
+      <div><dt>Backups</dt><dd>You make them from Settings and can protect the file with a password.</dd></div>
+      <div><dt>Phone</dt><dd><a href="tel:+923151053057">0315 1053057</a></dd></div>
+      <div><dt>WhatsApp</dt><dd><a href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager." rel="noopener">Message on WhatsApp</a></dd></div>
+      <div><dt>Email</dt><dd><a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="kicker">How to start</div><h2>Four steps</h2>
+    <ol class="start">
+      <li><b>Download</b><span>Get the APK from this page and allow the install once.</span></li>
+      <li><b>Create an account</b><span>Ask for one at <a href="/account/">knowlixa.com/account</a>.</span></li>
+      <li><b>Wait for approval</b><span>We approve each account by hand. Then it is ready.</span></li>
+      <li><b>Sign in</b><span>Open the app, sign in and set your PIN.</span></li>
     </ol>
-    <p class="note">Already using the app? A new version installs over the old one and your data is kept. Take a backup first (Settings &rarr; Back up).</p>
-  </section>
+  </div>
+</section>
 
-  <section id="faq">
+<section class="tint" id="faq">
+  <div class="wrap">
     <h2>Questions</h2>
-    <details><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet only to sign in to your account, to keep that sign-in valid, and to look for new versions. No shop records are sent. See the <a href="privacy.html">privacy page</a>.</p></details>
-    <details><summary>Is the file genuine?</summary><p>Each release shows its SHA-256 checksum above. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p></details>
-    <details><summary>Does it update by itself?</summary><p>It tells you when a new version is available and downloads it on your tap. Android always asks you to confirm the install, so it is never silent.</p></details>
-    <details><summary>What if I change phones?</summary><p>Make a backup from Settings and restore it on the new phone. You can add a password to the backup file.</p></details>
-    <details><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page. An approved account is needed to sign in.</p></details>
-  </section>
+    <details class="q"><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet only to sign in to your account, to keep that sign-in valid, and to look for new versions. No shop records are sent. See the <a href="/privacy.html">privacy page</a>.</p></details>
+    <details class="q"><summary>Why do I need an account?</summary><p>Each shop is approved by hand before it can use the app. You ask for an account on this site, and once it is approved you sign in on your phone.</p></details>
+    <details class="q"><summary>Is the file genuine?</summary><p>Each release shows its SHA-256 checksum. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p></details>
+    <details class="q"><summary>Does it update by itself?</summary><p>It tells you when a new version is available and downloads it when you tap. Android always asks you to confirm the install, so it is never silent.</p></details>
+    <details class="q"><summary>What if I change phones?</summary><p>Make a backup from Settings and restore it on the new phone. You can add a password to the backup file.</p></details>
+    <details class="q"><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page.</p></details>
+  </div>
+</section>
 
-  <footer>
-    &copy; Knowlixa &middot; <a href="/about.html">About</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/privacy.html">Privacy policy</a> &middot; <a href="/llms.txt">llms.txt</a> &middot;
-    <a href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases">All versions</a><br>
-    Ghulam Fareed &middot; <a href="tel:+923151053057">0315 1053057</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a>
-  </footer>
+<div class="wrap" style="padding-top:72px">
+  <div class="cta-band" id="download">
+    <h2>Download Mobile Shop Manager</h2>
+    <p>Free for Android 7 and newer. You need an approved account to sign in: <a href="/account/" style="color:#fff">ask for one here</a>.</p>
+    <div class="actions"><a id="dl" class="btn main" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a>
+      <a class="btn alt" href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager." rel="noopener">Message us on WhatsApp</a></div>
+    <div class="ver"><strong id="ver">Checking the latest version&hellip;</strong><div id="sha"></div><pre id="notes" hidden></pre></div>
+  </div>
 </div>
+
+</main>
+<footer class="site-footer"><div class="wrap foot"><div><strong style="color:var(--ink)">Knowlixa</strong><br>Mobile Shop Manager is made by Ghulam Fareed in Arifwala, Pakistan.<br><a href="tel:+923151053057">0315 1053057</a> &middot; <a href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager.">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div><nav aria-label="Footer"><a href="/features.html">Features</a><a href="/download.html">Download</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/llms.txt">llms.txt</a></nav></div></footer>
+<script>
+(function(){var els=document.querySelectorAll('.rise');if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(e){e.classList.add('in')});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});els.forEach(function(e){io.observe(e)})})();
+</script>
+<script>
+// The video section stays hidden until the file exists; the file itself loads only when the section is on screen.
+(function(){var s=document.getElementById('video');if(!s)return;
+fetch('/media/demo.mp4',{method:'HEAD'}).then(function(r){if(!r.ok)return;s.hidden=false;var v=s.querySelector('video');
+var go=function(){v.src='/media/demo.mp4';v.load()};
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){go();io.disconnect()}});io.observe(s)}else go()}).catch(function(){})})();
+</script>
 <script>
   // version.json is published next to this page by the release workflow.
   fetch('https://app.knowlixa.com/version.json', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (v) {
@@ -259,7 +272,6 @@ nav a.cta{background:var(--gold);color:var(--ink);font-weight:700;padding:7px 14
     document.getElementById('dl').removeAttribute('aria-disabled');
   });
 </script>
-
 <script>
   // WebMCP: lets an in-browser agent read what this page offers. Read-only, no side effects.
   (function () {

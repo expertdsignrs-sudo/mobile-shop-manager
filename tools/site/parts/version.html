@@ -1,0 +1,14 @@
+<script>
+  // version.json is published next to this page by the release workflow.
+  fetch('https://app.knowlixa.com/version.json', {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (v) {
+    var ok = typeof v.apkDownloadUrl === 'string' && v.apkDownloadUrl.indexOf('https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/') === 0;
+    if (!ok) throw 0;
+    document.getElementById('ver').textContent = 'Version ' + v.versionName + ' (build ' + v.versionCode + ')';
+    var a = document.getElementById('dl'); a.href = v.apkDownloadUrl; a.removeAttribute('aria-disabled');
+    document.getElementById('sha').textContent = 'SHA-256: ' + v.sha256;
+    if (v.releaseNotes) { var n = document.getElementById('notes'); n.textContent = v.releaseNotes; n.hidden = false; }
+  }).catch(function () {
+    document.getElementById('ver').textContent = 'Open the releases page for the latest version.';
+    document.getElementById('dl').removeAttribute('aria-disabled');
+  });
+</script>

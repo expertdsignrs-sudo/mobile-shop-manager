@@ -1,0 +1,44 @@
+<script>
+  // WebMCP: lets an in-browser agent read what this page offers. Read-only, no side effects.
+  (function () {
+    var mc = navigator.modelContext;
+    if (!mc || typeof mc.registerTool !== 'function') return;
+    function reply(o) { return { content: [{ type: 'text', text: JSON.stringify(o) }] }; }
+    var none = { type: 'object', properties: {}, additionalProperties: false };
+    try {
+      mc.registerTool({
+        name: 'get_app_info',
+        description: 'Describe Mobile Shop Manager: what it does, which platform it runs on, how it handles data and where to get it.',
+        inputSchema: none,
+        annotations: { readOnlyHint: true },
+        execute: function () {
+          return Promise.resolve(reply({
+            name: 'Mobile Shop Manager', publisher: 'Knowlixa', platform: 'Android 7.0 or newer', price: 'Free',
+            summary: 'IMEI stock, sales, purchases, customer and supplier ledgers, expenses, cash and bank accounts, partner profit sharing, reports and invoices for a mobile phone shop.',
+            data: 'Shop data stays on the phone. The app contacts the internet only to sign in to your account and to look for updates.',
+            download: 'https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest',
+            privacy: 'https://knowlixa.com/privacy.html', llms: 'https://knowlixa.com/llms.txt'
+          }));
+        }
+      });
+      mc.registerTool({
+        name: 'get_latest_version',
+        description: 'Get the newest published version of Mobile Shop Manager: version name, build number, SHA-256 checksum, release notes and the download link.',
+        inputSchema: none,
+        annotations: { readOnlyHint: true },
+        execute: function () {
+          return fetch('https://app.knowlixa.com/version.json', { cache: 'no-store' }).then(function (r) {
+            if (!r.ok) throw new Error('not available');
+            return r.json();
+          }).then(function (v) {
+            var ok = typeof v.apkDownloadUrl === 'string' && v.apkDownloadUrl.indexOf('https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/') === 0;
+            if (!ok) throw new Error('unexpected answer');
+            return reply({ versionName: v.versionName, versionCode: v.versionCode, sha256: v.sha256, releaseNotes: v.releaseNotes, download: v.apkDownloadUrl });
+          }).catch(function () {
+            return reply({ error: 'The version information could not be loaded right now.', releases: 'https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases' });
+          });
+        }
+      });
+    } catch (e) { /* an agent host that rejects a tool must not break the page */ }
+  })();
+</script>

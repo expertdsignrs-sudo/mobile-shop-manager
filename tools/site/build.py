@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Builds the knowlixa.com pages that share one header and footer. Run from the repo root: python3 tools/site/build.py"""
+import pathlib, re, urllib.parse
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "knowlixa-site"
+PARTS = ROOT / "tools/site/parts"
+PHONE = "923151053057"
+WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
+NAV = [("Features", "/features.html"), ("Download", "/download.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+
+def header(current=""):
+    links = "".join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if u == current else "", n) for n, u in NAV)
+    return ('<header class="site-header"><div class="wrap bar"><a class="brand" href="/"><span class="mark" aria-hidden="true">MS</span>Mobile Shop Manager</a>'
+            '<nav class="nav" aria-label="Main">%s</nav>'
+            '<details class="menu"><summary>Menu</summary><nav aria-label="Main menu">%s</nav></details></div></header>') % (links, links)
+
+def footer():
+    return ('<footer class="site-footer"><div class="wrap foot"><div><strong style="color:var(--ink)">Knowlixa</strong><br>'
+            'Mobile Shop Manager is made by Ghulam Fareed in Arifwala, Pakistan.<br>'
+            '<a href="tel:+%s">0315 1053057</a> &middot; <a href="%s">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div>'
+            '<nav aria-label="Footer">%s<a href="/llms.txt">llms.txt</a></nav></div></footer>') % (
+        PHONE, WA, "".join('<a href="%s">%s</a>' % (u, n) for n, u in NAV))
+
+def page(title, desc, canonical, body, md=None, extra_head="", extra_scripts=""):
+    return ('<!doctype html>\n<html lang="en" class="no-js">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<script>document.documentElement.className="js"</script>\n'
+            '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6">\n'
+            '<link rel="canonical" href="%s">\n%s'
+            '<link rel="alternate" type="text/markdown" href="%s">\n<link rel="describedby" type="text/plain" href="/llms.txt">\n'
+            '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s">\n'
+            '<link rel="stylesheet" href="/site.css">\n%s</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s</body>\n</html>\n') % (
+        title, desc, canonical, "", md or "/index.md", title, desc, canonical, extra_head, header(), body, footer(), extra_scripts)
+
+REVEAL = """<script>
+(function(){var els=document.querySelectorAll('.rise');if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(e){e.classList.add('in')});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});els.forEach(function(e){io.observe(e)})})();
+</script>"""
+
+VIDEO = """<script>
+// The video section stays hidden until the file exists; the file itself loads only when the section is on screen.
+(function(){var s=document.getElementById('video');if(!s)return;
+fetch('/media/demo.mp4',{method:'HEAD'}).then(function(r){if(!r.ok)return;s.hidden=false;var v=s.querySelector('video');
+var go=function(){v.src='/media/demo.mp4';v.load()};
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){go();io.disconnect()}});io.observe(s)}else go()}).catch(function(){})})();
+</script>"""
+
+def shot(name, alt, big=False, lazy=True, w=360, h=612):
+    return ('<div class="phone%s"><img src="/img/%s.webp" width="%d" height="%d" alt="%s"%s></div>' %
+            (" big" if big else "", name, w, h, alt, ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'))
+
+def home():
+    body = """
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow">For mobile phone shops &middot; Android</div>
+    <h1>Your mobile shop&rsquo;s accounts, on your phone</h1>
+    <p class="lead">Know every phone by its IMEI, every customer who still owes you, and what you really earned today.</p>
+    <div class="actions">
+      <a class="btn main" href="#download">Download for Android</a>
+      <a class="btn alt" href="%(wa)s" rel="noopener">Message us on WhatsApp</a>
+    </div>
+    <p class="fine">Free &middot; Needs an account that we approve &middot; Your shop records stay on your phone</p>
+  </div>
+  %(hero)s
+</div>
+
+<section class="tint" id="problems">
+  <div class="wrap">
+    <div class="kicker">Sound familiar?</div>
+    <h2>Three things that cost a shop money</h2>
+    <div class="problems">
+      <div class="prob rise"><h3>Udhaar gets forgotten</h3><p class="ask">Who owes you, and how much, and since when?</p>
+        <p class="fix">Every customer has a ledger built from real payments. <b>Send a WhatsApp reminder</b> straight from it.</p></div>
+      <div class="prob rise"><h3>An IMEI is hard to find</h3><p class="ask">The customer is waiting and the number is on a slip somewhere.</p>
+        <p class="fix">Each phone is its own record. <b>Search or scan the IMEI</b> and see whether it is in stock, sold, and for how much.</p></div>
+      <div class="prob rise"><h3>Profit is a guess</h3><p class="ask">Cash is in the drawer, but is the shop really making money?</p>
+        <p class="fix">Sales, purchases and expenses meet in one place, so you see <b>profit for the day and the month</b>, not a feeling.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="kicker">What you get</div>
+    <h2>Built around how a phone shop works</h2>
+
+    <div class="feature rise"><div><h3>Stock by IMEI</h3><p>Every phone is tracked on its own, from the day you buy it until the day it is sold.</p>
+      <ul><li>Scan the IMEI barcode with the camera</li><li>See what is unsold, what it cost and what it sold for</li></ul></div>
+      <div class="shot">%(s2)s</div></div>
+
+    <div class="feature rise"><div><h3>Sales and invoices</h3><p>Pick the phone, enter the price, take the payment. Stock, the customer&rsquo;s ledger, cash and profit all update together.</p>
+      <ul><li>Part payments are fine; the rest becomes udhaar</li><li>Invoices carry your shop name</li></ul></div>
+      <div class="shot">%(s3)s</div></div>
+
+    <div class="feature rise"><div><h3>Udhaar ledgers</h3><p>See every customer and supplier balance in one list, and open any of them to see exactly how it was made.</p>
+      <ul><li>Customers who owe you, suppliers you owe</li><li>Cash, bank and wallet accounts side by side</li></ul></div>
+      <div class="shot">%(s5)s</div></div>
+
+    <div class="feature rise"><div><h3>Reports</h3><p>Sales, purchases, expenses and profit for any period, ready to share or print.</p>
+      <ul><li>PDF and Excel export</li><li>Partner profit split by share</li></ul></div>
+      <div class="shot">%(s4)s</div></div>
+  </div>
+</section>
+
+<section id="video" hidden>
+  <div class="wrap"><div class="kicker">30 seconds</div><h2>See it working</h2>
+    <div class="video-box"><video controls preload="none" playsinline muted aria-label="A 30-second tour of Mobile Shop Manager"></video></div></div>
+</section>
+
+<section class="tint" id="trust">
+  <div class="wrap trust">
+    <div><div class="kicker">Who makes it</div><h2>Made in Arifwala, used in a real shop</h2>
+      <p class="who">I am Ghulam Fareed. I co-own Mobile Zone in Arifwala and built Mobile Shop Manager for my own shop. If something does not work for your shop, you talk to me, not a call centre.</p></div>
+    <dl class="facts">
+      <div><dt>Where your data lives</dt><dd>On your phone. No shop records are sent to us.</dd></div>
+      <div><dt>What uses the internet</dt><dd>Signing in to your account and checking for new versions. Nothing else.</dd></div>
+      <div><dt>Backups</dt><dd>You make them from Settings and can protect the file with a password.</dd></div>
+      <div><dt>Phone</dt><dd><a href="tel:+%(phone)s">0315 1053057</a></dd></div>
+      <div><dt>WhatsApp</dt><dd><a href="%(wa)s" rel="noopener">Message on WhatsApp</a></dd></div>
+      <div><dt>Email</dt><dd><a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="kicker">How to start</div><h2>Four steps</h2>
+    <ol class="start">
+      <li><b>Download</b><span>Get the APK from this page and allow the install once.</span></li>
+      <li><b>Create an account</b><span>Ask for one at <a href="/account/">knowlixa.com/account</a>.</span></li>
+      <li><b>Wait for approval</b><span>We approve each account by hand. Then it is ready.</span></li>
+      <li><b>Sign in</b><span>Open the app, sign in and set your PIN.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="tint" id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details class="q"><summary>Where is my shop data stored?</summary><p>On your phone only. The app uses the internet only to sign in to your account, to keep that sign-in valid, and to look for new versions. No shop records are sent. See the <a href="/privacy.html">privacy page</a>.</p></details>
+    <details class="q"><summary>Why do I need an account?</summary><p>Each shop is approved by hand before it can use the app. You ask for an account on this site, and once it is approved you sign in on your phone.</p></details>
+    <details class="q"><summary>Is the file genuine?</summary><p>Each release shows its SHA-256 checksum. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app.</p></details>
+    <details class="q"><summary>Does it update by itself?</summary><p>It tells you when a new version is available and downloads it when you tap. Android always asks you to confirm the install, so it is never silent.</p></details>
+    <details class="q"><summary>What if I change phones?</summary><p>Make a backup from Settings and restore it on the new phone. You can add a password to the backup file.</p></details>
+    <details class="q"><summary>Is it on the Play Store?</summary><p>Not yet. For now it is downloaded from this page.</p></details>
+  </div>
+</section>
+
+<div class="wrap" style="padding-top:72px">
+  <div class="cta-band" id="download">
+    <h2>Download Mobile Shop Manager</h2>
+    <p>Free for Android 7 and newer. You need an approved account to sign in: <a href="/account/" style="color:#fff">ask for one here</a>.</p>
+    <div class="actions"><a id="dl" class="btn main" aria-disabled="true" href="https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/latest">Download APK</a>
+      <a class="btn alt" href="%(wa)s" rel="noopener">Message us on WhatsApp</a></div>
+    <div class="ver"><strong id="ver">Checking the latest version&hellip;</strong><div id="sha"></div><pre id="notes" hidden></pre></div>
+  </div>
+</div>
+""" % dict(wa=WA, phone=PHONE,
+           hero=shot("home", "Mobile Shop Manager home screen showing today's sales, profit and recent transactions", big=True, lazy=False, w=360, h=612),
+           s2=shot("stock", "The Stock screen listing phones with their IMEI and price"),
+           s3=shot("sales", "The Sales screen listing recent sales"),
+           s4=shot("reports", "The Reports screen"),
+           s5=shot("ledger", "A customer ledger listing sales and payments, with WhatsApp reminder buttons in Urdu and English"))
+    ld = (PARTS / "ld.html").read_text().replace('"dateModified": "2026-12-12"', '"dateModified": "2026-12-14"')
+    ver = (PARTS / "version.html").read_text()
+    mcp = (PARTS / "webmcp.html").read_text()
+    desc = "Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android app (an approved account is needed to sign in). Your shop data stays on your own phone."
+    return page("Mobile Shop Manager by Knowlixa", desc, "https://knowlixa.com/", body, "/index.md", ld + "\n",
+                REVEAL + "\n" + VIDEO + "\n" + ver + "\n" + mcp + "\n")
+
+if __name__ == "__main__":
+    (OUT / "index.html").write_text(home())
+    print("wrote index.html")
