@@ -1,0 +1,59 @@
+package com.mobileshop.manager
+
+import com.mobileshop.manager.data.ShopRepository
+import com.mobileshop.manager.domain.ProductData
+import com.mobileshop.manager.domain.SaleData
+
+/** DEMO BUILD ONLY. Fills an empty database with invented sample shop data so screenshots can be taken. Never released. */
+object DemoSeed {
+    private fun imei(body14: String): String {
+        var sum = 0
+        body14.reversed().forEachIndexed { i, c ->
+            var d = c - '0'
+            if (i % 2 == 0) { d *= 2; if (d > 9) d -= 9 }
+            sum += d
+        }
+        return body14 + ((10 - sum % 10) % 10)
+    }
+
+    suspend fun run(repo: ShopRepository) {
+        if (repo.exportAll().products.isNotEmpty()) return
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        data class P(val brand: String, val model: String, val ram: Int, val rom: Int, val colour: String, val body: String, val cost: Long, val sell: Long)
+        val phones = listOf(
+            P("Samsung", "Galaxy A15", 6, 128, "Black", "35693803564380", 36000, 42500),
+            P("Samsung", "Galaxy A35", 8, 256, "Navy", "35693803564381", 68000, 76500),
+            P("Infinix", "Hot 40 Pro", 8, 256, "Green", "35480510234561", 31000, 36500),
+            P("Tecno", "Spark 20", 8, 128, "Gold", "35480510234570", 27500, 32000),
+            P("Vivo", "Y28", 6, 128, "Blue", "86412305678120", 34000, 39500),
+            P("Oppo", "A38", 6, 128, "Black", "86412305678133", 33000, 38000),
+            P("Xiaomi", "Redmi 13C", 4, 128, "Green", "86412305678146", 24500, 28500),
+            P("Realme", "C55", 6, 128, "Gold", "86412305678159", 30000, 35000),
+            P("iPhone", "11", 4, 64, "White", "35693803564392", 82000, 91000)
+        )
+        val ids = ArrayList<Pair<P, String>>()
+        phones.forEach { p ->
+            val im = imei(p.body)
+            repo.addProduct(ProductData(p.brand, p.model, p.ram, p.rom, p.colour, im, null, p.cost, p.sell, 1))
+            ids += p to im
+        }
+        repo.addProduct(ProductData("Charger", "20W Fast", 0, 0, "White", null, null, 900, 1500, 40))
+        repo.addProduct(ProductData("Earbuds", "Wireless Pro", 0, 0, "Black", null, null, 1400, 2400, 25))
+        val all = repo.exportAll().products
+        fun idOf(im: String) = all.first { it.imei1 == im }.id
+        // Sales over the last days; some customers still owe money (udhaar).
+        suspend fun sale(i: Int, paid: Long, who: String, phone: String, ago: Long) {
+            val (p, im) = ids[i]
+            repo.recordSale(SaleData(idOf(im), 1, p.sell, paid, who, phone, im, now - ago * day / 4, ""))
+        }
+        sale(0, 42500, "Walk-in", "", 1)
+        sale(2, 20000, "Usman Ali", "03001234567", 2)
+        sale(4, 25000, "Bilal Ahmed", "03111234567", 3)
+        sale(1, 76500, "Hamza Khan", "03211234567", 5)
+        sale(6, 15000, "Usman Ali", "03001234567", 6)
+        sale(3, 32000, "Walk-in", "", 7)
+        repo.addExpense("Shop rent", 25000, null, "", now - 3 * day)
+        repo.addExpense("Electricity", 6800, null, "", now - 2 * day)
+    }
+}

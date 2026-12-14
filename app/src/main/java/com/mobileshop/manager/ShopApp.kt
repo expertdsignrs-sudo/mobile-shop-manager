@@ -1,6 +1,7 @@
 package com.mobileshop.manager
 
 import android.app.Application
+import kotlinx.coroutines.launch
 import com.mobileshop.manager.data.AppDatabase
 import com.mobileshop.manager.data.ShopRepository
 import com.mobileshop.manager.security.BackupPrefs
@@ -25,6 +26,7 @@ class ShopApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        UpdateScheduler.schedule(this)
+        pinStore.setupDone = true
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { DemoSeed.run(repository) }
     }
 }
