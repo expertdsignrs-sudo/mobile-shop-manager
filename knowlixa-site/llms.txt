@@ -16,6 +16,10 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 - [Contact](https://knowlixa.com/contact.md): phone, WhatsApp and email of the founder, Ghulam Fareed, and where to report a problem
 - [Privacy policy](https://knowlixa.com/privacy.md): how the app handles data
 
+## Blog
+
+- [Blog](https://knowlixa.com/blog/): practical articles for mobile shop owners in Pakistan
+
 ## Optional
 
 - [Source code and issues](https://github.com/expertdsignrs-sudo/mobile-shop-manager)
