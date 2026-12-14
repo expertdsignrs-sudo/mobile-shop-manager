@@ -7,6 +7,9 @@ on:
     branches: [demo-screens]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -39,6 +42,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash tools/demo-shots/capture.sh
+      - name: Publish the screenshots to a side branch (images only)
+        if: always()
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/out" && cp shots/*.png shots/*.txt "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cd "$RUNNER_TEMP/out" && git init -q -b demo-shots-out && git config user.name "demo-shots" && git config user.email "demo-shots@users.noreply.github.com"
+          git add -A && git commit -q -m "demo screenshots from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" demo-shots-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
