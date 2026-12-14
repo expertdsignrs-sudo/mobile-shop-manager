@@ -3,6 +3,8 @@ name: Demo screenshots (never released)
 # Builds a DEMO app (no screenshot block, no account gate, invented sample data) and takes screenshots on an emulator.
 # Only for the website. The APK is never published; it is not even uploaded as an artifact.
 on:
+  push:
+    branches: [demo-screens]
   workflow_dispatch:
 
 jobs:
