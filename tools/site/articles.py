@@ -1,6 +1,142 @@
 # One entry per blog article, newest first. "write today's blog" = add a new dict at the top, then run: python3 tools/site/blog.py
 ARTICLES = [
 {
+ "slug": "phone-shop-pricing-iphone-18-pro-pixel-11",
+ "lang": "en", "alt": "naye-phone-ki-qeemat-dukan-stock-guide",
+ "date": "2026-12-15",
+ "date_human": "15 December 2026",
+ "main_keyword": "phone shop pricing",
+ "keywords": ["phone shop pricing", "how to price phones in a shop", "iPhone 18 Pro price", "Pixel 11 price", "phone prices rising 2026", "phone shop stock planning", "mobile shop profit margin"],
+ "title": "Phone Shop Pricing in the iPhone 18 Pro and Pixel 11 Era",
+ "desc": "Phone shop pricing when new phones cost more: launch prices of iPhone 18 Pro and Pixel 11, why memory costs matter, and how to protect your margin.",
+ "h1": "Phone Shop Pricing in the iPhone 18 Pro and Pixel 11 Era: How to Stock and Protect Your Margin",
+ "card": "New flagships cost more. What the launch prices say, why memory costs matter, and a simple way for a small shop to price and stock.",
+ "img": "/img/reports.webp",
+ "img_alt": "The Reports screen of Mobile Shop Manager",
+ "intro": "The newest flagships cost more than last year's. For a small shop that makes <strong>phone shop pricing</strong> harder: you buy at a higher price, customers compare online, and one slow phone ties up a lot of cash. This guide uses published launch prices and one analyst report to show what changed, then gives a simple routine to price and stock without guessing.",
+ "body": """
+<h2>What the launch prices show</h2>
+<ul>
+<li><strong>Pixel 11 (August 2026).</strong> TechCrunch reports that the Pixel 11 starts at $899 in the US, $100 more than the Pixel 10, and the base storage is now 256GB. The Pixel 11 Pro starts at $1,099 against $999 for the Pixel 10 Pro.</li>
+<li><strong>iPhone 18 Pro (September 2026).</strong> Daily Pakistan reports that Apple raised both Pro models by $100: the 256GB iPhone 18 Pro starts at $1,199 and the 256GB Pro Max at $1,299.</li>
+</ul>
+<p>Both prices went up. For a shop, the lesson is not the exact number but the direction: the cost of one flagship in your stock is higher, so a mistake costs more.</p>
+
+<h2>Why memory costs matter</h2>
+<p>9to5Google, reporting on Counterpoint Research (April 2026), says rising memory and storage costs make smartphone price hikes in 2026 &ldquo;inevitable&rdquo;. The report says entry-level phones under $200 are hit hardest, because memory and storage can be about 43% of the bill of materials in one example model. For flagships above $800 it estimates the bill of materials could rise by $100 to $150 in the second quarter of 2026. These are Counterpoint's estimates and examples, not prices you can quote to a customer.</p>
+<p>What it means for a shop: budget phones may get more expensive too, so the stock you bought last month can be worth more or less than you think. You need to know what each phone cost you and when you bought it.</p>
+
+<h2>A real example: estimates are not prices</h2>
+<p>Before the iPhone 18 Pro reached Pakistan, Daily Pakistan published an estimate of about Rs582,000 for the 18 Pro after PTA charges. It said clearly that the PTA figure was an estimate, not an official tariff. When Mercantile launched the phone officially on 25 September, ProPakistani reported starting prices of Rs565,000 (18 Pro) and Rs605,000 (Pro Max), with a two-year warranty and PTA approval. The lesson: do not quote a customer an estimate. Use a confirmed price and check the official source.</p>
+
+<h2>A simple pricing routine for a small shop</h2>
+<ol>
+<li><strong>Write the full cost of every phone.</strong> Purchase price, plus any tax, shipping or repair you paid.</li>
+<li><strong>Set the margin you need.</strong> Selling price = cost + the profit you want. Pick a minimum you will not go below.</li>
+<li><strong>Reprice when your cost changes.</strong> If a new batch costs more, the old price may no longer protect your margin.</li>
+<li><strong>Watch slow stock.</strong> A flagship that sits for weeks ties up cash. Decide in advance how long you will wait before you lower the price.</li>
+<li><strong>Buy fewer flagships, more often.</strong> With higher prices, a smaller order lowers the risk.</li>
+<li><strong>Check the IMEI and tax status</strong> on the official source before you buy or sell.</li>
+</ol>
+
+<h2>Keeping the numbers in one place</h2>
+<p><a href="/#features">Mobile Shop Manager</a> keeps each phone's <strong>IMEI in stock</strong> with its cost and selling price, and the reports show your <strong>profit</strong>. A <strong>credit ledger</strong> tracks what customers owe. The app does not set prices or check tax status for you; it keeps your records so you can decide. It is a free Android app, and you need an account we have approved to sign in. See the <a href="/#download">download section</a> or <a href="/account/">ask for an account</a>.</p>
+
+<h2>Summary</h2>
+<ul>
+<li>Pixel 11 and iPhone 18 Pro both launched $100 higher than their predecessors, according to the reports above.</li>
+<li>Analysts expect memory costs to push phone prices up in 2026, with budget phones hit hardest.</li>
+<li>Never quote an estimate. Use confirmed prices and official sources.</li>
+<li>Track cost, margin and slow stock for every phone.</li>
+</ul>
+""",
+ "faq": [
+  ("How much did the Pixel 11 price go up?", "TechCrunch reported in August 2026 that the Pixel 11 starts at $899 in the US, $100 more than the Pixel 10, with 256GB base storage. The Pixel 11 Pro starts at $1,099 against $999."),
+  ("What is the iPhone 18 Pro price in Pakistan?", "ProPakistani reported on 25 September 2026 that Mercantile launched it officially at Rs565,000 for the 18 Pro and Rs605,000 for the Pro Max. Check the distributor or official source for today's price."),
+  ("Why are phone prices going up in 2026?", "9to5Google, reporting on Counterpoint Research, says rising memory and storage costs make price hikes in 2026 inevitable, with entry-level phones hit hardest. These are analyst estimates."),
+  ("Does Mobile Shop Manager set my prices?", "No. It stores each phone's IMEI, cost and selling price and shows profit in reports. You decide the price."),
+ ],
+ "sources": [
+  ("Daily Pakistan: iPhone 18 Pro, 18 Pro Max expected price, PTA taxes in Pakistan (10 Sep 2026)", "https://en.dailypakistan.com.pk/10-Sep-2026/iphone-18-pro-18-pro-max-expected-price-pta-taxes-in-pakistan"),
+  ("ProPakistani: Mercantile launches iPhone 18 Pro and iPhone 18 Pro Max officially in Pakistan (25 Sep 2026)", "https://propakistani.pk/2026/09/25/mercantile-launches-iphone-18-pro-and-iphone-18-pro-max-officially-in-pakistan/"),
+  ("TechCrunch: Google unveils Pixel 11 lineup (12 Aug 2026)", "https://techcrunch.com/2026/08/12/google-unveils-pixel-11-lineup-new-airtag-rival-and-gemini-features-at-made-by-google-2026/"),
+  ("9to5Google: Smartphone price hikes report, citing Counterpoint Research (2 Apr 2026)", "https://9to5google.com/2026/04/02/smartphone-price-hikes-report/"),
+ ],
+ "social": {
+  "headline": "New flagships cost more. Is your shop pricing for it?",
+  "text": "iPhone 18 Pro and Pixel 11 both launched $100 higher. A simple routine to price and stock phones without guessing: https://knowlixa.com/blog/phone-shop-pricing-iphone-18-pro-pixel-11.html",
+  "tags": "#PhoneShop #iPhone18Pro #Pixel11 #MobileShop #MobileShopManager",
+ },
+},
+{
+ "slug": "naye-phone-ki-qeemat-dukan-stock-guide",
+ "lang": "ur-Latn", "alt": "phone-shop-pricing-iphone-18-pro-pixel-11",
+ "date": "2026-12-15",
+ "date_human": "15 December 2026",
+ "main_keyword": "naye phone ki qeemat",
+ "keywords": ["naye phone ki qeemat", "iphone 18 pro price in pakistan", "pixel 11 price", "mobile shop stock kaise khareedein", "phone ka munafa", "mobile shop pricing", "آئی فون 18 پرو"],
+ "title": "Naye Phone Ki Qeemat Aur Dukan Ka Stock: Aasan Guide",
+ "desc": "Naye phone ki qeemat barh rahi hai. iPhone 18 Pro aur Pixel 11 ke launch rate, aur dukan mein stock aur rate tay karne ka aasan tareeqa.",
+ "h1": "Naye Phone Ki Qeemat Barh Rahi Hai: Dukan Mein Stock Aur Rate Kaise Tay Karein",
+ "card": "iPhone 18 Pro aur Pixel 11 ke launch rate kya kehte hain, aur dukandar ko stock aur qeemat kaise tay karni chahiye.",
+ "img": "/img/reports.webp",
+ "img_alt": "Mobile Shop Manager ki Reports screen",
+ "intro": "Naye flagship phone pichle saal se mehnge aaye hain. Is liye <strong>naye phone ki qeemat</strong> tay karna dukandar ke liye mushkil ho gaya hai: khareed mehngi, customer online rate dekh kar aata hai, aur ek rukka hua phone bohat saara paisa phansa deta hai. Is article mein chhapi hui qeematon aur ek analyst report se dekhte hain ke kya badla, phir stock aur rate tay karne ka aasan tareeqa.",
+ "body": """
+<h2>Launch qeematein kya batati hain</h2>
+<ul>
+<li><strong>Pixel 11 (August 2026).</strong> TechCrunch ke mutabiq Pixel 11 America mein $899 se shuru hota hai, yani Pixel 10 se $100 zyada, aur base storage ab 256GB hai. Pixel 11 Pro $1,099 se shuru hota hai, jabke Pixel 10 Pro $999 tha.</li>
+<li><strong>iPhone 18 Pro (September 2026).</strong> Daily Pakistan ke mutabiq Apple ne dono Pro model $100 mehnge kiye: 256GB iPhone 18 Pro $1,199 aur Pro Max $1,299 se shuru hota hai.</li>
+</ul>
+<p>Dono ki qeemat barhi hai. Dukandar ke liye asal baat number nahi, rukh hai: stock mein ek flagship ki laagat zyada hai, is liye ghalti ka nuqsan bhi zyada hai.</p>
+
+<h2>Memory ki laagat kyun ahem hai</h2>
+<p>9to5Google ne April 2026 mein Counterpoint Research ki report ka hawala diya, jis ke mutabiq memory aur storage ki barhti laagat se 2026 mein phone ki qeemat barhna \"na-guzeer\" hai. Report ke mutabiq $200 se sasta (entry-level) phone sab se zyada mutassir hota hai, kyunke ek misali model mein memory aur storage bill of materials ka taqreeban 43% hain. $800 se upar ke flagship ke liye report ka andaza hai ke dosri timahi 2026 mein laagat $100 se $150 barh sakti hai. Yeh Counterpoint ke andaze aur misalein hain, customer ko batane wali qeematein nahi.</p>
+<p>Dukan ke liye matlab: sasta phone bhi mehnga ho sakta hai, is liye pichle mahine ka stock aap ke andaze se zyada ya kam qeemat ka ho sakta hai. Har phone ki laagat aur khareed ki tareekh yaad honi chahiye.</p>
+
+<h2>Misal: andaza qeemat nahi hota</h2>
+<p>iPhone 18 Pro Pakistan aane se pehle Daily Pakistan ne PTA charges ke baad taqreeban Rs582,000 ka andaza chhapa tha, aur saaf likha tha ke PTA ki raqam andaza hai, official tariff nahi. 25 September ko Mercantile ne official launch kiya to ProPakistani ke mutabiq shuruaati qeemat 18 Pro ki Rs565,000 aur Pro Max ki Rs605,000 thi, do saal ki warranty aur PTA approval ke saath. Sabaq: customer ko andaza na batayein. Tasdeeq shuda qeemat batayein aur official source dekh lein.</p>
+
+<h2>Chhoti dukan ke liye aasan tareeqa</h2>
+<ol>
+<li><strong>Har phone ki poori laagat likhein.</strong> Khareed ki qeemat, aur tax, kiraya ya marammat ka jo kharcha hua.</li>
+<li><strong>Munafa tay karein.</strong> Bechne ki qeemat = laagat + wo munafa jo chahiye. Ek kam az kam hadd rakhein jis se neeche na jayein.</li>
+<li><strong>Laagat badle to rate dobara dekhein.</strong> Naya maal mehnga aya to purana rate munafa nahi bachayega.</li>
+<li><strong>Rukka hua stock dekhein.</strong> Jo flagship hafton para rahe wo cash phansa deta hai. Pehle se tay kar lein ke kitna intezar kar ke rate kam karna hai.</li>
+<li><strong>Kam flagship, baar baar khareedein.</strong> Qeemat zyada ho to chhota order risk kam karta hai.</li>
+<li><strong>Khareedne ya bechne se pehle IMEI aur tax status</strong> official source se check karein.</li>
+</ol>
+
+<h2>Sab hisaab ek jagah</h2>
+<p><a href="/#features">Mobile Shop Manager</a> har phone ka <strong>IMEI stock</strong> mein laagat aur bechne ki qeemat ke saath rakhta hai, aur reports mein <strong>munafa</strong> dikhata hai. <strong>Udhaar ledger</strong> se customer ka baqaya yaad rehta hai. App rate tay nahi karta aur tax status check nahi karta; yeh aap ka record rakhta hai taake faisla aap kar saken. Android ke liye free hai aur sign in ke liye humare approve kiye hue account ki zaroorat hoti hai. <a href="/#download">Download ka safha</a> dekhein ya <a href="/account/">account ke liye request</a> karein.</p>
+
+<h2>Khulasa</h2>
+<ul>
+<li>Reports ke mutabiq Pixel 11 aur iPhone 18 Pro dono $100 mehnge launch hue.</li>
+<li>Analysts ke andaze mein 2026 mein memory ki laagat se phone mehnge hongay, sasta phone sab se zyada.</li>
+<li>Andaza qeemat na batayein. Tasdeeq shuda qeemat aur official source istemal karein.</li>
+<li>Har phone ki laagat, munafa aur rukka hua stock dekhte rahein.</li>
+</ul>
+""",
+ "faq": [
+  ("Pixel 11 ki qeemat kitni barhi?", "TechCrunch ke mutabiq August 2026 mein Pixel 11 America mein $899 se shuru hua, yani Pixel 10 se $100 zyada, aur base storage 256GB hai. Pixel 11 Pro $1,099 se shuru hota hai."),
+  ("Pakistan mein iPhone 18 Pro ki qeemat kitni hai?", "ProPakistani ne 25 September 2026 ko likha ke Mercantile ne official launch par 18 Pro Rs565,000 aur Pro Max Rs605,000 se shuru kiya. Aaj ki qeemat distributor ya official source se dekhein."),
+  ("2026 mein phone mehnge kyun ho rahe hain?", "9to5Google ne Counterpoint Research ke hawale se likha ke memory aur storage ki barhti laagat se 2026 mein qeemat barhna na-guzeer hai, aur sasta phone sab se zyada mutassir hoga. Yeh analyst ke andaze hain."),
+  ("Kya Mobile Shop Manager rate tay karta hai?", "Nahi. Yeh har phone ka IMEI, laagat aur bechne ki qeemat rakhta hai aur reports mein munafa dikhata hai. Rate aap tay karte hain."),
+ ],
+ "sources": [
+  ("Daily Pakistan: iPhone 18 Pro, 18 Pro Max expected price, PTA taxes in Pakistan (10 Sep 2026)", "https://en.dailypakistan.com.pk/10-Sep-2026/iphone-18-pro-18-pro-max-expected-price-pta-taxes-in-pakistan"),
+  ("ProPakistani: Mercantile launches iPhone 18 Pro and iPhone 18 Pro Max officially in Pakistan (25 Sep 2026)", "https://propakistani.pk/2026/09/25/mercantile-launches-iphone-18-pro-and-iphone-18-pro-max-officially-in-pakistan/"),
+  ("TechCrunch: Google unveils Pixel 11 lineup (12 Aug 2026)", "https://techcrunch.com/2026/08/12/google-unveils-pixel-11-lineup-new-airtag-rival-and-gemini-features-at-made-by-google-2026/"),
+  ("9to5Google: Smartphone price hikes report, citing Counterpoint Research (2 Apr 2026)", "https://9to5google.com/2026/04/02/smartphone-price-hikes-report/"),
+ ],
+ "social": {
+  "headline": "Naya phone mehnga, kya aap ki dukan ka rate tayyar hai?",
+  "text": "iPhone 18 Pro aur Pixel 11 dono $100 mehnge launch hue. Stock aur rate tay karne ka aasan tareeqa: https://knowlixa.com/blog/naye-phone-ki-qeemat-dukan-stock-guide.html",
+  "tags": "#iPhone18Pro #Pixel11 #MobileShop #Pakistan #MobileShopManager",
+ },
+},
+{
  "slug": "pta-tax-imei-check-pakistan-phone-shops",
  "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
  "date": "2026-12-14",
