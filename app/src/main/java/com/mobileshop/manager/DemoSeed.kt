@@ -34,9 +34,12 @@ object DemoSeed {
             P("iPhone", "11", 4, 64, "White", "35693803564392", 82000, 91000)
         )
         val ids = ArrayList<Pair<P, String>>()
+        // Cash the shop already held before it started using the app, so the cash balance is not negative.
+        repo.addAccount("Cash drawer", "CASH", 700000)
+        repo.addAccount("Meezan Bank", "BANK", 350000)
         // Accessories first so the newest-first Stock list starts with phones.
-        repo.recordPurchase(PurchaseData(null, ProductData("Charger", "20W Fast", 0, 0, "White", null, null, 900, 1500, 40), 40, 900, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
-        repo.recordPurchase(PurchaseData(null, ProductData("Earbuds", "Wireless Pro", 0, 0, "Black", null, null, 1400, 2400, 25), 25, 1400, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
+        repo.recordPurchase(PurchaseData(null, ProductData("Zero", "20W Fast Charger", 0, 0, "White", null, null, 900, 1500, 40), 40, 900, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
+        repo.recordPurchase(PurchaseData(null, ProductData("Zero", "Wireless Earbuds", 0, 0, "Black", null, null, 1400, 2400, 25), 25, 1400, "Al-Madina Traders", "03001112222", now - 6 * day, "", null))
         phones.forEachIndexed { k, p ->
             val im = imei(p.body)
             // The first phone is bought on credit: 20,000 paid, the rest owed to the supplier.

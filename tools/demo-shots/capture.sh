@@ -12,11 +12,13 @@ tap_text() {  # tap the first element whose text or content-desc equals $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
   python3 - "$1" "$OUT/ui.xml" <<'PY' > "$OUT/xy.txt"
-import re,sys
+import re,sys,html
 t=sys.argv[1]; x=open(sys.argv[2],encoding='utf8').read()
 for m in re.finditer(r'<node [^>]*>',x):
     n=m.group(0)
     tx=re.search(r' text="([^"]*)"',n); cd=re.search(r' content-desc="([^"]*)"',n)
+    if tx: tx=type('M',(),{'group':lambda self,i,v=html.unescape(tx.group(1)):v})()
+    if cd: cd=type('M',(),{'group':lambda self,i,v=html.unescape(cd.group(1)):v})()
     if (tx and tx.group(1)==t) or (cd and cd.group(1)==t):
         b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
         a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
