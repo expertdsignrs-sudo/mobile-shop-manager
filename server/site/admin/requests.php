@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../private/lib.php';
 require __DIR__ . '/../private/forms.php';
+require __DIR__ . '/../private/sell.php';
 
 secure_headers();
 header('Pragma: no-cache');
@@ -17,6 +18,7 @@ $err = null;
 $c = null;
 
 try {
+    sell_ready();
     $c = admin_cookie_read();
     if ($c !== null && (time() - $c['last'] > 1800 || time() - $c['iat'] > 43200)) {
         $c = null;
@@ -60,6 +62,7 @@ if (!in_array($filter, array_merge(STATUSES, ['all']), true)) {
 $rows = [];
 $counts = array_fill_keys(STATUSES, 0);
 try {
+    sell_ready();
     foreach (db()->query('SELECT status, COUNT(*) AS n FROM sell_requests GROUP BY status') as $r) {
         $counts[$r['status']] = (int) $r['n'];
     }

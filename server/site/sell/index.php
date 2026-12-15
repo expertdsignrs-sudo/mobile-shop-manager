@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../private/lib.php';
 require __DIR__ . '/../private/forms.php';
+require __DIR__ . '/../private/sell.php';
 
 const SHOP_WA = '923151053057';
 const CONDITIONS = [
@@ -41,6 +42,7 @@ function field(string $k, int $max): string
 }
 
 try {
+    sell_ready();
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         foreach (['name' => 120, 'phone' => 30, 'city' => 80, 'brand' => 60, 'model' => 100, 'storage' => 30, 'accessories' => 200, 'price' => 12, 'wanted_phone' => 120, 'note' => 500] as $k => $max) {
             $v[$k] = field($k, $max);

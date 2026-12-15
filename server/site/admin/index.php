@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../private/lib.php';
 require __DIR__ . '/../private/forms.php';
+require __DIR__ . '/../private/sell.php';
 
 secure_headers();
 // Never let a CDN or the web server cache a page that carries a session cookie or a CSRF token.
@@ -158,6 +159,7 @@ $log = db()->query('SELECT * FROM audit ORDER BY id DESC LIMIT 15')->fetchAll();
 $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
 $newReq = 0;
 try {
+    sell_ready();
     $newReq = (int) db()->query("SELECT COUNT(*) FROM sell_requests WHERE status = 'new'")->fetchColumn();
 } catch (Throwable $e) {
     // the table is created on first use; nothing to show yet
