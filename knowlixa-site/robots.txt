@@ -1,6 +1,6 @@
-# Knowlixa: everything public may be read. The content may be used for search and for answering questions, not for training models.
+# Knowlixa: everything public may be read, used for search, for answering questions and for training AI models.
 User-agent: *
-Content-Signal: search=yes, ai-input=yes, ai-train=no
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Allow: /blog/
 Disallow: /admin/
