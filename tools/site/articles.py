@@ -2,6 +2,7 @@
 ARTICLES = [
 {
  "slug": "phone-listing-description-ai-prompts",
+ "infographic": {"src": "/img/listing-checklist.svg", "w": 1200, "h": 380, "alt": "Checklist: check specs, remove extra features, use real photos, confirm PTA status.", "caption": "Run this checklist before you post any phone ad."},
  "lang": "en", "alt": "",
  "date": "2026-12-15",
  "date_human": "15 December 2026",
@@ -92,6 +93,7 @@ Write a polite reply of two sentences. If the details do not answer the question
 },
 {
  "slug": "phone-shop-pricing-iphone-18-pro-pixel-11",
+ "infographic": {"src": "/img/pricing-routine.svg", "w": 1400, "h": 380, "alt": "Diagram of five steps: record the full cost, set a margin, reprice when cost changes, watch slow stock, check IMEI and tax.", "caption": "A five-step pricing routine for a small phone shop."},
  "lang": "en", "alt": "naye-phone-ki-qeemat-dukan-stock-guide",
  "date": "2026-12-15",
  "date_human": "15 December 2026",
@@ -228,6 +230,7 @@ Write a polite reply of two sentences. If the details do not answer the question
 },
 {
  "slug": "pta-tax-imei-check-pakistan-phone-shops",
+ "infographic": {"src": "/img/pta-roles.svg", "w": 1000, "h": 340, "alt": "Diagram: the IMEI identifies the phone, PTA registers it through DIRBS, and the FBR charges and collects the tax.", "caption": "Who does what, based on the ProPakistani report of August 2026."},
  "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
  "date": "2026-12-14",
  "date_human": "14 December 2026",

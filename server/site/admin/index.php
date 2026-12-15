@@ -156,6 +156,12 @@ if ($filter === 'all') {
 }
 $log = db()->query('SELECT * FROM audit ORDER BY id DESC LIMIT 15')->fetchAll();
 $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
+$newReq = 0;
+try {
+    $newReq = (int) db()->query("SELECT COUNT(*) FROM sell_requests WHERE status = 'new'")->fetchColumn();
+} catch (Throwable $e) {
+    // the table is created on first use; nothing to show yet
+}
 ?>
 <div class="row" style="justify-content:space-between;align-items:center">
   <h1>Accounts</h1>
@@ -167,6 +173,7 @@ $fmt = static fn($t): string => $t ? date('d M Y, h:i a', (int) $t) : '-';
   <p style="font-size:1.4em;letter-spacing:.05em"><code><?= h($temp['pw']) ?></code></p>
   Pass it on privately. It is shown only once and is not saved anywhere readable. The owner must sign in at knowlixa.com/account, use "Change my password", and choose a new one before the app will let them in.</div><?php endif; ?>
 
+<div class="row" style="margin-bottom:10px"><a class="btn" href="requests.php">Phone requests (<?= $newReq ?> new)</a></div>
 <div class="row">
   <?php foreach (['pending', 'approved', 'declined', 'blocked'] as $f): ?>
     <a class="btn <?= $filter === $f ? '' : 'sec' ?>" style="<?= $filter === $f ? '' : 'background:transparent;color:var(--gold);border:1px solid var(--gold)' ?>" href="?f=<?= $f ?>"><?= ucfirst($f) ?> (<?= $counts[$f] ?>)</a>

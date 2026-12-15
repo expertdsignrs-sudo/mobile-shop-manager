@@ -79,6 +79,10 @@ def article_page(a):
         hl += '<link rel="alternate" hreflang="%s" href="%s/blog/%s.html">\n' % (alt["lang"], SITE, alt["slug"])
         ll = '<p class="fine"><a href="/blog/%s.html" hreflang="%s" lang="%s">%s</a></p>' % (alt["slug"], alt["lang"], alt["lang"], "Read this article in Roman Urdu" if alt["lang"] != "en" else "Read this article in English")
     en = a["lang"] == "en"
+    info = ""
+    if a.get("infographic"):
+        g = a["infographic"]
+        info = '<figure class="info"><img src="%s" width="%d" height="%d" alt="%s" loading="lazy"><figcaption>%s</figcaption></figure>' % (g["src"], g["w"], g["h"], html.escape(g["alt"], quote=True), html.escape(g["caption"]))
     import urllib.parse as up
     q = up.quote(url, safe="")
     t = up.quote(a["title"] + " " + url, safe="")
@@ -98,7 +102,7 @@ def article_page(a):
         "TITLE": html.escape(a["title"]), "DESC": html.escape(a["desc"], quote=True), "CANONICAL": url, "OG_IMAGE": SITE + a["img"],
         "ARTICLE_JSONLD": json.dumps(art, ensure_ascii=False).replace("</", "<\\/"), "FAQ_JSONLD": json.dumps(fq, ensure_ascii=False).replace("</", "<\\/"),
         "DATE": a["date"], "DATE_HUMAN": a["date_human"], "H1": html.escape(a["h1"]), "INTRO": a["intro"],
-        "FIGURE": fig, "BODY": a["body"], "FAQ": faq, "SOURCES": src,
+        "FIGURE": fig + info, "BODY": a["body"], "FAQ": faq, "SOURCES": src,
     }).replace('<meta name="robots" content="noindex">\n', "")
 
 def index_page():
@@ -171,7 +175,7 @@ def sitemap():
     p = OUT / "sitemap.xml"
     s = p.read_text()
     s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/blog/[^<]*</loc>.*?</url>", "", s, flags=re.S)
-    urls = [("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/%s.html" % a["slug"], a["date"], "0.7") for a in ARTICLES]
+    urls = [("/sell/", "2026-12-15", "0.8"), ("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/%s.html" % a["slug"], a["date"], "0.7") for a in ARTICLES]
     add = "".join("\n  <url>\n    <loc>%s%s</loc>\n    <lastmod>%s</lastmod>\n    <priority>%s</priority>\n  </url>" % (SITE, u, d, pr) for u, d, pr in urls)
     p.write_text(s.replace("</urlset>", add.lstrip("\n").join(["  ", "\n</urlset>"]) if False else add + "\n</urlset>"))
 

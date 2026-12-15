@@ -156,3 +156,27 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .post-card .lang{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-d);margin-left:8px}
 .share{margin:28px 0 8px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.share a{font-weight:700}
 .article pre{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-word;font-size:.95rem;line-height:1.5;overflow-x:auto}
+
+/* sell page and infographics */
+.sell{max-width:820px;padding-bottom:72px}
+.sell .sub{color:var(--ink2);font-size:1.15rem}
+.steps{margin:24px 0}.steps img{width:100%;height:auto;border-radius:20px}
+.sellform fieldset{border:1px solid var(--line);border-radius:18px;padding:18px 18px 8px;margin:18px 0;background:var(--paper)}
+.sellform legend{font-weight:700;padding:0 8px}
+.sellform .field{margin:0 0 14px}
+.sellform label{display:block;font-weight:600;margin-bottom:6px}
+.sellform .choice{display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0 10px}
+.sellform input[type=text],.sellform input:not([type]),.sellform input[type=tel],.sellform select,.sellform textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.sellform input[type=radio],.sellform input[type=checkbox]{width:20px;height:20px}
+.sellform .two{display:grid;gap:0 16px;grid-template-columns:1fr}
+@media(min-width:640px){.sellform .two{grid-template-columns:1fr 1fr}}
+.sellform .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.ferr{color:#9b2c2c;font-weight:600;margin:6px 0 10px}
+.thanks{padding:56px 0}
+.article figure.info{margin:28px 0}.article figure.info img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}
+.article figure.info figcaption{text-align:center;font-size:.88rem;color:var(--muted);margin-top:8px}
+.howto{list-style:none;margin:28px 0;padding:0;display:grid;gap:14px;grid-template-columns:1fr;counter-reset:s}
+@media(min-width:720px){.howto{grid-template-columns:repeat(3,1fr)}}
+.howto li{counter-increment:s;background:var(--tint);border:1px solid var(--line);border-radius:18px;padding:18px 18px 18px 64px;position:relative;display:flex;flex-direction:column;gap:4px}
+.howto li::before{content:counter(s);position:absolute;left:18px;top:18px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:grid;place-items:center}
+.howto span{color:var(--ink2);font-size:.98rem}

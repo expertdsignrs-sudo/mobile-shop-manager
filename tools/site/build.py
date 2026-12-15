@@ -6,7 +6,7 @@ OUT = ROOT / "knowlixa-site"
 PARTS = ROOT / "tools/site/parts"
 PHONE = "923151053057"
 WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
-NAV = [("Features", "/#features"), ("Download", "/#download"), ("Blog", "/blog/"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Blog", "/blog/"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
 
 def header(current=""):
     links = "".join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if u == current else "", n) for n, u in NAV)

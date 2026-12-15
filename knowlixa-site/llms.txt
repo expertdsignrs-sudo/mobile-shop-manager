@@ -16,6 +16,10 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 - [Contact](https://knowlixa.com/contact.md): phone, WhatsApp and email of the founder, Ghulam Fareed, and where to report a problem
 - [Privacy policy](https://knowlixa.com/privacy.md): how the app handles data
 
+## Sell or exchange a phone
+
+- [Sell or exchange your old phone](https://knowlixa.com/sell/): form for an offer on a used phone, or a trade-in towards another phone, from Mobile Zone Arifwala
+
 ## Questions and answers
 
 - [Mobile Shop Manager: questions and answers](https://knowlixa.com/questions.md): what the app does and does not do, price, data storage, accounts, Play Store, iPhone, PTA tax

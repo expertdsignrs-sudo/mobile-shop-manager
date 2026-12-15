@@ -72,6 +72,23 @@ function migrate(PDO $p): void
         k VARCHAR(40) NOT NULL PRIMARY KEY,
         v TEXT NOT NULL
     )$eng");
+    $p->exec("CREATE TABLE IF NOT EXISTS sell_requests (
+        id $id,
+        created_at BIGINT NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        phone VARCHAR(30) NOT NULL,
+        city VARCHAR(80) NOT NULL,
+        brand VARCHAR(60) NOT NULL,
+        model VARCHAR(100) NOT NULL,
+        storage VARCHAR(30) NOT NULL DEFAULT '',
+        cond VARCHAR(40) NOT NULL,
+        accessories VARCHAR(200) NOT NULL DEFAULT '',
+        expected_price BIGINT NULL,
+        want VARCHAR(10) NOT NULL DEFAULT 'sell',
+        wanted_phone VARCHAR(120) NOT NULL DEFAULT '',
+        note VARCHAR(500) NOT NULL DEFAULT '',
+        status VARCHAR(12) NOT NULL DEFAULT 'new'
+    )$eng");
     try {
         // 1 = an admin set a temporary password; the owner must choose their own before signing in to the app.
         $p->exec('ALTER TABLE users ADD COLUMN must_change INT NOT NULL DEFAULT 0');

@@ -24,6 +24,10 @@ The IMEI scanner uses Google's code scanner provided by Google Play services. Th
 
 Backups are files you create and keep yourself. They are not uploaded by the app. You can protect a backup with a password; if the password is lost the file cannot be opened by anyone.
 
+## Selling or exchanging a phone
+
+If you use the form at knowlixa.com/sell/, we store the details you type: your name, phone number, city, the phone's brand, model and condition, the price you expect and any note. We use them only to reply to you about that phone, and Mobile Zone Arifwala sees them. We do not sell them or share them with advertisers. Please do not put your IMEI, passwords or account details in the form. To have a request deleted, message us on WhatsApp or by email and we will remove it.
+
 ## What we do not do
 
 - No advertising, no analytics and no tracking inside the app.
