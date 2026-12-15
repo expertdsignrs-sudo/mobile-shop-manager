@@ -11,3 +11,4 @@ app/build/
 *.apk
 server/site/private/config.php
 *.sqlite
+__pycache__/
