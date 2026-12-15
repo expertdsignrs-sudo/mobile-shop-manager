@@ -18,7 +18,7 @@ TAIL = "\n</main>\n%s\n</body>\n</html>\n"
 
 CTA = ('<div class="cta-band"><h2>Download Mobile Shop Manager</h2>'
        '<p>Free Android app for mobile shops: IMEI stock, udhaar ledger and profit reports. You need an approved account to sign in.</p>'
-       '<div class="actions"><a class="btn main" href="/#download">Download for Android</a><a class="btn alt" href="/account/">Ask for an account</a></div></div>')
+       '<div class="actions"><a class="btn main" href="/#download">Download for Android</a><a class="btn alt" href="/account/">Ask for an account</a></div><p><a href="/questions.html">Read the questions and answers about the app</a></p></div>')
 
 TEMPLATE_BODY = """<article class="article" lang="{{LANG}}">
 <p class="post-meta"><a href="/blog/">Blog</a> &middot; <time datetime="{{DATE}}">{{DATE_HUMAN}}</time></p>
@@ -117,6 +117,48 @@ def index_page():
             '<div class="cards">%s</div></div>') % cards
     return h + body + TAIL % footer()
 
+FAQ_QA = [
+ ("What is Mobile Shop Manager?", "Mobile Shop Manager is a free Android app by Knowlixa for mobile phone shops. It tracks every phone by IMEI from purchase to sale and keeps customer and supplier ledgers, expenses, cash and bank balances, partner profit, reports and invoices in one place."),
+ ("Which app can track phones by IMEI and keep credit (udhaar) ledgers for a mobile shop?", "Mobile Shop Manager does both. Each phone is its own stock record with its cost and selling price, and customer and supplier ledgers are built from real payments. It is one option for a small shop; there are other tools, so compare features against what your shop needs."),
+ ("Is Mobile Shop Manager free?", "Yes, the app is free to download and use. You need an account that we approve by hand before you can sign in."),
+ ("Where is my shop data stored?", "On your own phone. The app uses the internet only to sign in to your account, to keep that sign-in valid and to check for new versions. No shop records are sent."),
+ ("Is it on the Google Play Store?", "Not yet. For now it is downloaded from knowlixa.com."),
+ ("Does it work on iPhone?", "No. It is built for Android 7.0 or newer."),
+ ("Does the app check PTA or FBR tax status?", "No. It records your phones and sales. Check PTA registration and tax status on the official PTA and FBR websites."),
+ ("How do I get an account?", "Create one at knowlixa.com/account. We approve accounts by hand, then you can sign in to the app."),
+ ("How do I know the download is genuine?", "Each release shows a SHA-256 checksum. The app checks it before installing an update, and Android only accepts an update signed with the same key as the installed app."),
+ ("What happens if I change phones?", "Make a backup from Settings and restore it on the new phone. You can protect the backup with a password."),
+ ("Who makes Mobile Shop Manager?", "Knowlixa, founded by Ghulam Fareed, in Arifwala, Pakistan. Contact details are on the contact page."),
+]
+
+def faq_page():
+    title = "Mobile Shop Manager: Questions and Answers"
+    desc = "Plain answers about Mobile Shop Manager, the free Android app for phone shops: IMEI stock, udhaar ledger, data storage, accounts and limits."
+    url = SITE + "/questions.html"
+    ld = json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "url": url, "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ_QA]}, ensure_ascii=False)
+    h = head(title, desc, url, '<meta property="og:type" content="website"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s">\n<script type="application/ld+json">%s</script>\n' % (title, desc, url, ld)).replace(header("/blog/"), header(""))
+    body = '<article class="article"><h1>%s</h1><p class="intro">Short, honest answers about the app, including what it does not do.</p>%s%s<a class="back" href="/blog/">Read the blog &rarr;</a></article>' % (
+        title, "".join("<h2>%s</h2><p>%s</p>" % (html.escape(q), html.escape(a)) for q, a in FAQ_QA), CTA)
+    (OUT / "questions.html").write_text(h + body + TAIL % footer())
+    md = "# %s\n\n" % title + "".join("## %s\n\n%s\n\n" % (q, a) for q, a in FAQ_QA)
+    (OUT / "questions.md").write_text(md)
+
+def to_md(a):
+    t = a["body"]
+    t = re.sub(r"<h2>(.*?)</h2>", r"\n## \1\n", t, flags=re.S)
+    t = re.sub(r"<h3>(.*?)</h3>", r"\n### \1\n", t, flags=re.S)
+    t = re.sub(r"<li>(.*?)</li>", r"- \1", t, flags=re.S)
+    t = re.sub(r'<a href="(/[^"]*)">(.*?)</a>', lambda m: "[%s](%s%s)" % (m.group(2), SITE, m.group(1)), t)
+    t = re.sub(r"</p>|</ul>|</ol>|</div>", "\n", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    intro = html.unescape(re.sub(r"<[^>]+>", "", a["intro"]))
+    faq = "".join("\n### %s\n\n%s\n" % (q, ans) for q, ans in a["faq"])
+    src = "".join("- [%s](%s)\n" % (n, u) for n, u in a["sources"])
+    return "# %s\n\nPublished %s by Knowlixa.\n\n%s\n\n%s\n\n## Frequently asked questions\n%s\n## Sources\n\n%s" % (a["h1"], a["date_human"], intro, t, faq, src)
+
 def feed():
     from email.utils import format_datetime
     import datetime
@@ -129,7 +171,7 @@ def sitemap():
     p = OUT / "sitemap.xml"
     s = p.read_text()
     s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/blog/[^<]*</loc>.*?</url>", "", s, flags=re.S)
-    urls = [("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/%s.html" % a["slug"], a["date"], "0.7") for a in ARTICLES]
+    urls = [("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/%s.html" % a["slug"], a["date"], "0.7") for a in ARTICLES]
     add = "".join("\n  <url>\n    <loc>%s%s</loc>\n    <lastmod>%s</lastmod>\n    <priority>%s</priority>\n  </url>" % (SITE, u, d, pr) for u, d, pr in urls)
     p.write_text(s.replace("</urlset>", add.lstrip("\n").join(["  ", "\n</urlset>"]) if False else add + "\n</urlset>"))
 
@@ -140,6 +182,9 @@ if __name__ == "__main__":
     (BLOG / "article-template.html").write_text(template_page())
     for a in ARTICLES:
         (BLOG / (a["slug"] + ".html")).write_text(article_page(a))
+        if a["lang"] == "en":
+            (BLOG / (a["slug"] + ".md")).write_text(to_md(a))
+    faq_page()
     feed()
     sitemap()
     print("ok", len(ARTICLES), "article(s)")
