@@ -1,6 +1,96 @@
 # One entry per blog article, newest first. "write today's blog" = add a new dict at the top, then run: python3 tools/site/blog.py
 ARTICLES = [
 {
+ "slug": "phone-listing-description-ai-prompts",
+ "lang": "en", "alt": "",
+ "date": "2026-12-15",
+ "date_human": "15 December 2026",
+ "main_keyword": "phone listing description",
+ "keywords": ["phone listing description", "AI prompts for phone ads", "how to write a used phone ad", "ChatGPT for phone shop", "OLX phone ad", "WhatsApp status phone sale", "sell used phone online"],
+ "title": "Phone Listing Description: AI Prompts for OLX and WhatsApp",
+ "desc": "Write a better phone listing description with AI. Copy-ready prompts for OLX, Facebook and WhatsApp status, plus a checklist so the ad stays honest.",
+ "h1": "Phone Listing Description: AI Prompts for OLX, Facebook and WhatsApp Status",
+ "card": "Copy-ready AI prompts that turn your phone's real details into a clear ad, and a checklist to keep AI from inventing specs.",
+ "img": "/img/stock.webp",
+ "img_alt": "The Stock screen of Mobile Shop Manager showing phones with their details and price",
+ "intro": "Most phone ads are three words and a price. A clear <strong>phone listing description</strong> gets more serious messages and fewer time-wasters, and AI can write it in seconds. The catch is that AI writes confidently even when it is wrong, so the facts must come from you. This guide gives prompts you can copy for OLX, Facebook and WhatsApp status, and a checklist to keep every ad honest.",
+ "body": """
+<h2>The one rule: you supply the facts</h2>
+<p>Shopify's guide to ChatGPT prompts says to give the model the product's key features and a target length, and to verify facts before publishing, because AI can state false details confidently. For phones this matters twice over. If you do not tell the AI the storage, condition and battery health, it may make them up, and a wrong spec in your ad becomes your problem.</p>
+
+<h2>What to collect before you write the prompt</h2>
+<ul>
+<li>Brand, model and colour.</li>
+<li>Storage and RAM, exactly as shown in the phone's settings.</li>
+<li>Condition: screen, body, any scratches, any repairs.</li>
+<li>Battery health, if the phone shows it.</li>
+<li>What is in the box: charger, box, receipt, case.</li>
+<li>PTA status, checked on the official source. If you are not sure, say so in the ad or leave it out.</li>
+<li>Your price and whether it is negotiable.</li>
+</ul>
+<p>If your stock list already holds these details, copy them from there. Keep the full IMEI out of public ads. Share it only with a serious buyer who asks.</p>
+
+<h2>Prompt 1: a clear ad for OLX or Facebook</h2>
+<pre>Write a phone ad of about 100 words in simple English.
+Use only the facts below. Do not add any spec, feature or claim that is not listed.
+Phone: [brand and model], [colour]
+Storage/RAM: [storage] / [RAM]
+Condition: [describe screen, body, repairs]
+Battery health: [percentage or "not checked"]
+In the box: [items]
+Price: [amount], [negotiable or fixed]
+End with: "Message me to see the phone in person."</pre>
+
+<h2>Prompt 2: a short WhatsApp status</h2>
+<pre>Turn the ad below into a WhatsApp status of at most 30 words.
+Keep the model, storage, condition and price. Do not add anything new.
+[paste your ad]</pre>
+
+<h2>Prompt 3: honest answers to common questions</h2>
+<pre>A buyer asks: "[question]". My phone details are: [facts].
+Write a polite reply of two sentences. If the details do not answer the question, say I will check and get back.</pre>
+<p>The last line stops the AI from guessing.</p>
+
+<div class="note"><p><strong>Privacy:</strong> Bitdefender's small-business guide to ChatGPT advises not to share sensitive business or customer data, such as names, addresses or payment details, and to use placeholders instead. For a phone shop, that means no customer names or phone numbers, and no IMEI lists, in a public AI chat.</p></div>
+
+<h2>Checklist before you post</h2>
+<ol>
+<li>Read the ad and check every number against the phone in your hand.</li>
+<li>Remove any feature you did not give the AI. AI likes to add "fast charging" or "great camera" on its own.</li>
+<li>Check the price is the one you want to honour.</li>
+<li>Use real photos of this exact phone.</li>
+<li>Confirm PTA status on the official source before you write anything about it.</li>
+<li>If the result is weak, ask the AI to revise it, as Shopify suggests, instead of starting over.</li>
+</ol>
+
+<h2>Where the details come from</h2>
+<p>AI can write the words, but it cannot remember what each phone cost you, who it came from, or which phones are still unsold. <a href="/#features">Mobile Shop Manager</a> keeps each phone's <strong>IMEI in stock</strong> with its cost, price and status, plus a <strong>credit ledger</strong> and <strong>profit</strong> reports, so the facts you paste into a prompt are already in one place. It does not write ads for you. It is a free Android app, and you need an account we have approved to sign in. See the <a href="/#download">download section</a> or <a href="/account/">ask for an account</a>.</p>
+
+<h2>Summary</h2>
+<ul>
+<li>Give the AI facts and tell it not to add anything else.</li>
+<li>Use one prompt for the full ad and one to shorten it for WhatsApp status.</li>
+<li>Check every spec, price and PTA claim before posting.</li>
+<li>Keep customer data and full IMEI numbers out of public AI chats.</li>
+</ul>
+""",
+ "faq": [
+  ("Can ChatGPT write a phone ad for me?", "Yes. Give it the real details of the phone and tell it to use only those facts. Then check every spec and price yourself, because AI can state false details confidently."),
+  ("What should I put in a phone listing description?", "Brand and model, storage and RAM, condition, battery health if known, what is in the box, price, and PTA status confirmed from the official source."),
+  ("Is it safe to paste customer details into ChatGPT?", "Bitdefender advises not sharing sensitive business or customer data, such as names, addresses or payment details, and using placeholders instead."),
+  ("Does Mobile Shop Manager write phone ads?", "No. It keeps each phone's IMEI, cost, price and status in one place so you can copy the facts into your ad."),
+ ],
+ "sources": [
+  ("Shopify: ChatGPT prompts (27 Aug 2026)", "https://www.shopify.com/blog/chatgpt-prompts"),
+  ("Bitdefender: How to Use ChatGPT for Your Small Business, What to Know and Where to Start (13 Aug 2025)", "https://www.bitdefender.com/en-us/blog/hotforsecurity/how-to-use-chatgpt-for-your-small-business-what-to-know-and-where-to-start"),
+ ],
+ "social": {
+  "headline": "Stop posting phone ads with three words and a price.",
+  "text": "Copy-ready AI prompts for OLX, Facebook and WhatsApp status, plus a checklist so AI never invents a spec: https://knowlixa.com/blog/phone-listing-description-ai-prompts.html",
+  "tags": "#PhoneShop #ChatGPT #OLX #MobileShop #MobileShopManager",
+ },
+},
+{
  "slug": "phone-shop-pricing-iphone-18-pro-pixel-11",
  "lang": "en", "alt": "naye-phone-ki-qeemat-dukan-stock-guide",
  "date": "2026-12-15",

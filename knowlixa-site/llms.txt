@@ -24,6 +24,7 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 
 - [Blog index](https://knowlixa.com/blog/): practical articles for mobile shop owners
 - [Phone Shop Pricing in the iPhone 18 Pro and Pixel 11 Era](https://knowlixa.com/blog/phone-shop-pricing-iphone-18-pro-pixel-11.md): launch prices, memory costs and a simple pricing routine for a small shop
+- [Phone Listing Description: AI Prompts for OLX and WhatsApp](https://knowlixa.com/blog/phone-listing-description-ai-prompts.md): copy-ready prompts for phone ads, and a checklist so AI does not invent specs
 - [PTA Tax IMEI Check in Pakistan: A Guide for Phone Shops](https://knowlixa.com/blog/pta-tax-imei-check-pakistan-phone-shops.md): who charges phone tax in Pakistan, what to verify before buying or selling, IMEI records
 
 ## Optional
