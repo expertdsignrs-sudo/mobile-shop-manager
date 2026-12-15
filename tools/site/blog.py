@@ -10,7 +10,7 @@ SITE = "https://knowlixa.com"
 
 def head(title, desc, canon, extra="", robots=""):
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6">\n%s'
+            '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6">\n<link rel="alternate" type="application/rss+xml" title="Knowlixa Blog" href="/blog/feed.xml">\n%s'
             '<link rel="canonical" href="%s">\n%s<link rel="stylesheet" href="/site.css">\n</head>\n<body>\n%s\n<main>\n') % (
             title, desc, robots, canon, extra, header("/blog/"))
 
@@ -32,6 +32,8 @@ TEMPLATE_BODY = """<article class="article" lang="{{LANG}}">
 <ol class="sources">{{SOURCES}}</ol>
 <p class="fine">Prices, taxes and dates change often. Please check the official source to confirm before you act.</p>
 {{LANGLINK}}
+{{SHARE}}
+{{RELATED}}
 """ + CTA + """
 <a class="back" href="/blog/">&larr; Back to Blog</a>
 </article>"""
@@ -40,8 +42,8 @@ def template_page():
     t = head("{{TITLE}}", "{{DESC}}", "{{CANONICAL}}",
              '<meta property="og:type" content="article"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="{{TITLE}}">'
              '<meta property="og:description" content="{{DESC}}"><meta property="og:url" content="{{CANONICAL}}"><meta property="og:image" content="{{OG_IMAGE}}">\n'
-             '<meta name="twitter:card" content="summary_large_image">\n'
-             '{{HREFLANG}}<script type="application/ld+json">{{ARTICLE_JSONLD}}</script>\n<script type="application/ld+json">{{FAQ_JSONLD}}</script>\n',
+             '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{TITLE}}"><meta name="twitter:description" content="{{DESC}}"><meta name="twitter:image" content="{{OG_IMAGE}}">\n'
+             '{{HREFLANG}}<script type="application/ld+json">{{ARTICLE_JSONLD}}</script>\n<script type="application/ld+json">{{FAQ_JSONLD}}</script>\n<script type="application/ld+json">{{BREADCRUMB_JSONLD}}</script>\n',
              '<meta name="robots" content="noindex">\n')
     return t + TEMPLATE_BODY + TAIL % footer()
 
@@ -77,8 +79,22 @@ def article_page(a):
         hl += '<link rel="alternate" hreflang="%s" href="%s/blog/%s.html">\n' % (alt["lang"], SITE, alt["slug"])
         ll = '<p class="fine"><a href="/blog/%s.html" hreflang="%s" lang="%s">%s</a></p>' % (alt["slug"], alt["lang"], alt["lang"], "Read this article in Roman Urdu" if alt["lang"] != "en" else "Read this article in English")
     en = a["lang"] == "en"
+    import urllib.parse as up
+    q = up.quote(url, safe="")
+    t = up.quote(a["title"] + " " + url, safe="")
+    share = ('<div class="share"><strong>%s</strong> <a href="https://wa.me/?text=%s" rel="noopener">WhatsApp</a> <a href="https://www.facebook.com/sharer/sharer.php?u=%s" rel="noopener">Facebook</a> '
+             '<a href="https://www.linkedin.com/sharing/share-offsite/?url=%s" rel="noopener">LinkedIn</a> <a href="https://twitter.com/intent/tweet?url=%s&amp;text=%s" rel="noopener">X</a></div>') % (
+             "Share this article:" if en else "Share:", t, q, q, q, up.quote(a["title"], safe=""))
+    others = [x for x in ARTICLES if x["slug"] != a["slug"] and x["lang"] == a["lang"]]
+    rel = ""
+    if others:
+        rel = '<h2>%s</h2><ul>%s</ul>' % ("Read next" if en else "Aur parhein", "".join('<li><a href="/blog/%s.html">%s</a></li>' % (x["slug"], html.escape(x["title"])) for x in others))
+    bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog/"},
+        {"@type": "ListItem", "position": 3, "name": a["title"], "item": url}]}
     return fill(template_page(), {
-        "LANG": a["lang"], "FAQ_TITLE": "Frequently asked questions" if en else "Aksar pooche jane wale sawal", "HREFLANG": hl, "LANGLINK": ll,
+        "LANG": a["lang"], "SHARE": share, "RELATED": rel, "BREADCRUMB_JSONLD": json.dumps(bc, ensure_ascii=False), "FAQ_TITLE": "Frequently asked questions" if en else "Aksar pooche jane wale sawal", "HREFLANG": hl, "LANGLINK": ll,
         "TITLE": html.escape(a["title"]), "DESC": html.escape(a["desc"], quote=True), "CANONICAL": url, "OG_IMAGE": SITE + a["img"],
         "ARTICLE_JSONLD": json.dumps(art, ensure_ascii=False).replace("</", "<\\/"), "FAQ_JSONLD": json.dumps(fq, ensure_ascii=False).replace("</", "<\\/"),
         "DATE": a["date"], "DATE_HUMAN": a["date_human"], "H1": html.escape(a["h1"]), "INTRO": a["intro"],
@@ -101,6 +117,14 @@ def index_page():
             '<div class="cards">%s</div></div>') % cards
     return h + body + TAIL % footer()
 
+def feed():
+    from email.utils import format_datetime
+    import datetime
+    items = "".join("<item><title>%s</title><link>%s/blog/%s.html</link><guid>%s/blog/%s.html</guid><pubDate>%s</pubDate><description>%s</description></item>" % (
+        html.escape(a["title"]), SITE, a["slug"], SITE, a["slug"],
+        format_datetime(datetime.datetime.fromisoformat(a["date"]).replace(hour=9, tzinfo=datetime.timezone.utc)), html.escape(a["card"])) for a in ARTICLES if a["lang"] == "en")
+    (BLOG / "feed.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Knowlixa Blog</title><link>%s/blog/</link><description>Practical articles for mobile shop owners.</description><language>en</language>%s</channel></rss>\n' % (SITE, items))
+
 def sitemap():
     p = OUT / "sitemap.xml"
     s = p.read_text()
@@ -116,5 +140,6 @@ if __name__ == "__main__":
     (BLOG / "article-template.html").write_text(template_page())
     for a in ARTICLES:
         (BLOG / (a["slug"] + ".html")).write_text(article_page(a))
+    feed()
     sitemap()
     print("ok", len(ARTICLES), "article(s)")

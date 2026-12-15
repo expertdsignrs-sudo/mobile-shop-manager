@@ -6,12 +6,14 @@
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
 <meta name="theme-color" content="#FBFAF6">
+<link rel="alternate" type="application/rss+xml" title="Knowlixa Blog" href="/blog/feed.xml">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="{{CANONICAL}}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{DESC}}"><meta property="og:url" content="{{CANONICAL}}"><meta property="og:image" content="{{OG_IMAGE}}">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{TITLE}}"><meta name="twitter:description" content="{{DESC}}"><meta name="twitter:image" content="{{OG_IMAGE}}">
 {{HREFLANG}}<script type="application/ld+json">{{ARTICLE_JSONLD}}</script>
 <script type="application/ld+json">{{FAQ_JSONLD}}</script>
+<script type="application/ld+json">{{BREADCRUMB_JSONLD}}</script>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -29,6 +31,8 @@
 <ol class="sources">{{SOURCES}}</ol>
 <p class="fine">Prices, taxes and dates change often. Please check the official source to confirm before you act.</p>
 {{LANGLINK}}
+{{SHARE}}
+{{RELATED}}
 <div class="cta-band"><h2>Download Mobile Shop Manager</h2><p>Free Android app for mobile shops: IMEI stock, udhaar ledger and profit reports. You need an approved account to sign in.</p><div class="actions"><a class="btn main" href="/#download">Download for Android</a><a class="btn alt" href="/account/">Ask for an account</a></div></div>
 <a class="back" href="/blog/">&larr; Back to Blog</a>
 </article>

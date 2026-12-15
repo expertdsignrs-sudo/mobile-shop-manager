@@ -154,3 +154,4 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .article .cta-band h2{margin-top:0;color:#fff}
 .article .cta-band p{color:#C9D4E4}
 .post-card .lang{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-d);margin-left:8px}
+.share{margin:28px 0 8px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.share a{font-weight:700}
