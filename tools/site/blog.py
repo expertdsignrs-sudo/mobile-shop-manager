@@ -174,7 +174,7 @@ def feed():
 def sitemap():
     p = OUT / "sitemap.xml"
     s = p.read_text()
-    s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/blog/[^<]*</loc>.*?</url>", "", s, flags=re.S)
+    s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/(?:blog/[^<]*|sell/|questions\.html)</loc>.*?</url>", "", s, flags=re.S)
     urls = [("/sell/", "2026-12-15", "0.8"), ("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/%s.html" % a["slug"], a["date"], "0.7") for a in ARTICLES]
     add = "".join("\n  <url>\n    <loc>%s%s</loc>\n    <lastmod>%s</lastmod>\n    <priority>%s</priority>\n  </url>" % (SITE, u, d, pr) for u, d, pr in urls)
     p.write_text(s.replace("</urlset>", add.lstrip("\n").join(["  ", "\n</urlset>"]) if False else add + "\n</urlset>"))
