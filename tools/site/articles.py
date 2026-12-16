@@ -1,7 +1,15 @@
 # One entry per blog article, newest first. "write today's blog" = add a new dict at the top, then run: python3 tools/site/blog.py
+CATEGORIES = [
+    ("mobile-shop-management", "Mobile Shop Management", "Running a phone shop day to day: stock, staff, customers and routines."),
+    ("imei-inventory", "IMEI & Inventory", "Tracking every phone by IMEI, PTA checks and keeping stock records right."),
+    ("accounting-profit", "Accounting & Profit", "Pricing, margins, udhaar, expenses and knowing what you really earn."),
+    ("business-tips", "Business Tips", "Practical ideas for selling more and wasting less in a phone shop."),
+    ("software-guides", "Software Guides", "How to get the most from Mobile Shop Manager and other shop software."),
+]
+
 ARTICLES = [
 {
- "slug": "phone-listing-description-ai-prompts",
+ "slug": "phone-listing-description-ai-prompts", "category": "business-tips",
  "infographic": {"src": "/img/listing-checklist.svg", "w": 1200, "h": 380, "alt": "Checklist: check specs, remove extra features, use real photos, confirm PTA status.", "caption": "Run this checklist before you post any phone ad."},
  "lang": "en", "alt": "",
  "date": "2026-12-15",
@@ -92,7 +100,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "phone-shop-pricing-iphone-18-pro-pixel-11",
+ "slug": "phone-shop-pricing-iphone-18-pro-pixel-11", "category": "accounting-profit",
  "infographic": {"src": "/img/pricing-routine.svg", "w": 1400, "h": 380, "alt": "Diagram of five steps: record the full cost, set a margin, reprice when cost changes, watch slow stock, check IMEI and tax.", "caption": "A five-step pricing routine for a small phone shop."},
  "lang": "en", "alt": "naye-phone-ki-qeemat-dukan-stock-guide",
  "date": "2026-12-15",
@@ -161,7 +169,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "naye-phone-ki-qeemat-dukan-stock-guide",
+ "slug": "naye-phone-ki-qeemat-dukan-stock-guide", "category": "accounting-profit",
  "lang": "ur-Latn", "alt": "phone-shop-pricing-iphone-18-pro-pixel-11",
  "date": "2026-12-15",
  "date_human": "15 December 2026",
@@ -229,7 +237,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "pta-tax-imei-check-pakistan-phone-shops",
+ "slug": "pta-tax-imei-check-pakistan-phone-shops", "category": "imei-inventory",
  "infographic": {"src": "/img/pta-roles.svg", "w": 1000, "h": 340, "alt": "Diagram: the IMEI identifies the phone, PTA registers it through DIRBS, and the FBR charges and collects the tax.", "caption": "Who does what, based on the ProPakistani report of August 2026."},
  "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
  "date": "2026-12-14",
@@ -308,7 +316,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "pta-tax-imei-check-kaise-karein",
+ "slug": "pta-tax-imei-check-kaise-karein", "category": "imei-inventory",
  "lang": "ur-Latn", "alt": "pta-tax-imei-check-pakistan-phone-shops",
  "date": "2026-12-14",
  "date_human": "14 December 2026",

@@ -196,3 +196,17 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .stock .det{margin:0;color:var(--ink2);font-size:.96rem}
 .stock .btn{margin-top:auto}
 .notice{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:18px;margin:24px 0}
+
+/* blog categories, cards with images, breadcrumbs */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.chips a{padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;background:var(--paper)}
+.chips a[aria-current=page]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.crumbs{font-size:.92rem;color:var(--ink2);margin:0 0 12px}
+.crumbs a{color:var(--ink2)}
+.post-card{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.post-card .thumb{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--tint)}
+.post-card .thumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.post-card .pc-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.post-card .pc-meta{margin:0;font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.post-card .pc-meta a{color:var(--ink2);text-decoration:none}
+.post-card .pc-foot{margin:auto 0 0;color:var(--ink2);font-size:.92rem}
