@@ -33,12 +33,12 @@
   </url>
   <url>
     <loc>https://knowlixa.com/questions.html</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://knowlixa.com/blog/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
@@ -53,8 +53,13 @@
   </url>
   <url>
     <loc>https://knowlixa.com/blog/category/business-tips/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/blog/ai-for-phone-shops-what-it-can-and-cannot-do.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://knowlixa.com/blog/phone-listing-description-ai-prompts.html</loc>

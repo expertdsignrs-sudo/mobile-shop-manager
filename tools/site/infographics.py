@@ -51,4 +51,22 @@ write("listing-checklist.svg", steps("Checklist before you post a phone ad", "Ch
     ("Real photos", ["Show this exact phone,", "not a catalogue image."]),
     ("PTA status", ["Confirm on the official", "source first."]),
 ], 1200))
+
+def two_col(title, desc, heading, left, right, w=700):
+    """Two stacked cards, so the text stays readable on a phone."""
+    rows = max(len(left[1]), len(right[1]))
+    ch = 90 + rows * 42
+    h = 120 + 2 * ch + 24 + 30
+    b = t(36, 62, heading, 32, 700) + '<rect x="36" y="80" width="64" height="5" rx="2.5" fill="%s"/>' % GOLD
+    for k, (head, items, dark) in enumerate([left + (False,), right + (True,)]):
+        y = 112 + k * (ch + 24)
+        b += '<rect x="36" y="%d" width="%d" height="%d" rx="18" fill="%s" stroke="%s"/>' % (y, w - 72, ch, INK if dark else TINT, LINE)
+        b += t(64, y + 52, head, 28, 700, GOLD if dark else INK)
+        for j, ln in enumerate(items):
+            b += '<circle cx="70" cy="%d" r="6" fill="%s"/>' % (y + 88 + j * 42 - 7, GOLD) + t(90, y + 88 + j * 42, ln, 22, 400, "#fff" if dark else INK2)
+    return svg(w, h, title, desc, b)
+
+write("ai-vs-records.svg", two_col("What AI can help with and what your records must hold", "AI can help with ads, customer replies, translation and wording of reminders. Stock, IMEI, balances, profit, PTA and tax status and customer details belong in your own records.", "AI writes. Your records decide.",
+    ("Let AI help with", ["Phone ads and descriptions", "Replies to customer questions", "Translating and tidying messages", "Polite wording for reminders"]),
+    ("Keep in your records", ["Stock and IMEI numbers", "Customer and supplier balances", "Cost, profit and cash", "PTA and tax: check the official source"])))
 print("ok")

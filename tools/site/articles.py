@@ -8,6 +8,88 @@ CATEGORIES = [
 ]
 
 ARTICLES = [
+
+    {
+        "slug": "ai-for-phone-shops-what-it-can-and-cannot-do",
+        "category": "business-tips",
+        "lang": "en",
+        "alt": "",
+        "date": "2026-12-16",
+        "date_human": "16 December 2026",
+        "main_keyword": "AI for phone shops",
+        "keywords": ["AI for phone shops", "ChatGPT for mobile shop", "AI for small shop owners", "can AI manage shop stock", "AI customer replies WhatsApp", "AI mistakes small business"],
+        "title": "AI for Phone Shops: What It Can and Cannot Do",
+        "desc": "AI for phone shops: where ChatGPT saves time (ads, replies, wording) and where your stock, IMEI and money records must stay in your own hands.",
+        "h1": "AI for Phone Shops: What It Can Do, and What Your Records Must Do",
+        "card": "Where AI saves a phone shop time, where it can quietly cost you money, and a simple rule for telling the two apart.",
+        "img": "/img/ledger.webp",
+        "img_alt": "A customer ledger in Mobile Shop Manager listing each sale and payment with a running balance and WhatsApp reminder buttons (sample data)",
+        "infographic": {"src": "/img/ai-vs-records.svg", "w": 700, "h": 690, "alt": "Two columns. Let AI help with phone ads, customer replies, translating messages and polite reminder wording. Keep in your records stock and IMEI numbers, customer and supplier balances, cost, profit and cash, and PTA and tax status.", "caption": "A simple rule: AI writes, your records decide."},
+        "intro": "Everyone is telling shop owners to use AI, and it really can save time. But <strong>AI for phone shops</strong> works best when you know where to stop. AI is good with words: ads, replies, translations. It is not a source of truth for your stock, your balances or your tax status, and a confident wrong answer can cost real money. This guide shows what to hand to AI, what to keep in your own records, and how to use it without leaking your customers' details.",
+        "body": """
+<h2>Where AI helps a phone shop</h2>
+<p>AI tools such as ChatGPT are strong at turning rough notes into clear text. That fits several jobs in a shop.</p>
+<ul>
+<li><strong>Phone ads.</strong> Give it the real details of the phone and ask for a short ad. Our guide to the <a href="/blog/phone-listing-description-ai-prompts.html">phone listing description</a> has copy-ready prompts.</li>
+<li><strong>Customer replies.</strong> Draft a polite answer to "last price?" or "is it PTA approved?", then edit it before you send.</li>
+<li><strong>Translating and tidying.</strong> Turn a rushed Urdu or Roman Urdu message into clean English, or the other way round.</li>
+<li><strong>Wording for reminders.</strong> Ask for a firm but friendly way to remind a customer about a payment.</li>
+</ul>
+<p>In every case you read the result before anyone else does. AI writes the first draft. You are the editor.</p>
+
+<h2>Where AI should not be your source</h2>
+<h3>Stock and IMEI numbers</h3>
+<p>An AI chat does not know what is on your shelf. If you ask it, it may still answer. Salesforce explains that generative AI can return incorrect information and present it as correct, and that a language model is not a source of truth: when it lacks an answer, it may guess. Your stock list, with each phone's IMEI, must come from your own records.</p>
+<h3>Balances, cost and profit</h3>
+<p>What a customer owes, what you paid a supplier and what you earned this month are facts that live in your records. Do not ask a chatbot to work them out from memory. Record each sale and payment as it happens, so the balance is always the sum of real entries.</p>
+<h3>PTA and tax status</h3>
+<p>Rules, rates and registration status change, and AI can repeat old or invented numbers. Check the official PTA and FBR sources, as explained in our <a href="/blog/pta-tax-imei-check-pakistan-phone-shops.html">PTA tax and IMEI check guide</a>.</p>
+
+<h2>Protect your customers' details</h2>
+<p>Bitdefender's guide to AI chatbot mistakes lists habits that expose small-business data. Three matter most for a phone shop:</p>
+<ul>
+<li><strong>Uploading customer data.</strong> Names, phone numbers and invoices are not needed to write a reply. Remove identifying details first.</li>
+<li><strong>Assuming the chat is private.</strong> You are using an online service with its own privacy policy, and chats may be stored.</li>
+<li><strong>Sharing more than the task needs.</strong> Bitdefender suggests asking: does the AI tool really need this information to do the job?</li>
+</ul>
+<p>It also warns about fake AI apps and extensions that steal logins, and says to download AI apps only from official app stores.</p>
+
+<h2>Three safe prompts to copy</h2>
+<p>Notice the placeholders. You fill in the real name only in your own message, never in the chat.</p>
+<h3>1. A reply to a price question</h3>
+<pre>Write a short, polite WhatsApp reply in simple English.
+A customer asks for the last price of a [brand and model].
+Our price is [price]. We can lower it by [amount] if they visit the shop today.
+Do not mention any feature that is not listed here.</pre>
+<h3>2. A payment reminder</h3>
+<pre>Write a friendly payment reminder in simple Roman Urdu, under 40 words.
+The customer is [CUSTOMER]. The amount due is [AMOUNT].
+Be polite and clear. Do not threaten.</pre>
+<h3>3. A staff rule sheet</h3>
+<pre>Write a one-page AI rule sheet for a small phone shop.
+Include: which tools staff may use, what information must never be pasted
+(customer names, numbers, IMEIs, prices from suppliers), and when a person
+must check the AI's answer before it is sent.</pre>
+<p>That last prompt follows Bitdefender's advice to give staff a short guide instead of letting each person choose their own tool and habits.</p>
+
+<h2>What good records look like</h2>
+<p>AI can write the words around a payment, but the amount must come from the ledger. In Mobile Shop Manager, each customer's ledger lists every sale and payment with a running balance, and has WhatsApp reminder buttons in Urdu and English. The screenshot above shows sample data. The app does not use AI, and it keeps shop records on your own phone. <a href="/#download">Download the app</a> or read the <a href="/questions.html">questions and answers</a>.</p>
+
+<h2>A simple rule to remember</h2>
+<p><strong>AI writes. Your records decide.</strong> If the answer is a fact about your shop, such as what is in stock, who owes what or what you earned, it comes from your records. If it is wording, AI can help, and you check it.</p>
+""",
+        "faq": [
+            ("Can AI manage my phone shop stock?", "It should not be your stock record. AI can state false details confidently, and a chat does not know what is on your shelf. Keep each phone's IMEI, cost and status in your own stock records."),
+            ("What can I safely use ChatGPT for in a phone shop?", "Drafting ads, customer replies, translations and reminder wording from facts you supply. Read and edit every result before it is used."),
+            ("Is it safe to paste customer names and numbers into an AI chat?", "Bitdefender advises removing identifying details and sharing only what the task needs. Use placeholders such as [CUSTOMER] and fill in the real details in your own message."),
+            ("Does Mobile Shop Manager use AI?", "No. It keeps your stock, IMEI records, ledgers and reports on your own phone and does not send shop records anywhere."),
+        ],
+        "sources": [
+            ("Bitdefender: 10 AI chatbot mistakes that can expose your small business data (4 Aug 2026)", "https://www.bitdefender.com/en-us/blog/hotforsecurity/ai-chatbot-business-data-mistakes"),
+            ("Salesforce: Generative AI hallucinations (updated 13 Feb 2025)", "https://www.salesforce.com/blog/generative-ai-hallucinations/"),
+        ],
+        "social": {"headline": "AI writes. Your records decide.", "text": "Where AI saves a phone shop time, and where it can quietly cost you money. Three safe prompts inside: https://knowlixa.com/blog/ai-for-phone-shops-what-it-can-and-cannot-do.html", "tags": "#PhoneShop #AIForBusiness #MobileShop #SmallBusiness #MobileShopManager"},
+    },
 {
  "slug": "phone-listing-description-ai-prompts", "category": "business-tips",
  "infographic": {"src": "/img/listing-checklist.svg", "w": 1200, "h": 380, "alt": "Checklist: check specs, remove extra features, use real photos, confirm PTA status.", "caption": "Run this checklist before you post any phone ad."},
