@@ -237,7 +237,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "pta-tax-imei-check-pakistan-phone-shops", "category": "imei-inventory",
+ "slug": "pta-tax-imei-check-pakistan-phone-shops", "hero_alt": "A smartphone on a shop counter with a magnifying glass, a barcode label and a gold shield with a checkmark, showing an IMEI and PTA check", "category": "imei-inventory",
  "infographic": {"src": "/img/pta-roles.svg", "w": 1000, "h": 340, "alt": "Diagram: the IMEI identifies the phone, PTA registers it through DIRBS, and the FBR charges and collects the tax.", "caption": "Who does what, based on the ProPakistani report of August 2026."},
  "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
  "date": "2026-12-14",
