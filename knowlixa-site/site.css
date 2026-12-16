@@ -210,3 +210,6 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .post-card .pc-meta{margin:0;font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .post-card .pc-meta a{color:var(--ink2);text-decoration:none}
 .post-card .pc-foot{margin:auto 0 0;color:var(--ink2);font-size:.92rem}
+
+.article .hero{margin:0 0 24px}
+.article .hero img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block}

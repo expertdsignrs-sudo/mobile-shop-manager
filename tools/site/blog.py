@@ -11,6 +11,20 @@ def minutes(a):
     txt = re.sub(r'<[^>]+>', ' ', a['intro'] + a['body'] + ''.join(q + ' ' + x for q, x in a['faq']))
     return max(1, math.ceil(len(txt.split()) / 200))
 
+def hero(a):
+    """Optional featured picture: put img/blog/<slug>.webp (or .jpg/.png) in knowlixa-site and rebuild. Urdu articles reuse their English pair's picture."""
+    for slug in (a["slug"], a.get("alt", "")):
+        for ext in ("webp", "jpg", "png"):
+            f = OUT / "img" / "blog" / ("%s.%s" % (slug, ext))
+            if slug and f.exists():
+                try:
+                    from PIL import Image
+                    w, h = Image.open(f).size
+                except Exception:
+                    w, h = 1600, 900
+                return "/img/blog/%s.%s" % (slug, ext), w, h
+    return None
+
 def used_cats():
     return [c for c in CATEGORIES if any(a['category'] == c[0] for a in ARTICLES)]
 
@@ -75,9 +89,12 @@ def article_page(a):
     src = "".join('<li><a href="%s" rel="noopener">%s</a></li>' % (u, html.escape(n)) for n, u in a["sources"])
     fig = ('<figure><div class="phone"><img src="%s" alt="%s" width="360" height="612" loading="lazy"></div>'
            '<figcaption>%s</figcaption></figure>') % (a["img"], html.escape(a["img_alt"], quote=True), html.escape(a["img_alt"]))
+    hr = hero(a)
+    if hr:
+        fig = ('<figure class="hero"><img src="%s" alt="%s" width="%d" height="%d" fetchpriority="high"></figure>' % (hr[0], html.escape(a.get("hero_alt", a["title"]), quote=True), hr[1], hr[2])) + fig
     art = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["desc"],
            "datePublished": a["date"], "dateModified": a.get("updated", a["date"]), "articleSection": CAT[a["category"]][1], "wordCount": len(re.sub(r"<[^>]+>", " ", a["intro"] + a["body"]).split()), "inLanguage": a["lang"], "mainEntityOfPage": url,
-           "image": SITE + a["img"], "keywords": ", ".join(a["keywords"]),
+           "image": SITE + (hr[0] if hr else a["img"]), "keywords": ", ".join(a["keywords"]),
            "author": {"@type": "Person", "name": "Ghulam Fareed"},
            "publisher": {"@type": "Organization", "name": "Knowlixa", "url": SITE + "/"}}
     fq = {"@context": "https://schema.org", "@type": "FAQPage",
@@ -113,7 +130,7 @@ def article_page(a):
         {"@type": "ListItem", "position": 4, "name": a["title"], "item": url}]}
     return fill(template_page(), {
         "LANG": a["lang"], "SHARE": share, "RELATED": rel, "BREADCRUMB_JSONLD": json.dumps(bc, ensure_ascii=False), "FAQ_TITLE": "Frequently asked questions" if en else "Aksar pooche jane wale sawal", "HREFLANG": hl, "LANGLINK": ll,
-        "TITLE": html.escape(a["title"]), "DESC": html.escape(a["desc"], quote=True), "CANONICAL": url, "OG_IMAGE": SITE + a["img"],
+        "TITLE": html.escape(a["title"]), "DESC": html.escape(a["desc"], quote=True), "CANONICAL": url, "OG_IMAGE": SITE + (hr[0] if hr else a["img"]),
         "ARTICLE_JSONLD": json.dumps(art, ensure_ascii=False).replace("</", "<\\/"), "FAQ_JSONLD": json.dumps(fq, ensure_ascii=False).replace("</", "<\\/"),
         "DATE": a["date"], "DATE_HUMAN": a["date_human"], "CAT_SLUG": a["category"], "CAT_NAME": CAT[a["category"]][1], "MINUTES": str(minutes(a)),
         "UPDATED": (' &middot; Updated <time datetime="%s">%s</time>' % (a["updated"], a["updated_human"])) if a.get("updated") else "", "H1": html.escape(a["h1"]), "INTRO": a["intro"],
@@ -125,7 +142,7 @@ def card(a):
             '<div class="pc-body"><p class="pc-meta"><a href="/blog/category/%s/">%s</a> <span class="lang">%s</span></p>'
             '<h2><a href="/blog/%s.html">%s</a></h2><p>%s</p>'
             '<p class="pc-foot"><time datetime="%s">%s</time> &middot; %d min read &middot; <a class="more" href="/blog/%s.html">Read more &rarr;</a></p></div></article>') % (
-            a["slug"], a["img"], a["category"], CAT[a["category"]][1], "English" if a["lang"] == "en" else "Roman Urdu",
+            a["slug"], (hero(a) or (a["img"],))[0], a["category"], CAT[a["category"]][1], "English" if a["lang"] == "en" else "Roman Urdu",
             a["slug"], html.escape(a["title"]), html.escape(a["card"]), a["date"], a["date_human"], minutes(a), a["slug"])
 
 def chips(current=""):
