@@ -12,17 +12,17 @@ def minutes(a):
     return max(1, math.ceil(len(txt.split()) / 200))
 
 def hero(a):
-    """Optional featured picture: put img/blog/<slug>.webp (or .jpg/.png) in knowlixa-site and rebuild. Urdu articles reuse their English pair's picture."""
+    """Optional featured picture: put img/<slug>.webp (or .jpg/.png) in knowlixa-site and rebuild. Urdu articles reuse their English pair's picture."""
     for slug in (a["slug"], a.get("alt", "")):
         for ext in ("webp", "jpg", "png"):
-            f = OUT / "img" / "blog" / ("%s.%s" % (slug, ext))
+            f = OUT / "img" / ("%s.%s" % (slug, ext))
             if slug and f.exists():
                 try:
                     from PIL import Image
                     w, h = Image.open(f).size
                 except Exception:
                     w, h = 1600, 900
-                return "/img/blog/%s.%s" % (slug, ext), w, h
+                return "/img/%s.%s" % (slug, ext), w, h
     return None
 
 def used_cats():
