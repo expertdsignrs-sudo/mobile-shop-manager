@@ -84,7 +84,7 @@ page_head('Phone requests - Admin');
 ?>
 <div class="row" style="justify-content:space-between;align-items:center">
   <h1>Phone requests</h1>
-  <a class="btn" style="background:transparent;color:var(--gold);border:1px solid var(--gold)" href="./">Accounts</a>
+  <div class="row"><a class="btn" style="background:transparent;color:var(--gold);border:1px solid var(--gold)" href="phones.php">Phones for sale</a> <a class="btn" style="background:transparent;color:var(--gold);border:1px solid var(--gold)" href="./">Accounts</a></div>
 </div>
 <?php if ($msg): ?><div class="msg ok"><?= h($msg) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="msg err"><?= h($err) ?></div><?php endif; ?>
@@ -109,6 +109,7 @@ page_head('Phone requests - Admin');
         <?= $r['expected_price'] !== null ? 'Expects Rs ' . h(number_format((int) $r['expected_price'])) : 'No price given' ?>
         <?= $r['note'] !== '' ? '<br><span class="muted">' . h($r['note']) . '</span>' : '' ?></td>
       <td><div class="row">
+        <a class="btn sec" style="background:transparent;color:var(--gold);border:1px solid var(--gold)" href="phones.php?from=<?= (int) $r['id'] ?>">List this phone</a>
         <?php foreach (STATUSES as $st): if ($st === $r['status']) continue; ?>
         <form method="post" action="requests.php?f=<?= h($filter) ?>"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="<?= $st ?>"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="sec" type="submit"><?= ucfirst($st) ?></button></form>
         <?php endforeach; ?>

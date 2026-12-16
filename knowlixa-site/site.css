@@ -180,3 +180,19 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .howto li{counter-increment:s;background:var(--tint);border:1px solid var(--line);border-radius:18px;padding:18px 18px 18px 64px;position:relative;display:flex;flex-direction:column;gap:4px}
 .howto li::before{content:counter(s);position:absolute;left:18px;top:18px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:grid;place-items:center}
 .howto span{color:var(--ink2);font-size:.98rem}
+
+/* phones for sale */
+.stocklist{display:grid;gap:20px;grid-template-columns:1fr;margin:28px 0}
+@media(min-width:640px){.stocklist{grid-template-columns:1fr 1fr}}
+@media(min-width:980px){.stocklist{grid-template-columns:repeat(3,1fr)}}
+.stock{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.stock>img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--tint)}
+.stock .more{display:flex;gap:6px}
+.stock .more img{width:64px;height:48px;object-fit:cover;border-radius:8px}
+.stock .nophoto{aspect-ratio:4/3;border-radius:12px;background:var(--tint);color:var(--ink2);display:grid;place-items:center}
+.stock h2{font-size:1.15rem;margin:6px 0 0}
+.stock .meta{margin:0;color:var(--ink2)}
+.stock .price{margin:0;font-weight:800;font-size:1.3rem}
+.stock .det{margin:0;color:var(--ink2);font-size:.96rem}
+.stock .btn{margin-top:auto}
+.notice{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:18px;margin:24px 0}

@@ -273,6 +273,86 @@ try:
     st, pg3, _ = a.req('/admin/requests.php', data={'csrf': csrf_of(pg3), 'act': 'delete', 'id': rid, 'confirm': '1'})
     check('admin can delete a request', 'Request deleted' in pg3)
 
+    # ---- phones for sale
+    def multipart(fields, files):
+        bd = '----msmtest' + os.urandom(6).hex(); out = b''
+        for k, v in fields.items(): out += ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (bd, k, v)).encode()
+        for k, fn, ct, data in files: out += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (bd, k, fn, ct)).encode() + data + b'\r\n'
+        return out + ('--%s--\r\n' % bd).encode(), {'Content-Type': 'multipart/form-data; boundary=' + bd}
+    def post_form(cl, path, fields, files=()):
+        body, hd = multipart(fields, files)
+        r = urllib.request.Request(BASE + path, data=body, headers=hd)
+        try: resp = cl.op.open(r, timeout=20); return resp.status, resp.read().decode()
+        except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    jpeg = subprocess.check_output(['php', '-r', '$i=imagecreatetruecolor(1600,1200);imagefill($i,0,0,imagecolorallocate($i,200,40,40));ob_start();imagejpeg($i);echo ob_get_clean();'])
+    png = subprocess.check_output(['php', '-r', '$i=imagecreatetruecolor(50,50);ob_start();imagepng($i);echo ob_get_clean();'])
+    st, pubp, ph = Client().req('/phones/')
+    check('phones page loads and shows the empty message', st == 200 and 'No phones are listed' in pubp and 'Phones' in pubp, pubp[:200])
+    anon = Client(); st, pg2, _ = anon.req('/admin/phones.php')
+    check('phones admin page needs the admin sign-in', 'Admin password' in pg2)
+    st, pg, _ = a.req('/admin/phones.php'); tk = csrf_of(pg)
+    base = {'csrf': tk, 'act': 'add', 'brand': 'Samsung', 'model': 'Galaxy A54', 'storage': '128 GB', 'cond': 'good', 'price': '52,000', 'details': 'PTA approved <b>box</b>'}
+    st, pg = post_form(a, '/admin/phones.php', dict(base, csrf='bad'))
+    check('adding a phone needs the CSRF token', 'expired' in pg)
+    st, pg = post_form(a, '/admin/phones.php', dict(base, price='abc'))
+    check('price must be a number', 'as a number' in pg)
+    st, pg = post_form(a, '/admin/phones.php', dict(base, model=''))
+    check('model is required', 'Enter the model' in pg)
+    st, pg = post_form(a, '/admin/phones.php', base, [('photos[]', 'x.jpg', 'image/jpeg', b'<?php echo 1; ?>')])
+    check('a non-image file is refused', 'JPEG, PNG or WebP' in pg and 'Added' not in pg, pg[:300])
+    st, pg = post_form(a, '/admin/phones.php', base, [('photos[]', 'a%d.jpg' % i, 'image/jpeg', jpeg) for i in range(4)])
+    check('more than three photos are refused', 'at most 3' in pg and 'Added' not in pg)
+    imgdir = os.path.join(ROOT, 'phones', 'img')
+    check('a refused upload leaves no photo files behind', not os.path.isdir(imgdir) or [f for f in os.listdir(imgdir) if f.endswith('.jpg')] == [])
+    st, pg = post_form(a, '/admin/phones.php', base, [('photos[]', 'front.jpg', 'image/jpeg', jpeg), ('photos[]', 'back.png', 'image/png', png)])
+    check('admin adds a phone with two photos', 'Added' in pg, pg[:300])
+    files = [f for f in os.listdir(imgdir) if f.endswith('.jpg')]
+    check('photos are stored as re-encoded jpg files with random names', len(files) == 2 and all(re.fullmatch(r'[0-9a-f]{16}\.jpg', f) for f in files), files)
+    dims = subprocess.check_output(['php', '-r', 'echo implode("x", array_slice(getimagesize($argv[1]), 0, 2));', os.path.join(imgdir, sorted(files, key=lambda f: -os.path.getsize(os.path.join(imgdir, f)))[0])]).decode()
+    check('big photos are scaled down to 1200 px wide', dims.startswith('1200x'), dims)
+    st, pubp, ph = Client().req('/phones/')
+    check('public page shows the phone, price and photos', 'Galaxy A54' in pubp and 'Rs 52,000' in pubp and pubp.count('/phones/img/') == 2 and 'Ask about this phone' in pubp and '128 GB' in pubp, pubp[:400])
+    check('phone details are escaped on the public page', '&lt;b&gt;box&lt;/b&gt;' in pubp and '<b>box</b>' not in pubp)
+    check('public page has no seller data and is not an open frame', 'Ali' not in pubp and ph.get('X-Frame-Options') == 'DENY')
+    with urllib.request.urlopen(BASE + '/phones/img/' + files[0], timeout=15) as ir:
+        check('a photo is served as an image', ir.status == 200 and 'image/jpeg' in ir.headers.get('Content-Type', '') and ir.read(2) == b'\xff\xd8')
+    st, pg, _ = a.req('/admin/phones.php'); pid = re.search(r'name="id" value="(\d+)"', pg).group(1); tk = csrf_of(pg)
+    st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'price', 'id': pid, 'price': '49500'})
+    check('admin changes the price', 'Price updated' in pg3)
+    check('new price shows on the public page', 'Rs 49,500' in Client().req('/phones/')[1])
+    st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'sold', 'id': pid})
+    check('marking a phone sold removes it from the public page', 'Marked as sold' in pg3 and 'Galaxy A54' not in Client().req('/phones/')[1])
+    st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'live', 'id': pid})
+    check('showing it again puts it back', 'Galaxy A54' in Client().req('/phones/')[1])
+    st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'hidden', 'id': pid})
+    check('hiding a phone removes it from the public page', 'Galaxy A54' not in Client().req('/phones/')[1])
+    st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'delete', 'id': pid})
+    check('deleting a phone needs the "sure" tick', 'Tick &quot;sure&quot;' in pg3 and len(os.listdir(imgdir)) >= 2)
+    # "List this phone" from a request: needs a request first
+    sc2 = Client(); xf = {'X-Forwarded-For': '203.0.113.9'}; st, sp, _ = sc2.req('/sell/', headers=xf); t0 = csrf_of(sp); time.sleep(3.2)
+    st, pg, _ = sc2.req('/sell/', headers=xf, data={'csrf': t0, 'want': 'sell', 'brand': 'Oppo', 'model': 'Reno 8', 'storage': '256 GB', 'cond': 'like_new', 'name': 'Bilal', 'phone': '0301 7654321', 'city': 'Arifwala', 'consent': '1'})
+    check('a request to list from is created', 'Thank you' in pg, pg[:200])
+    st, pg, _ = a.req('/admin/requests.php')
+    m = re.search(r'phones\.php\?from=(\d+)', pg)
+    check('requests page offers "List this phone"', m is not None)
+    st, pg, _ = a.req('/admin/phones.php?from=' + m.group(1))
+    check('the add form starts filled from the request', 'value="Oppo"' in pg and 'value="Reno 8"' in pg and 'value="256 GB"' in pg and 'value="like_new" selected' in pg, pg[:200])
+    tk = csrf_of(pg)
+    st, pg = post_form(a, '/admin/phones.php', {'csrf': tk, 'act': 'add', 'from': m.group(1), 'brand': 'Oppo', 'model': 'Reno 8', 'storage': '256 GB', 'cond': 'like_new', 'price': '60000'})
+    check('adding without photos works', 'Added' in pg)
+    check('the public page shows it with a "no photo" box', 'Reno 8' in Client().req('/phones/')[1] and 'No photo yet' in Client().req('/phones/')[1])
+    check('the request is marked done once the phone is listed', 'Reno 8' in a.req('/admin/requests.php?f=done')[1])
+    st, pg, _ = a.req('/admin/phones.php?f=all'); tk = csrf_of(pg)
+    for pid in sorted(set(re.findall(r'name="act" value="delete"><input type="hidden" name="id" value="(\d+)"', pg))):
+        st, pg3, _ = a.req('/admin/phones.php', data={'csrf': tk, 'act': 'delete', 'id': pid, 'confirm': '1'})
+    check('deleting phones removes their photo files', 'Phone deleted' in pg3 and [f for f in os.listdir(imgdir) if f.endswith('.jpg')] == [])
+    st, pg, _ = a.req('/admin/requests.php?f=all'); tk = csrf_of(pg)
+    for rid in sorted(set(re.findall(r'name="act" value="delete"><input type="hidden" name="id" value="(\d+)"', pg))):
+        a.req('/admin/requests.php', data={'csrf': tk, 'act': 'delete', 'id': rid, 'confirm': '1'})
+    os.remove(os.path.join(imgdir, '.htaccess')) if os.path.exists(os.path.join(imgdir, '.htaccess')) else None
+    os.rmdir(imgdir)
+
+
     # ---- change admin password
     st, page, _ = a.req('/admin/'); csrf = csrf_of(page)
     old_cookie = [c_.value for c_ in a.jar if c_.name == 'msm_admin'][0]

@@ -19,6 +19,7 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 ## Sell or exchange a phone
 
 - [Sell or exchange your old phone](https://knowlixa.com/sell/): form for an offer on a used phone, or a trade-in towards another phone, from Mobile Zone Arifwala
+- [Phones for sale](https://knowlixa.com/phones/): phones currently in stock at Mobile Zone Arifwala, with condition and price
 
 ## Questions and answers
 

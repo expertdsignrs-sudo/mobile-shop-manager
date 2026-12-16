@@ -175,7 +175,7 @@ try {
   <p style="font-size:1.4em;letter-spacing:.05em"><code><?= h($temp['pw']) ?></code></p>
   Pass it on privately. It is shown only once and is not saved anywhere readable. The owner must sign in at knowlixa.com/account, use "Change my password", and choose a new one before the app will let them in.</div><?php endif; ?>
 
-<div class="row" style="margin-bottom:10px"><a class="btn" href="requests.php">Phone requests (<?= $newReq ?> new)</a></div>
+<div class="row" style="margin-bottom:10px"><a class="btn" href="requests.php">Phone requests (<?= $newReq ?> new)</a> <a class="btn" href="phones.php">Phones for sale</a></div>
 <div class="row">
   <?php foreach (['pending', 'approved', 'declined', 'blocked'] as $f): ?>
     <a class="btn <?= $filter === $f ? '' : 'sec' ?>" style="<?= $filter === $f ? '' : 'background:transparent;color:var(--gold);border:1px solid var(--gold)' ?>" href="?f=<?= $f ?>"><?= ucfirst($f) ?> (<?= $counts[$f] ?>)</a>

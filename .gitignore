@@ -12,3 +12,4 @@ app/build/
 server/site/private/config.php
 *.sqlite
 __pycache__/
+server/site/phones/img/
