@@ -6,7 +6,7 @@ OUT = ROOT / "knowlixa-site"
 PARTS = ROOT / "tools/site/parts"
 PHONE = "923151053057"
 WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
-NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Blog", "/blog/"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
 
 def header(current=""):
     links = "".join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if u == current else "", n) for n, u in NAV)
@@ -27,9 +27,9 @@ def page(title, desc, canonical, body, md=None, extra_head="", extra_scripts="")
             '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6">\n'
             '<link rel="canonical" href="%s">\n%s'
             '<link rel="alternate" type="text/markdown" href="%s">\n<link rel="describedby" type="text/plain" href="/llms.txt">\n'
-            '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s">\n'
+            '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="%s"><meta name="twitter:description" content="%s"><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">\n'
             '<link rel="stylesheet" href="/site.css">\n%s</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s</body>\n</html>\n') % (
-        title, desc, canonical, "", md or "/index.md", title, desc, canonical, extra_head, header(), body, footer(), extra_scripts)
+        title, desc, canonical, "", md or "/index.md", title, desc, canonical, title, desc, extra_head, header(), body, footer(), extra_scripts)
 
 REVEAL = """<script>
 (function(){var els=document.querySelectorAll('.rise');if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(e){e.classList.add('in')});return}
@@ -48,6 +48,17 @@ def shot(name, alt, big=False, lazy=True, w=360, h=612):
     return ('<div class="phone%s"><img src="/img/%s.webp" width="%d" height="%d" alt="%s"%s></div>' %
             (" big" if big else "", name, w, h, alt, ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'))
 
+def home_tools():
+    from tools import TOOLS
+    return "".join('<article class="post-card"><div class="pc-body"><h3><a href="/tools/%s/">%s</a></h3><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>' % (t[0], t[1], t[2], t[0]) for t in TOOLS)
+
+def home_latest():
+    from articles import ARTICLES
+    import html
+    en = [a for a in ARTICLES if a["lang"] == "en"][:3]
+    return "".join('<article class="post-card"><div class="pc-body"><h3><a href="/blog/%s.html">%s</a></h3><p>%s</p><p class="pc-foot"><time datetime="%s">%s</time> &middot; <a class="more" href="/blog/%s.html">Read &rarr;</a></p></div></article>' % (
+        a["slug"], html.escape(a["title"]), html.escape(a["card"]), a["date"], a["date_human"], a["slug"]) for a in en)
+
 def home():
     body = """
 <div class="wrap hero">
@@ -62,6 +73,11 @@ def home():
     <p class="fine">Free &middot; Needs an account that we approve &middot; Your shop records stay on your phone</p>
   </div>
   %(hero)s
+</div>
+
+<div class="wrap">
+  <form class="searchbar" role="search" action="/blog/" method="get"><label class="sr" for="hq">Search articles and tools</label>
+  <input id="hq" name="q" type="search" placeholder="Search PTA, IMEI, prices, guides&hellip;" autocomplete="off"><button class="btn main" type="submit">Search</button></form>
 </div>
 
 <section class="tint" id="problems">
@@ -134,6 +150,22 @@ def home():
   </div>
 </section>
 
+<section id="tools-home">
+  <div class="wrap">
+    <div class="kicker">Free tools</div><h2>Useful before you buy or sell a phone</h2>
+    <div class="cards">%(tools)s</div>
+    <p><a href="/tools/">All tools &rarr;</a></p>
+  </div>
+</section>
+
+<section class="tint" id="latest">
+  <div class="wrap">
+    <div class="kicker">From the blog</div><h2>Latest articles</h2>
+    <div class="cards">%(latest)s</div>
+    <p><a href="/blog/">All articles &rarr;</a></p>
+  </div>
+</section>
+
 <section class="tint" id="faq">
   <div class="wrap">
     <h2>Questions</h2>
@@ -155,7 +187,7 @@ def home():
     <div class="ver"><strong id="ver">Checking the latest version&hellip;</strong><div id="sha"></div><pre id="notes" hidden></pre></div>
   </div>
 </div>
-""" % dict(wa=WA, phone=PHONE,
+""" % dict(wa=WA, phone=PHONE, tools=home_tools(), latest=home_latest(),
            hero=shot("home", "Mobile Shop Manager home screen showing today's sales, profit and recent transactions", big=True, lazy=False, w=360, h=612),
            s2=shot("stock", "The Stock screen listing phones with their IMEI and price"),
            s3=shot("sales", "The Sales screen listing recent sales"),

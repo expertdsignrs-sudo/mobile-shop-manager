@@ -1,5 +1,12 @@
 # One entry per blog article, newest first. "write today's blog" = add a new dict at the top, then run: python3 tools/site/blog.py
 CATEGORIES = [
+    ('pta-updates', 'PTA Updates', 'PTA registration, IMEI checks, duties and tax changes for phones in Pakistan.'),
+    ('mobile-technology', 'Mobile Technology', 'How phone technology works, explained plainly.'),
+    ('android-tips', 'Android Tips', 'Settings, fixes and habits that make Android phones work better.'),
+    ('mobile-phones', 'Mobile Phones', 'Phone launches, prices and buying advice for Pakistan.'),
+    ('ai-tools', 'AI Tools', 'What AI tools can and cannot do for everyday work, including phone shops.'),
+    ('software-technology', 'Software and Technology', 'Apps, software and technology for small businesses.'),
+    ('tutorials-guides', 'Tutorials and Guides', 'Step-by-step guides, including how to use Mobile Shop Manager.'),
     ("mobile-shop-management", "Mobile Shop Management", "Running a phone shop day to day: stock, staff, customers and routines."),
     ("imei-inventory", "IMEI & Inventory", "Tracking every phone by IMEI, PTA checks and keeping stock records right."),
     ("accounting-profit", "Accounting & Profit", "Pricing, margins, udhaar, expenses and knowing what you really earn."),
@@ -11,7 +18,7 @@ ARTICLES = [
 
     {
         "slug": "ai-for-phone-shops-what-it-can-and-cannot-do",
-        "category": "business-tips",
+        "category": "ai-tools",
         "lang": "en",
         "alt": "",
         "date": "2026-12-16",
@@ -91,7 +98,7 @@ must check the AI's answer before it is sent.</pre>
         "social": {"headline": "AI writes. Your records decide.", "text": "Where AI saves a phone shop time, and where it can quietly cost you money. Three safe prompts inside: https://knowlixa.com/blog/ai-for-phone-shops-what-it-can-and-cannot-do.html", "tags": "#PhoneShop #AIForBusiness #MobileShop #SmallBusiness #MobileShopManager"},
     },
 {
- "slug": "phone-listing-description-ai-prompts", "category": "business-tips",
+ "slug": "phone-listing-description-ai-prompts", "category": "ai-tools",
  "infographic": {"src": "/img/listing-checklist.svg", "w": 1200, "h": 380, "alt": "Checklist: check specs, remove extra features, use real photos, confirm PTA status.", "caption": "Run this checklist before you post any phone ad."},
  "lang": "en", "alt": "",
  "date": "2026-12-15",
@@ -182,7 +189,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "phone-shop-pricing-iphone-18-pro-pixel-11", "category": "accounting-profit",
+ "slug": "phone-shop-pricing-iphone-18-pro-pixel-11", "category": "mobile-phones",
  "infographic": {"src": "/img/pricing-routine.svg", "w": 1400, "h": 380, "alt": "Diagram of five steps: record the full cost, set a margin, reprice when cost changes, watch slow stock, check IMEI and tax.", "caption": "A five-step pricing routine for a small phone shop."},
  "lang": "en", "alt": "naye-phone-ki-qeemat-dukan-stock-guide",
  "date": "2026-12-15",
@@ -251,7 +258,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "naye-phone-ki-qeemat-dukan-stock-guide", "category": "accounting-profit",
+ "slug": "naye-phone-ki-qeemat-dukan-stock-guide", "category": "mobile-phones",
  "lang": "ur-Latn", "alt": "phone-shop-pricing-iphone-18-pro-pixel-11",
  "date": "2026-12-15",
  "date_human": "15 December 2026",
@@ -319,7 +326,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "pta-tax-imei-check-pakistan-phone-shops", "hero_alt": "A smartphone on a shop counter with a magnifying glass, a barcode label and a gold shield with a checkmark, showing an IMEI and PTA check", "category": "imei-inventory",
+ "slug": "pta-tax-imei-check-pakistan-phone-shops", "hero_alt": "A smartphone on a shop counter with a magnifying glass, a barcode label and a gold shield with a checkmark, showing an IMEI and PTA check", "category": "pta-updates",
  "infographic": {"src": "/img/pta-roles.svg", "w": 1000, "h": 340, "alt": "Diagram: the IMEI identifies the phone, PTA registers it through DIRBS, and the FBR charges and collects the tax.", "caption": "Who does what, based on the ProPakistani report of August 2026."},
  "lang": "en", "alt": "pta-tax-imei-check-kaise-karein",
  "date": "2026-12-14",
@@ -398,7 +405,7 @@ Write a polite reply of two sentences. If the details do not answer the question
  },
 },
 {
- "slug": "pta-tax-imei-check-kaise-karein", "category": "imei-inventory",
+ "slug": "pta-tax-imei-check-kaise-karein", "category": "pta-updates",
  "lang": "ur-Latn", "alt": "pta-tax-imei-check-pakistan-phone-shops",
  "date": "2026-12-14",
  "date_human": "14 December 2026",

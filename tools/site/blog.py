@@ -50,6 +50,7 @@ TEMPLATE_BODY = """<article class="article" lang="{{LANG}}">
 <p class="post-meta">By <strong>Ghulam Fareed</strong>, Knowlixa &middot; <time datetime="{{DATE}}">{{DATE_HUMAN}}</time>{{UPDATED}} &middot; {{MINUTES}} min read</p>
 <p class="intro">{{INTRO}}</p>
 {{FIGURE}}
+{{TOC}}
 {{BODY}}
 <h2>{{FAQ_TITLE}}</h2>
 {{FAQ}}
@@ -78,6 +79,23 @@ def fill(t, d):
     left = re.findall(r"\{\{[A-Z_]+\}\}", t)
     assert not left, left
     return t
+
+def with_toc(body):
+    """Adds ids to h2 headings and returns (body, toc html). The contents list appears when there are 3 or more headings."""
+    heads = []
+    def sub(m):
+        t = re.sub(r"<[^>]+>", "", m.group(1)).strip()
+        i = re.sub(r"[^a-z0-9]+", "-", html.unescape(t).lower()).strip("-")[:50] or "section"
+        base, n = i, 2
+        while any(h[0] == i for h in heads):
+            i = "%s-%d" % (base, n); n += 1
+        heads.append((i, t))
+        return '<h2 id="%s">%s</h2>' % (i, m.group(1))
+    body = re.sub(r"<h2>(.*?)</h2>", sub, body, flags=re.S)
+    toc = ""
+    if len(heads) >= 3:
+        toc = '<nav class="toc" aria-label="Contents"><strong>In this article</strong><ol>%s</ol></nav>' % "".join('<li><a href="#%s">%s</a></li>' % (i, t) for i, t in heads)
+    return body, toc
 
 def article_page(a):
     url = "%s/blog/%s.html" % (SITE, a["slug"])
@@ -134,7 +152,7 @@ def article_page(a):
         "ARTICLE_JSONLD": json.dumps(art, ensure_ascii=False).replace("</", "<\\/"), "FAQ_JSONLD": json.dumps(fq, ensure_ascii=False).replace("</", "<\\/"),
         "DATE": a["date"], "DATE_HUMAN": a["date_human"], "CAT_SLUG": a["category"], "CAT_NAME": CAT[a["category"]][1], "MINUTES": str(minutes(a)),
         "UPDATED": (' &middot; Updated <time datetime="%s">%s</time>' % (a["updated"], a["updated_human"])) if a.get("updated") else "", "H1": html.escape(a["h1"]), "INTRO": a["intro"],
-        "FIGURE": fig + info, "BODY": a["body"], "FAQ": faq, "SOURCES": src,
+        "FIGURE": fig + info, "BODY": with_toc(a["body"])[0], "TOC": with_toc(a["body"])[1], "FAQ": faq, "SOURCES": src,
     }).replace('<meta name="robots" content="noindex">\n', "")
 
 def card(a):
@@ -165,6 +183,27 @@ def category_page(c):
             html.escape(c[1]), html.escape(c[1]), html.escape(c[2]), chips(c[0]), "".join(card(a) for a in items))
     return h + body + TAIL % footer()
 
+def search_index():
+    import tools as T
+    items = [{"t": a["title"], "u": "/blog/%s.html" % a["slug"], "d": a["card"], "c": CAT[a["category"]][1], "k": " ".join(a["keywords"]), "y": "Article" + ("" if a["lang"] == "en" else " (Roman Urdu)")} for a in ARTICLES]
+    items += [{"t": t[1], "u": "/tools/%s/" % t[0], "d": t[2], "c": "Tools", "k": "", "y": "Tool"} for t in T.TOOLS]
+    (BLOG / "search.json").write_text(json.dumps(items, ensure_ascii=False, separators=(",", ":")))
+
+SEARCH_BOX = ('<form class="searchbar" role="search" action="/blog/" method="get"><label class="sr" for="q">Search articles and tools</label>'
+              '<input id="q" name="q" type="search" placeholder="Search PTA, IMEI, prices, guides&hellip;" autocomplete="off"><button class="btn main" type="submit">Search</button></form>'
+              '<section id="results" aria-live="polite" hidden></section>')
+SEARCH_JS = '''<script>
+(function(){var q=new URLSearchParams(location.search).get('q');var box=document.getElementById('q'),out=document.getElementById('results'),cards=document.querySelector('.cards');
+if(!q||!box||!out)return;box.value=q;var terms=q.toLowerCase().split(/\\s+/).filter(Boolean);
+fetch('/blog/search.json').then(function(r){return r.json()}).then(function(all){
+var hits=all.map(function(x){var h=(x.t+' '+x.d+' '+x.c+' '+x.k).toLowerCase(),t=x.t.toLowerCase(),sc=0;
+for(var i=0;i<terms.length;i++){if(h.indexOf(terms[i])<0)return null;sc+=t.indexOf(terms[i])>=0?3:1}return{x:x,s:sc}}).filter(Boolean).sort(function(a,b){return b.s-a.s});
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+out.hidden=false;if(cards)cards.hidden=true;
+out.innerHTML='<h2>'+hits.length+(hits.length==1?' result':' results')+' for &ldquo;'+esc(q)+'&rdquo;</h2>'+(hits.length?'<ul class="results">'+hits.map(function(h){return '<li><a href="'+h.x.u+'">'+esc(h.x.t)+'</a><span class="rtype">'+esc(h.x.y)+' &middot; '+esc(h.x.c)+'</span><p>'+esc(h.x.d)+'</p></li>'}).join('')+'</ul>':'<p>Nothing found. Try a shorter word, or <a href="/blog/">browse all articles</a>.</p>');
+}).catch(function(){out.hidden=false;out.innerHTML='<p>Search is not available right now. <a href="/blog/">Browse all articles</a>.</p>'})})();
+</script>'''
+
 def index_page():
     cards = "".join(card(a) for a in ARTICLES)
     title = "Blog | Mobile Shop Manager by Knowlixa"
@@ -176,8 +215,8 @@ def index_page():
              '<meta property="og:description" content="%s"><meta property="og:url" content="%s/blog/">\n<script type="application/ld+json">%s</script>\n' % (title, desc, SITE, ld))
     body = ('<div class="wrap"><div class="blog-hero"><div class="kicker">Blog</div><h1>For mobile shop owners</h1>'
             '<p class="sub">Short, practical articles on PTA and IMEI, udhaar, stock and profit, written for shops in Pakistan. Articles come in English and in Roman Urdu.</p></div>'
-            '%s<div class="cards">%s</div></div>') % (chips(), cards)
-    return h + body + TAIL % footer()
+            '%s%s<div class="cards">%s</div></div>') % (SEARCH_BOX, chips(), cards)
+    return h + body + SEARCH_JS + TAIL % footer()
 
 FAQ_QA = [
  ("What is Mobile Shop Manager?", "Mobile Shop Manager is a free Android app by Knowlixa for mobile phone shops. It tracks every phone by IMEI from purchase to sale and keeps customer and supplier ledgers, expenses, cash and bank balances, partner profit, reports and invoices in one place."),
@@ -232,8 +271,8 @@ def feed():
 def sitemap():
     p = OUT / "sitemap.xml"
     s = p.read_text()
-    s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/(?:blog/[^<]*|sell/|phones/|questions\.html)</loc>.*?</url>", "", s, flags=re.S)
-    urls = [("/sell/", "2026-12-15", "0.8"), ("/phones/", "2026-12-16", "0.8"), ("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/category/%s/" % c[0], max(a.get("updated", a["date"]) for a in ARTICLES if a["category"] == c[0]), "0.6") for c in used_cats()] + [("/blog/%s.html" % a["slug"], a.get("updated", a["date"]), "0.7") for a in ARTICLES]
+    s = re.sub(r"\s*<url>\s*<loc>https://knowlixa\.com/(?:blog/[^<]*|tools/[^<]*|sell/|phones/|questions\.html)</loc>.*?</url>", "", s, flags=re.S)
+    urls = [("/tools/", "2026-12-17", "0.8"), ("/tools/imei-checker/", "2026-12-17", "0.8"), ("/tools/pta-tax-guide/", "2026-12-17", "0.8"), ("/tools/profit-margin-calculator/", "2026-12-17", "0.7"), ("/sell/", "2026-12-15", "0.8"), ("/phones/", "2026-12-16", "0.8"), ("/questions.html", max(a["date"] for a in ARTICLES), "0.8"), ("/blog/", max(a["date"] for a in ARTICLES), "0.7")] + [("/blog/category/%s/" % c[0], max(a.get("updated", a["date"]) for a in ARTICLES if a["category"] == c[0]), "0.6") for c in used_cats()] + [("/blog/%s.html" % a["slug"], a.get("updated", a["date"]), "0.7") for a in ARTICLES]
     add = "".join("\n  <url>\n    <loc>%s%s</loc>\n    <lastmod>%s</lastmod>\n    <priority>%s</priority>\n  </url>" % (SITE, u, d, pr) for u, d, pr in urls)
     p.write_text(s.replace("</urlset>", add.lstrip("\n").join(["  ", "\n</urlset>"]) if False else add + "\n</urlset>"))
 
@@ -252,5 +291,6 @@ if __name__ == "__main__":
         (d / "index.html").write_text(category_page(c))
     faq_page()
     feed()
+    search_index()
     sitemap()
     print("ok", len(ARTICLES), "article(s)")

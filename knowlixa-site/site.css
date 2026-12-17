@@ -213,3 +213,38 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 
 .article .hero{margin:0 0 24px}
 .article .hero img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block}
+
+/* tools, search, contents list */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.searchbar{display:flex;gap:10px;margin:28px 0 8px;max-width:640px}
+.searchbar input{flex:1;min-width:0;min-height:52px;padding:0 16px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit}
+.searchbar input:focus{border-color:var(--gold)}
+.searchbar .btn{min-height:52px;padding:0 20px}
+.results{list-style:none;padding:0;margin:0 0 56px}
+.results li{border-bottom:1px solid var(--line);padding:16px 0}
+.results a{font-weight:700;font-size:1.1rem}
+.results p{margin:4px 0 0;color:var(--ink2)}
+.rtype{display:block;font-size:.82rem;color:var(--muted);margin-top:2px}
+.toc{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:24px 0}
+.toc ol{margin:8px 0 0;padding-left:22px}
+.toc li{margin:4px 0}
+.article h2[id]{scroll-margin-top:84px}
+.tool{max-width:820px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px;margin:20px 0}
+.panel label{display:block;font-weight:700;margin:0 0 6px}
+.panel input{width:100%;min-height:52px;padding:0 14px;border:2px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+.panel input:focus{border-color:var(--gold)}
+.panel .actions{margin-top:16px}
+.grid2{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}.grid2 .full{grid-column:1/-1}}
+.res{margin-top:18px;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--tint)}
+.res.good{border-color:#2F7D4F;background:#EAF5EE}
+.res.bad{border-color:#A63A2B;background:#FBEDEA}
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:.97rem}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl caption{text-align:left;font-weight:700;padding:6px 0}
+.timeline .tl{border-left:3px solid var(--gold);padding:2px 0 2px 16px;margin:20px 0}
+.timeline time{font-weight:700;color:var(--ink)}
+.cards h3{font-size:1.25rem;line-height:1.25;margin:0}
+.cards h3 a{text-decoration:none}
+[hidden]{display:none!important}

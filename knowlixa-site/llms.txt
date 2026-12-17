@@ -36,3 +36,9 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 
 - [Source code and issues](https://github.com/expertdsignrs-sudo/mobile-shop-manager)
 - [Sitemap](https://knowlixa.com/sitemap.xml)
+
+## Tools
+- [Tools index](https://knowlixa.com/tools/): free browser tools for phone buyers and shops
+- [IMEI Checker](https://knowlixa.com/tools/imei-checker/): validates an IMEI's check digit locally, then points to PTA's own channels (SMS 8484, dvs.pta.gov.pk). It does not look up PTA status.
+- [PTA Mobile Tax Guide](https://knowlixa.com/tools/pta-tax-guide/): dated, press-reported changes to phone duties and taxes with links; not official, no calculator
+- [Phone Profit Calculator](https://knowlixa.com/tools/profit-margin-calculator/): profit, margin, markup and partner share from the numbers you type
