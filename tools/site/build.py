@@ -6,13 +6,39 @@ OUT = ROOT / "knowlixa-site"
 PARTS = ROOT / "tools/site/parts"
 PHONE = "923151053057"
 WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
-NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("FAQs", "/questions.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+
+CHEV = '<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+DL = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+# Only pages that exist. Guides has no page yet, so it is not listed.
+MENUS = [
+    ("tools", "Tools", "/tools/", [
+        ("/tools/imei-checker/", "IMEI Checker", "Validate an IMEI, then check PTA status"),
+        ("/tools/pta-tax-guide/", "PTA Tax Guide", "Reported duty changes, with sources"),
+        ("/tools/profit-margin-calculator/", "Profit Calculator", "Profit, margin and partner share"),
+        ("/tools/", "All tools", "")]),
+    ("resources", "Resources", ("/blog/", "/questions"), [
+        ("/blog/", "Blog", "Articles for phone shop owners"),
+        ("/questions.html", "FAQs", "Plain answers about the app")]),
+]
 
 def header(current=""):
-    links = "".join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if u == current else "", n) for n, u in NAV)
-    return ('<header class="site-header"><div class="wrap bar"><a class="brand" href="/"><span class="mark" aria-hidden="true">MS</span>Mobile Shop Manager</a>'
-            '<nav class="nav" aria-label="Main">%s</nav>'
-            '<details class="menu"><summary>Menu</summary><nav aria-label="Main menu">%s</nav></details></div></header>') % (links, links)
+    def on(prefixes):
+        return bool(current) and any(current.startswith(x) for x in ([prefixes] if isinstance(prefixes, str) else prefixes))
+    def plain(name, url, match=None):
+        act = on(match or url) if url != "/#features" else False
+        return '<li class="nv-item"><a class="nv-link" href="%s"%s>%s</a></li>' % (url, ' aria-current="page"' if act else "", name)
+    def menu(key, name, match, entries):
+        lis = "".join('<li><a href="%s"%s><strong>%s</strong>%s</a></li>' % (u, ' class="nv-all"' if t.startswith("All") else "", t, "<span>%s</span>" % d if d else "") for u, t, d in entries)
+        return ('<li class="nv-item has-menu"><button type="button" class="nv-link%s" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-%s">%s%s</button>'
+                '<ul class="nv-menu" id="nv-m-%s">%s</ul></li>') % (" is-active" if on(match) else "", key, name, CHEV, key, lis)
+    items = (plain("Features", "/#features") + plain("Phones", "/phones/") + menu(*MENUS[0]) + menu(*MENUS[1]) + plain("About", "/about.html") + plain("Contact", "/contact.html"))
+    return ('<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript>'
+            '<div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">MS</span>Mobile Shop Manager</a>'
+            '<button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button>'
+            '<div class="nv-panel" id="nv-panel" role="navigation" aria-label="Main"><ul class="nv-links">%s</ul>'
+            '<div class="nv-cta-wrap"><a class="nv-cta" href="/#download">%sDownload App</a></div></div></div>'
+            '<script src="/nav.js" defer></script></div>') % (items, DL)
 
 def footer():
     return ('<footer class="site-footer"><div class="wrap foot"><div><strong style="color:var(--ink)">Knowlixa</strong><br>'
@@ -29,7 +55,7 @@ def page(title, desc, canonical, body, md=None, extra_head="", extra_scripts="")
             '<link rel="alternate" type="text/markdown" href="%s">\n<link rel="describedby" type="text/plain" href="/llms.txt">\n'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="%s"><meta name="twitter:description" content="%s"><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">\n'
             '<link rel="stylesheet" href="/site.css">\n%s</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s</body>\n</html>\n') % (
-        title, desc, canonical, "", md or "/index.md", title, desc, canonical, title, desc, extra_head, header(), body, footer(), extra_scripts)
+        title, desc, canonical, "", md or "/index.md", title, desc, canonical, title, desc, extra_head, header(__import__('urllib.parse').parse.urlparse(canonical).path), body, footer(), extra_scripts)
 
 REVEAL = """<script>
 (function(){var els=document.querySelectorAll('.rise');if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(e){e.classList.add('in')});return}
