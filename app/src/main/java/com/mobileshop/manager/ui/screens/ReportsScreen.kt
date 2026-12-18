@@ -84,7 +84,7 @@ fun ReportsScreen(vm: ReportsViewModel) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { ScreenHeader("Reports", subtitle = "Sales, purchases and profit") }

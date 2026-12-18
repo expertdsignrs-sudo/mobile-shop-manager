@@ -15,7 +15,16 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.mobileshop.manager.ui.components.GlassBackdrop
+import com.mobileshop.manager.ui.components.LocalBarClearance
+import com.mobileshop.manager.ui.components.backdropSource
+import com.mobileshop.manager.ui.components.rememberBackdropState
 import com.mobileshop.manager.ui.components.GlassBottomBar
 import com.mobileshop.manager.ui.components.GlassNavItem
 import androidx.compose.material3.Scaffold
@@ -105,20 +114,19 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val factory = ShopViewModelFactory(repo, backupPrefs = backupPrefs, safetyDir = java.io.File(appContext.filesDir, "safety"))
 
-    GlassBackdrop(Modifier.fillMaxSize()) {
+    val backdrop = rememberBackdropState()
+    val navInset = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize()) {
+    GlassBackdrop(Modifier.fillMaxSize().backdropSource(backdrop)) {
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        bottomBar = {
-            if (showBar) {
-                GlassBottomBar(
-                    items = topLevel.map { GlassNavItem(it.route, it.label, it.icon) },
-                    selectedRoute = route,
-                    onSelect = { goTop(nav, it) }
-                )
-            }
-        }
+        containerColor = androidx.compose.ui.graphics.Color.Transparent
     ) { padding ->
-        androidx.compose.foundation.layout.Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
+        val bottom = if (showBar) 0.dp else padding.calculateBottomPadding()
+        val clearance = if (showBar) 88.dp + navInset else 0.dp
+        androidx.compose.runtime.CompositionLocalProvider(LocalBarClearance provides clearance) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(top = padding.calculateTopPadding(), bottom = bottom).consumeWindowInsets(padding).imePadding()
+        ) {
         if (account.readOnly) com.mobileshop.manager.ui.screens.ReadOnlyBanner(onSignIn = { account.requestSignIn() })
         NavHost(
             navController = nav,
@@ -212,6 +220,17 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
             }
         }
         }
+        }
+    }
+    }
+    if (showBar) {
+        GlassBottomBar(
+            items = topLevel.map { GlassNavItem(it.route, it.label, it.icon) },
+            selectedRoute = route,
+            onSelect = { goTop(nav, it) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+            backdrop = backdrop
+        )
     }
     }
 }

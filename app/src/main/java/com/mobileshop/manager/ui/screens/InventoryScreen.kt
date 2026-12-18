@@ -70,7 +70,7 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { ScreenHeader("Stock", subtitle = "${all.sumOf { it.quantity }} unsold · ${all.count { it.quantity == 0 }} sold") }
@@ -88,7 +88,7 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
         if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
             ExtendedFloatingActionButton(
                 onClick = onAdd,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

@@ -44,7 +44,7 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: 
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

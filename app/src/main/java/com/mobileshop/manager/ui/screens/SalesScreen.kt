@@ -79,7 +79,7 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { ScreenHeader("Sales", subtitle = "${all.count { !it.voided }} sales recorded") }
@@ -125,7 +125,7 @@ fun SalesScreen(vm: SalesViewModel, onNewSale: () -> Unit) {
         if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
             ExtendedFloatingActionButton(
                 onClick = onNewSale,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

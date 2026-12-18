@@ -38,28 +38,43 @@ data class GlassStyle(
     val shadow: Color,
     val backdropTop: Color,
     val backdropBottom: Color,
+    val glowA: Color,
+    val glowB: Color,
+    val glowC: Color,
+    val sheenTop: Color,
+    val sheenBottom: Color,
     val dark: Boolean
 )
 
 val LightGlass = GlassStyle(
-    fill = Color(0xFFFFFFFF).copy(alpha = 0.62f),
+    fill = Color(0xFFFFFFFF).copy(alpha = 0.50f),
     fillStrong = Color(0xFFFFFFFF).copy(alpha = 0.86f),
     borderTop = Color.White.copy(alpha = 0.70f),
     borderBottom = Color.White.copy(alpha = 0.10f),
     shadow = Color(0xFF17243A).copy(alpha = 0.08f),
     backdropTop = Color(0xFFE6EEFF),
     backdropBottom = LightBackground,
+    glowA = Color(0xFF7AA7FF).copy(alpha = 0.55f),
+    glowB = Color(0xFFC9A6FF).copy(alpha = 0.40f),
+    glowC = Color(0xFF7FE3D6).copy(alpha = 0.40f),
+    sheenTop = Color.White.copy(alpha = 0.40f),
+    sheenBottom = Color.White.copy(alpha = 0.05f),
     dark = false
 )
 
 val DarkGlass = GlassStyle(
-    fill = Color(0xFF1B2739).copy(alpha = 0.55f),
+    fill = Color(0xFF1B2739).copy(alpha = 0.45f),
     fillStrong = Color(0xFF1B2739).copy(alpha = 0.90f),
     borderTop = Color.White.copy(alpha = 0.22f),
     borderBottom = Color.White.copy(alpha = 0.04f),
     shadow = Color.Black.copy(alpha = 0.40f),
     backdropTop = Color(0xFF1A2B4D),
     backdropBottom = DarkBackground,
+    glowA = Color(0xFF3D6BFF).copy(alpha = 0.50f),
+    glowB = Color(0xFF8A4DFF).copy(alpha = 0.34f),
+    glowC = Color(0xFF14B8A6).copy(alpha = 0.30f),
+    sheenTop = Color.White.copy(alpha = 0.14f),
+    sheenBottom = Color.White.copy(alpha = 0.02f),
     dark = true
 )
 
