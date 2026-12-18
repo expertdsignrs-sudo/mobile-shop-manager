@@ -273,6 +273,19 @@ private fun androidx.compose.material3.Typography.titleSmallBold() =
 
 /* ------------------------------------------------------------------ inputs */
 
+/** Text-field colours on a glass fill, shared by every input in the app. */
+@Composable
+private fun glassFieldColors(): androidx.compose.material3.TextFieldColors {
+    val fill = com.mobileshop.manager.ui.theme.LocalGlass.current.fill
+    return androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = fill,
+        unfocusedContainerColor = fill,
+        errorContainerColor = fill,
+        disabledContainerColor = fill,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+    )
+}
+
 @Composable
 fun AppTextField(
     value: String,
@@ -302,7 +315,8 @@ fun AppTextField(
         prefix = prefixSlot,
         trailingIcon = trailing,
         singleLine = singleLine,
-        shape = RoundedCornerShape(12.dp),
+        shape = Radius.small,
+        colors = glassFieldColors(),
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = imeAction)
     )
@@ -367,7 +381,8 @@ fun SearchField(
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = clear,
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(50),
+        colors = glassFieldColors(),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
     )
 }
@@ -387,8 +402,8 @@ fun SelectorField(
         OutlinedCard(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+            shape = Radius.small,
+            colors = CardDefaults.outlinedCardColors(containerColor = com.mobileshop.manager.ui.theme.LocalGlass.current.fill),
             border = BorderStroke(1.dp, if (error != null) scheme.error else scheme.outline)
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -425,7 +440,9 @@ fun <T> ChipRow(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
+                shape = RoundedCornerShape(50),
                 colors = FilterChipDefaults.filterChipColors(
+                    containerColor = com.mobileshop.manager.ui.theme.LocalGlass.current.fill,
                     selectedContainerColor = scheme.primaryContainer,
                     selectedLabelColor = scheme.primary
                 )
@@ -448,7 +465,7 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !busy && !(writes && LocalReadOnly.current),
         modifier = modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp)
+        shape = Radius.medium
     ) {
         if (busy) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
