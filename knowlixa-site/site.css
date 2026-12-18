@@ -101,6 +101,7 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .foot{display:grid;gap:22px}
 .foot a{color:var(--ink2)}
 .foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.foot-brand{color:var(--ink)}
 @media(min-width:860px){.foot{grid-template-columns:1.3fr 1fr;align-items:start}}
 
 /* subtle motion only */

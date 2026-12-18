@@ -5,5 +5,18 @@ Allow: /
 Allow: /blog/
 Disallow: /admin/
 Disallow: /api/
+Disallow: /phones/my/
+Disallow: /phones/sell/
+Disallow: /phones/edit/
+Disallow: /phones/login/
+Disallow: /phones/register/
+Disallow: /phones/forgot/
+Disallow: /phones/reset/
+Disallow: /phones/account/
+Disallow: /phones/go/
+Disallow: /phones/report/
+Disallow: /phones/fav/
+Disallow: /phones/logout/
 
 Sitemap: https://knowlixa.com/sitemap.xml
+Sitemap: https://knowlixa.com/phones/sitemap.xml

@@ -6,12 +6,18 @@ OUT = ROOT / "knowlixa-site"
 PARTS = ROOT / "tools/site/parts"
 PHONE = "923151053057"
 WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
-NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("FAQs", "/questions.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Browse Phones", "/phones/browse/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("FAQs", "/questions.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
 
 CHEV = '<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 DL = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 # Only pages that exist. Guides has no page yet, so it is not listed.
 MENUS = [
+    ("phones", "Phones", ("/phones/", "/sell/"), [
+        ("/phones/", "Knowlixa Phones", "Buy and sell mobile phones"),
+        ("/phones/browse/", "Browse Phones", "Search by brand, price and city"),
+        ("/phones/sell/", "Sell Your Phone", "List your phone for free"),
+        ("/phones/my/", "My Listings", "Manage your listings"),
+        ("/sell/", "Sell to our shop", "Get an offer from Mobile Zone")]),
     ("tools", "Tools", "/tools/", [
         ("/tools/imei-checker/", "IMEI Checker", "Validate an IMEI, then check PTA status"),
         ("/tools/pta-tax-guide/", "PTA Tax Guide", "Reported duty changes, with sources"),
@@ -32,7 +38,7 @@ def header(current=""):
         lis = "".join('<li><a href="%s"%s><strong>%s</strong>%s</a></li>' % (u, ' class="nv-all"' if t.startswith("All") else "", t, "<span>%s</span>" % d if d else "") for u, t, d in entries)
         return ('<li class="nv-item has-menu"><button type="button" class="nv-link%s" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-%s">%s%s</button>'
                 '<ul class="nv-menu" id="nv-m-%s">%s</ul></li>') % (" is-active" if on(match) else "", key, name, CHEV, key, lis)
-    items = (plain("Features", "/#features") + plain("Phones", "/phones/") + menu(*MENUS[0]) + menu(*MENUS[1]) + plain("About", "/about.html") + plain("Contact", "/contact.html"))
+    items = (plain("Features", "/#features") + menu(*MENUS[0]) + menu(*MENUS[1]) + menu(*MENUS[2]) + plain("About", "/about.html") + plain("Contact", "/contact.html"))
     return ('<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript>'
             '<div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">MS</span>Mobile Shop Manager</a>'
             '<button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button>'
@@ -41,7 +47,7 @@ def header(current=""):
             '<script src="/nav.js" defer></script></div>') % (items, DL)
 
 def footer():
-    return ('<footer class="site-footer"><div class="wrap foot"><div><strong style="color:var(--ink)">Knowlixa</strong><br>'
+    return ('<footer class="site-footer"><div class="wrap foot"><div><strong class="foot-brand">Knowlixa</strong><br>'
             'Mobile Shop Manager is made by Ghulam Fareed in Arifwala, Pakistan.<br>'
             '<a href="tel:+%s">0315 1053057</a> &middot; <a href="%s">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div>'
             '<nav aria-label="Footer">%s<a href="/llms.txt">llms.txt</a></nav></div></footer>') % (

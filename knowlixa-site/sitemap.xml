@@ -48,7 +48,12 @@
   </url>
   <url>
     <loc>https://knowlixa.com/phones/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-18</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/phones/browse/</loc>
+    <lastmod>2026-12-18</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
