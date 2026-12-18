@@ -141,3 +141,23 @@ fun <T> GlassSegmentedControl(
 
 /** Padding that keeps scrolling content clear of the floating bar. */
 val FloatingBarClearance = PaddingValues(bottom = 88.dp)
+
+/** A tappable glass tile with an icon and a short label, used for shortcuts on the dashboard. */
+@Composable
+fun GlassAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    GlassPanel(modifier, shape = Radius.medium) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(26.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, textAlign = TextAlign.Center, maxLines = 2)
+        }
+    }
+}

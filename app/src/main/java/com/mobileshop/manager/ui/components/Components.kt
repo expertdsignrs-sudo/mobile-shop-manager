@@ -190,7 +190,7 @@ fun StatCard(
             Spacer(Modifier.height(6.dp))
             Text(
                 value,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 color = valueColor ?: if (highlight) scheme.primary else scheme.onSurface,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
             )
@@ -252,7 +252,7 @@ fun TxnItem(row: TxnRow, modifier: Modifier = Modifier, footer: @Composable () -
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         Fmt.money(row.amount),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         color = if (row.kind == TxnKind.SALE) scheme.primary else scheme.onSurface,
                         textDecoration = if (row.voided) TextDecoration.LineThrough else null
                     )

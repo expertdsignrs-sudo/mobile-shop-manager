@@ -3,7 +3,11 @@ package com.mobileshop.manager.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import com.mobileshop.manager.ui.components.GlassAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.fillMaxSize
@@ -109,10 +113,10 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: 
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onAccounts) { Text("Accounts & ledgers") }
-                TextButton(onClick = onProfit) { Text("Profit & expenses") }
-                TextButton(onClick = onDayClose) { Text("Day close") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassAction("Accounts & ledgers", Icons.Filled.Person, onAccounts, Modifier.weight(1f))
+                GlassAction("Profit & expenses", Icons.Filled.Star, onProfit, Modifier.weight(1f))
+                GlassAction("Day close", Icons.Filled.DateRange, onDayClose, Modifier.weight(1f))
             }
         }
         item { SectionTitle("Recent transactions") }
