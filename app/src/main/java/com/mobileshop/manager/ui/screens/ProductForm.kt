@@ -169,7 +169,7 @@ fun ProductFormScreen(vm: ProductFormViewModel, onBack: () -> Unit, onSell: (Lon
     MessageEffect(vm.message, vm::consumeMessage)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(if (vm.isEditing) "Edit phone" else "Add phone", onBack) {
                 if (vm.isEditing && !vm.loading && !vm.notFound) {

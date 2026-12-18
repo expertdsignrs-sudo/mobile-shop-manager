@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,7 +106,7 @@ fun PartnersScreen(vm: PartnersViewModel, onBack: () -> Unit) {
             item { SectionTitle("This month by partner (total capital ${Fmt.money(s.month.totalCapital)})") }
             if (s.month.lines.isEmpty()) item { Text("No partners yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(s.month.lines, key = { "m${it.investor.id}" }) { l ->
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
                     Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(l.investor.name, style = MaterialTheme.typography.titleSmall)
@@ -195,7 +196,7 @@ private fun PartnerCard(
     onVoidCapital: (Long) -> Unit,
     onVoidPayout: (Long) -> Unit
 ) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(t.investor.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

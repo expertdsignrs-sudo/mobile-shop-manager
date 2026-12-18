@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassCardColors
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -103,7 +104,7 @@ fun AccountSection(account: AccountController) {
     val left = AccountPolicy.daysLeft(s, System.currentTimeMillis())
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = glassCardColors()
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Account", style = MaterialTheme.typography.titleMedium)

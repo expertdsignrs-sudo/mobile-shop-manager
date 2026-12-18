@@ -1,5 +1,8 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.Radius
+import com.mobileshop.manager.ui.theme.glassBorder
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -141,9 +144,9 @@ fun ReportsScreen(vm: ReportsViewModel) {
 private fun ProfitLossCard(s: ReportSummary) {
     val scheme = MaterialTheme.colorScheme
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f))
+        shape = Radius.medium,
+        colors = glassCardColors(),
+        border = glassBorder()
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Profit and loss", style = MaterialTheme.typography.titleMedium, color = scheme.primary)
@@ -177,9 +180,9 @@ private fun ProfitLossCard(s: ReportSummary) {
 private fun PartnerCard(rows: List<PartnerSummary>) {
     val scheme = MaterialTheme.colorScheme
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f))
+        shape = Radius.medium,
+        colors = glassCardColors(),
+        border = glassBorder()
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Partners", style = MaterialTheme.typography.titleMedium, color = scheme.primary)

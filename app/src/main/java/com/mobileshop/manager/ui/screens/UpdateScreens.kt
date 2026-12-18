@@ -1,5 +1,8 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.Radius
+import com.mobileshop.manager.ui.theme.glassBorder
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -137,9 +140,9 @@ fun VersionScreen(updates: UpdateController, onBack: () -> Unit) {
         ) {
             SectionTitle("This app")
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = scheme.surface),
-                border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f))
+                shape = Radius.medium,
+                colors = glassCardColors(),
+                border = glassBorder()
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Line("Version", updates.installedName)

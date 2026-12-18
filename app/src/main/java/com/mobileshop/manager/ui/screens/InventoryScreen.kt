@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassBorder
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,9 +103,9 @@ private fun ProductCard(p: Product, onClick: () -> Unit, onSell: () -> Unit) {
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = scheme.surface),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.35f))
+        shape = Radius.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = com.mobileshop.manager.ui.theme.LocalGlass.current.fill),
+        border = glassBorder()
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {

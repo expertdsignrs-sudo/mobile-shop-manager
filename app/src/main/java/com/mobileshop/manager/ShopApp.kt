@@ -14,6 +14,9 @@ class ShopApp : Application() {
     val pinStore: PinStore by lazy { PinStore(this) }
     val backupPrefs: BackupPrefs by lazy { BackupPrefs(this) }
 
+    /** Light, dark or follow-the-phone; chosen in Settings. */
+    val themePrefs: com.mobileshop.manager.ui.theme.ThemePrefs by lazy { com.mobileshop.manager.ui.theme.ThemePrefs(this) }
+
     /** Lives as long as the process, so rotating the phone does not ask for the PIN again. */
     val lock: LockController by lazy { LockController(pinStore) }
 

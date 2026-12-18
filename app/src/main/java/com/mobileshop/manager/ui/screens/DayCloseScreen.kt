@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -76,7 +77,7 @@ fun DayCloseScreen(vm: AccountsViewModel, onBack: () -> Unit) {
             item { StatCard("Expenses", Fmt.money(sum.expensesTotal)) }
             item { SectionTitle("Money in and out") }
             items(sum.moves, key = { it.account.id }) { m ->
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
                     Column(Modifier.padding(14.dp)) {
                         Text(m.account.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -94,7 +95,7 @@ fun DayCloseScreen(vm: AccountsViewModel, onBack: () -> Unit) {
                 val expected = cashAccounts.sumOf { it.balance }
                 item { SectionTitle("Count the cash drawer") }
                 item {
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("The books say the cash accounts hold ${Fmt.money(expected)}.", style = MaterialTheme.typography.bodyMedium)
                             MoneyField(counted, { counted = it }, "Cash you counted")

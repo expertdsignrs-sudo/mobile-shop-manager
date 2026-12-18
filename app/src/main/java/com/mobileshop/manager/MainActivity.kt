@@ -20,23 +20,31 @@ import com.mobileshop.manager.ui.screens.AccountGateScreen
 import com.mobileshop.manager.ui.screens.LockScreen
 import com.mobileshop.manager.ui.screens.PinSetupScreen
 import com.mobileshop.manager.ui.screens.UpdateDialogHost
+import com.mobileshop.manager.ui.theme.LocalThemePrefs
 import com.mobileshop.manager.ui.theme.ShopTheme
+import com.mobileshop.manager.ui.theme.isDarkFor
 
 class MainActivity : ComponentActivity() {
     private lateinit var lock: LockController
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-        )
         super.onCreate(savedInstanceState)
         // Hide the app contents in the recent-apps list and block screenshots of money screens.
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         val app = application as ShopApp
         lock = app.lock
         setContent {
-            ShopTheme {
+            val dark = isDarkFor(app.themePrefs.mode)
+            // Keep the status and navigation bar icons readable on the chosen theme.
+            androidx.compose.runtime.DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                    navigationBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                )
+                onDispose { }
+            }
+            ShopTheme(darkTheme = dark) {
+              androidx.compose.runtime.CompositionLocalProvider(LocalThemePrefs provides app.themePrefs) {
                 when (lock.gate) {
                     Gate.OPEN -> {
                         // Records stay viewable even when the account cannot be confirmed; changes are blocked in the
@@ -54,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     Gate.LOCKED -> GateBox { LockScreen(lock) }
                     Gate.OFFER_SETUP -> GateBox { PinSetupScreen(lock) }
                 }
+              }
             }
         }
     }
@@ -73,7 +82,7 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun GateBox(content: @androidx.compose.runtime.Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
+    com.mobileshop.manager.ui.components.GlassBackdrop(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         content()
-    }
+    } }
 }

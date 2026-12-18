@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -183,7 +184,7 @@ fun AccountsScreen(vm: AccountsViewModel, shopName: String = "", onBack: () -> U
 private fun LedgerRow(title: String, subtitle: String, balance: Long, onClick: (() -> Unit)?) {
     Card(
         modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = glassCardColors()
     ) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
@@ -197,7 +198,7 @@ private fun LedgerRow(title: String, subtitle: String, balance: Long, onClick: (
 
 @Composable
 private fun PaymentRow(p: Payment, accountName: String, canReverse: Boolean, onReverse: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 val what = when (p.kind) { PayKind.RECEIPT -> "Received"; PayKind.REFUND -> "Refund to customer"; else -> "Paid out" }

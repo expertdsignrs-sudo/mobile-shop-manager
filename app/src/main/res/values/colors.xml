@@ -2,4 +2,5 @@
 <resources>
     <color name="navy_900">#FF0A1428</color>
     <color name="gold">#FFD4AF37</color>
+    <color name="window_bg">#FFF4F6FA</color>
 </resources>

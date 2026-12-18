@@ -1,5 +1,6 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.glassCardColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -152,7 +153,7 @@ fun ProfitScreen(vm: ProfitViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun ExpenseRow(e: Expense, onVoid: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(e.category + if (e.voided) " (cancelled)" else "", style = MaterialTheme.typography.titleSmall)
@@ -169,7 +170,7 @@ private fun ExpenseRow(e: Expense, onVoid: () -> Unit) {
 
 @Composable
 private fun PartnerCard(line: PartnerLine, onPay: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), colors = glassCardColors()) {
         Column(Modifier.padding(14.dp)) {
             Text(line.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))

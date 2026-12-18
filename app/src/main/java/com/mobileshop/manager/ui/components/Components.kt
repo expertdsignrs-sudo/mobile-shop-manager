@@ -2,6 +2,9 @@
 
 package com.mobileshop.manager.ui.components
 
+import com.mobileshop.manager.ui.theme.Radius
+import com.mobileshop.manager.ui.theme.glassBorder
+import com.mobileshop.manager.ui.theme.glassCardColors
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -137,7 +140,7 @@ fun AppTopBar(
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
             navigationIconContentColor = MaterialTheme.colorScheme.primary,
             actionIconContentColor = MaterialTheme.colorScheme.primary
@@ -178,9 +181,9 @@ fun StatCard(
     val scheme = MaterialTheme.colorScheme
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (highlight) scheme.primaryContainer else scheme.surface),
-        border = BorderStroke(1.dp, if (highlight) scheme.primary.copy(alpha = 0.6f) else scheme.outline.copy(alpha = 0.5f))
+        shape = Radius.medium,
+        colors = if (highlight) CardDefaults.cardColors(containerColor = scheme.primaryContainer.copy(alpha = 0.75f)) else glassCardColors(),
+        border = if (highlight) BorderStroke(1.dp, scheme.primary.copy(alpha = 0.55f)) else glassBorder()
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -208,6 +211,7 @@ fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 fun statusColor(status: PaymentStatus): Color = when (status) {
     PaymentStatus.PAID -> Success
     PaymentStatus.PARTIAL -> Warning
@@ -224,9 +228,9 @@ fun TxnItem(row: TxnRow, modifier: Modifier = Modifier, footer: @Composable () -
     val scheme = MaterialTheme.colorScheme
     Card(
         modifier = modifier.fillMaxWidth().alpha(if (row.voided) 0.55f else 1f),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.35f))
+        shape = Radius.medium,
+        colors = glassCardColors(),
+        border = glassBorder()
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {

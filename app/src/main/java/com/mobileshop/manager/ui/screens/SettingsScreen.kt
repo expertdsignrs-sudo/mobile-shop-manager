@@ -1,5 +1,8 @@
 package com.mobileshop.manager.ui.screens
 
+import com.mobileshop.manager.ui.theme.Radius
+import com.mobileshop.manager.ui.theme.glassBorder
+import com.mobileshop.manager.ui.theme.glassCardColors
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -136,13 +139,34 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { AppTopBar("Settings", onBack) }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val themePrefs = com.mobileshop.manager.ui.theme.LocalThemePrefs.current
+            if (themePrefs != null) {
+                SectionTitle("Appearance")
+                SettingsCard {
+                    Text("Theme", style = MaterialTheme.typography.titleSmall)
+                    com.mobileshop.manager.ui.components.GlassSegmentedControl(
+                        options = listOf(
+                            com.mobileshop.manager.ui.theme.ThemeMode.System to "System",
+                            com.mobileshop.manager.ui.theme.ThemeMode.Light to "Light",
+                            com.mobileshop.manager.ui.theme.ThemeMode.Dark to "Dark"
+                        ),
+                        selected = themePrefs.mode,
+                        onSelect = { themePrefs.set(it) }
+                    )
+                    Text(
+                        "System follows your phone. Your choice is kept when the app restarts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             SectionTitle("Shop and partners")
             SettingsCard {
                 Text(
@@ -317,9 +341,9 @@ fun SettingsScreen(
 private fun SettingsCard(content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f))
+        shape = Radius.medium,
+        colors = glassCardColors(),
+        border = glassBorder()
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }

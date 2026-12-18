@@ -51,7 +51,7 @@ fun PurchaseFormScreen(vm: PurchaseFormViewModel, onBack: () -> Unit) {
     MessageEffect(vm.message, vm::consumeMessage)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { AppTopBar("New purchase", onBack) }
     ) { padding ->
         Column(

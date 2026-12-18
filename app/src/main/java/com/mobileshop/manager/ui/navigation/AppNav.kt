@@ -14,9 +14,10 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.layout.fillMaxSize
+import com.mobileshop.manager.ui.components.GlassBackdrop
+import com.mobileshop.manager.ui.components.GlassBottomBar
+import com.mobileshop.manager.ui.components.GlassNavItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,27 +105,16 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val factory = ShopViewModelFactory(repo, backupPrefs = backupPrefs, safetyDir = java.io.File(appContext.filesDir, "safety"))
 
+    GlassBackdrop(Modifier.fillMaxSize()) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (showBar) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    topLevel.forEach { item ->
-                        NavigationBarItem(
-                            selected = route == item.route,
-                            onClick = { goTop(nav, item.route) },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
-                }
+                GlassBottomBar(
+                    items = topLevel.map { GlassNavItem(it.route, it.label, it.icon) },
+                    selectedRoute = route,
+                    onSelect = { goTop(nav, it) }
+                )
             }
         }
     ) { padding ->
@@ -222,6 +212,7 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
             }
         }
         }
+    }
     }
 }
 

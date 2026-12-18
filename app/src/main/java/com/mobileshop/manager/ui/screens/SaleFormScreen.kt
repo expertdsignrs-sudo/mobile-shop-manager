@@ -55,7 +55,7 @@ fun SaleFormScreen(vm: SaleFormViewModel, onBack: () -> Unit) {
     MessageEffect(vm.message, vm::consumeMessage)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { AppTopBar("Sell phone", onBack) }
     ) { padding ->
         Column(
