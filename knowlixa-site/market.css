@@ -99,3 +99,11 @@
 .msg-ok{background:#E4F3EA;border:1px solid #9CCBAE;color:#1F6B3F;padding:10px 14px;border-radius:12px;font-weight:600}
 .panel form.inline,form.inline{display:inline}
 .chips a[aria-current=page]{background:var(--ink);color:#fff}
+
+/* Dark theme corrections for the marketplace */
+.mk-filters input,.mk-filters select,.mk-form input:not([type=checkbox]):not([type=file]),.mk-form select,.mk-form textarea,.panel select,.panel textarea{background:var(--field);color:var(--ink)}
+.mk-pbtn button{background:var(--surface);color:var(--ink)}
+html[data-theme=dark] .mk-state.s-approved{background:#12281D;color:#7FD3A1}html[data-theme=dark] .mk-state.s-pending{background:#2E2410;color:#F0C766}html[data-theme=dark] .mk-state.s-rejected,html[data-theme=dark] .mk-state.s-expired{background:#2D1612;color:#F0928A}
+html[data-theme=dark] .mk-warn{background:#2A2210;border-color:#5C4A17}
+html[data-theme=dark] .msg-ok{background:#12281D;border-color:#2E6B47;color:#7FD3A1}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .mk-state.s-approved{background:#12281D;color:#7FD3A1}html:not([data-theme=light]) .mk-state.s-pending{background:#2E2410;color:#F0C766}html:not([data-theme=light]) .mk-state.s-rejected,html:not([data-theme=light]) .mk-state.s-expired{background:#2D1612;color:#F0928A}html:not([data-theme=light]) .mk-warn{background:#2A2210;border-color:#5C4A17}html:not([data-theme=light]) .msg-ok{background:#12281D;border-color:#2E6B47;color:#7FD3A1}}

@@ -6,25 +6,29 @@ OUT = ROOT / "knowlixa-site"
 PARTS = ROOT / "tools/site/parts"
 PHONE = "923151053057"
 WA = "https://wa.me/%s?text=%s" % (PHONE, urllib.parse.quote("Hello, I would like to know about Mobile Shop Manager."))
-NAV = [("Features", "/#features"), ("Download", "/#download"), ("Sell Phone", "/sell/"), ("Phones", "/phones/"), ("Browse Phones", "/phones/browse/"), ("Tools", "/tools/"), ("Blog", "/blog/"), ("FAQs", "/questions.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
+NAV = [("Tools", "/tools/"), ("Apps", "/apps/"), ("Mobile Shop Manager", "/apps/mobile-shop-manager/"), ("Download", "/apps/mobile-shop-manager/#download"), ("Marketplace", "/phones/"), ("Browse Phones", "/phones/browse/"), ("Sell Phone", "/phones/sell/"), ("Blog", "/blog/"), ("FAQs", "/questions.html"), ("About", "/about.html"), ("Contact", "/contact.html"), ("Privacy", "/privacy.html")]
 
 CHEV = '<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 DL = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+THEME_ICON = '<svg class="t-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 # Only pages that exist. Guides has no page yet, so it is not listed.
 MENUS = [
-    ("phones", "Phones", ("/phones/", "/sell/"), [
-        ("/phones/", "Knowlixa Phones", "Buy and sell mobile phones"),
-        ("/phones/browse/", "Browse Phones", "Search by brand, price and city"),
-        ("/phones/sell/", "Sell Your Phone", "List your phone for free"),
-        ("/phones/my/", "My Listings", "Manage your listings"),
-        ("/sell/", "Sell to our shop", "Get an offer from Mobile Zone")]),
     ("tools", "Tools", "/tools/", [
         ("/tools/imei-checker/", "IMEI Checker", "Validate an IMEI, then check PTA status"),
         ("/tools/pta-tax-guide/", "PTA Tax Guide", "Reported duty changes, with sources"),
         ("/tools/profit-margin-calculator/", "Profit Calculator", "Profit, margin and partner share"),
         ("/tools/", "All tools", "")]),
-    ("resources", "Resources", ("/blog/", "/questions"), [
-        ("/blog/", "Blog", "Articles for phone shop owners"),
+    ("apps", "Apps", "/apps/", [
+        ("/apps/mobile-shop-manager/", "Mobile Shop Manager", "Stock, sales and ledgers for phone shops"),
+        ("/apps/", "All apps", "")]),
+    ("market", "Marketplace", ("/phones/", "/sell/"), [
+        ("/phones/", "Knowlixa Phones", "Buy and sell mobile phones"),
+        ("/phones/browse/", "Browse Phones", "Search by brand, price and city"),
+        ("/phones/sell/", "Sell Your Phone", "List your phone for free"),
+        ("/phones/my/", "My Listings", "Manage your listings"),
+        ("/sell/", "Sell to our shop", "Get an offer from Mobile Zone")]),
+    ("insights", "Insights", ("/blog/", "/questions"), [
+        ("/blog/", "Blog", "Articles for phone buyers and shop owners"),
         ("/questions.html", "FAQs", "Plain answers about the app")]),
 ]
 
@@ -38,25 +42,25 @@ def header(current=""):
         lis = "".join('<li><a href="%s"%s><strong>%s</strong>%s</a></li>' % (u, ' class="nv-all"' if t.startswith("All") else "", t, "<span>%s</span>" % d if d else "") for u, t, d in entries)
         return ('<li class="nv-item has-menu"><button type="button" class="nv-link%s" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-%s">%s%s</button>'
                 '<ul class="nv-menu" id="nv-m-%s">%s</ul></li>') % (" is-active" if on(match) else "", key, name, CHEV, key, lis)
-    items = (plain("Features", "/#features") + menu(*MENUS[0]) + menu(*MENUS[1]) + menu(*MENUS[2]) + plain("About", "/about.html") + plain("Contact", "/contact.html"))
+    items = "".join(menu(*m) for m in MENUS) + plain("About", "/about.html") + plain("Contact", "/contact.html")
     return ('<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript>'
-            '<div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">MS</span>Mobile Shop Manager</a>'
+            '<div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">K</span>Knowlixa</a>'
             '<button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button>'
             '<div class="nv-panel" id="nv-panel" role="navigation" aria-label="Main"><ul class="nv-links">%s</ul>'
-            '<div class="nv-cta-wrap"><a class="nv-cta" href="/#download">%sDownload App</a></div></div></div>'
-            '<script src="/nav.js" defer></script></div>') % (items, DL)
+            '<div class="nv-cta-wrap"><button type="button" class="nv-theme" aria-label="Switch between light and dark theme" aria-pressed="false">%s</button><a class="nv-cta" href="/apps/mobile-shop-manager/#download">%sDownload App</a></div></div></div>'
+            '<script src="/nav.js" defer></script></div>') % (items, THEME_ICON, DL)
 
 def footer():
     return ('<footer class="site-footer"><div class="wrap foot"><div><strong class="foot-brand">Knowlixa</strong><br>'
-            'Mobile Shop Manager is made by Ghulam Fareed in Arifwala, Pakistan.<br>'
+            'Smart tools. Powerful apps. One platform. Made by Ghulam Fareed in Arifwala, Pakistan.<br>'
             '<a href="tel:+%s">0315 1053057</a> &middot; <a href="%s">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div>'
             '<nav aria-label="Footer">%s<a href="/llms.txt">llms.txt</a></nav></div></footer>') % (
         PHONE, WA, "".join('<a href="%s">%s</a>' % (u, n) for n, u in NAV))
 
 def page(title, desc, canonical, body, md=None, extra_head="", extra_scripts=""):
     return ('<!doctype html>\n<html lang="en" class="no-js">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<script>document.documentElement.className="js"</script>\n'
-            '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6">\n'
+            '<script>document.documentElement.className="js"</script>\n<script src="/theme.js"></script>\n'
+            '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#09111F" media="(prefers-color-scheme: dark)">\n'
             '<link rel="canonical" href="%s">\n%s'
             '<link rel="alternate" type="text/markdown" href="%s">\n<link rel="describedby" type="text/plain" href="/llms.txt">\n'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="%s"><meta name="twitter:description" content="%s"><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">\n'
@@ -91,7 +95,7 @@ def home_latest():
     return "".join('<article class="post-card"><div class="pc-body"><h3><a href="/blog/%s.html">%s</a></h3><p>%s</p><p class="pc-foot"><time datetime="%s">%s</time> &middot; <a class="more" href="/blog/%s.html">Read &rarr;</a></p></div></article>' % (
         a["slug"], html.escape(a["title"]), html.escape(a["card"]), a["date"], a["date_human"], a["slug"]) for a in en)
 
-def home():
+def msm_page():
     body = """
 <div class="wrap hero">
   <div>
@@ -229,9 +233,17 @@ def home():
     ver = (PARTS / "version.html").read_text()
     mcp = (PARTS / "webmcp.html").read_text()
     desc = "Mobile Shop Manager: IMEI stock, sales, purchases, ledgers, expenses and partner profit for a mobile phone shop. Free Android app (an approved account is needed to sign in). Your shop data stays on your own phone."
-    return page("Mobile Shop Manager by Knowlixa", desc, "https://knowlixa.com/", body, "/index.md", ld + "\n",
+    return page("Mobile Shop Manager: IMEI Stock and Ledger App | Knowlixa", desc, "https://knowlixa.com/apps/mobile-shop-manager/", body, "/apps/mobile-shop-manager/index.md", ld + "\n",
                 REVEAL + "\n" + VIDEO + "\n" + ver + "\n" + mcp + "\n")
 
+def home():
+    from platform_home import home as _h
+    return _h()
+
 if __name__ == "__main__":
+    (OUT / "apps/mobile-shop-manager").mkdir(parents=True, exist_ok=True)
+    (OUT / "apps/mobile-shop-manager/index.html").write_text(msm_page())
     (OUT / "index.html").write_text(home())
-    print("wrote index.html")
+    from platform_home import apps_page
+    (OUT / "apps/index.html").write_text(apps_page())
+    print("wrote index.html and the Mobile Shop Manager page")

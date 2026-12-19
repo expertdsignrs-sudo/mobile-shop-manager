@@ -1,0 +1,86 @@
+/* Knowlixa platform home. Uses the theme tokens from site.css, so it follows light and dark. */
+.kx-hero{--g1:#E3B847;--g2:#3C6DF0;position:relative;overflow:hidden;margin-top:-72px;padding:132px 0 84px;background:radial-gradient(120% 90% at 80% 0,#132B52 0,#0B1F3A 46%,#060E1C 100%);color:#F3EFE4;isolation:isolate}
+.kx-hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+.kx-orb{position:absolute;border-radius:50%;filter:blur(70px);z-index:-1;opacity:.55;animation:kxdrift 18s ease-in-out infinite alternate}
+.o1{width:420px;height:420px;background:var(--g2);right:-80px;top:80px}
+.o2{width:360px;height:360px;background:var(--g1);left:-120px;bottom:-60px;opacity:.28;animation-delay:-6s}
+.o3{width:260px;height:260px;background:#7C5CFF;right:30%;bottom:-100px;opacity:.3;animation-delay:-11s}
+@keyframes kxdrift{to{transform:translate3d(-40px,30px,0) scale(1.12)}}
+.kx-hero-in{display:grid;gap:56px;align-items:center}
+.kx-eyebrow{font-size:.82rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#E3B847;margin:0 0 18px}
+.kx-hero h1{font-size:clamp(3.3rem,12.5vw,8.6rem);line-height:.92;letter-spacing:-.055em;font-weight:800;margin:0 0 .28em;color:#fff}
+.kx-hero h1 em,.kx-h2 em,.kx-big em{font-family:ui-serif,Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;letter-spacing:-.03em;color:var(--gold)}
+.kx-hero h1 em{color:#E3B847}
+.kx-lede{font-size:clamp(1.1rem,2.6vw,1.35rem);color:#C9D4E4;max-width:30em;margin:0}
+.btn.glass{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.btn.glass:hover{background:rgba(255,255,255,.2)}
+.kx-stage{position:relative;justify-self:center;width:min(320px,74vw);margin-top:8px}
+.kx-phone{padding:9px;border-radius:44px;background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 50px 80px -30px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.45);transform:rotate(3deg);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.kx-stage:hover .kx-phone{transform:rotate(0)}
+.kx-phone img{border-radius:35px;width:100%;aspect-ratio:360/612;object-fit:cover;background:#0B1F3A}
+.kx-chip{position:absolute;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font-weight:700;font-size:.9rem;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 14px 30px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:kxfloat 6s ease-in-out infinite}
+.kx-chip i{width:9px;height:9px;border-radius:50%;background:#E3B847;box-shadow:0 0 12px #E3B847}
+.c1{left:-26px;top:16%}.c2{right:-24px;top:46%;animation-delay:-2s}.c3{left:-14px;bottom:12%;animation-delay:-4s}
+@keyframes kxfloat{50%{transform:translateY(-10px)}}
+@media(min-width:960px){.kx-hero-in{grid-template-columns:1.35fr .65fr}.kx-hero{padding:150px 0 110px}.kx-stage{width:300px;justify-self:end;margin-right:80px}.c1{left:-90px}.c2{right:-72px;top:40%}.c3{left:-60px}}
+@media(max-width:520px){.c1{left:-8px}.c2{right:-6px}.c3{left:-2px}}
+
+.kx-kicker{font-size:.82rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-d);margin:0 0 12px}
+.kx-h2{font-size:clamp(2.1rem,6.4vw,4.4rem);line-height:1;letter-spacing:-.045em;font-weight:800;margin:0 0 .4em;max-width:14em}
+.kx-sub{font-size:1.15rem;color:var(--ink2);max-width:36em;margin:0}
+section.kx-eco,section.kx-feature,section.kx-tools,section.kx-market,section.kx-hub,section.kx-statement{padding:96px 0}
+
+/* ecosystem rows */
+.eco{margin-top:44px;border-top:1px solid var(--line)}
+.eco-row{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:center;padding:30px 4px;border-bottom:1px solid var(--line);text-decoration:none;position:relative;transition:padding .35s cubic-bezier(.2,.7,.2,1),background .25s}
+.eco-row::before{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--gold);transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.eco-row:hover::before,.eco-row:focus-visible::before{width:100%}
+.eco-row:hover{padding-left:18px;background:var(--wash)}
+.eco-n{font:italic 500 clamp(1.4rem,4vw,2.2rem)/1 ui-serif,Georgia,serif;color:var(--gold-d)}
+.eco-t strong{display:block;font-size:clamp(2rem,7vw,4.6rem);line-height:1;letter-spacing:-.05em;font-weight:800;color:var(--ink)}
+.eco-t span{display:block;color:var(--ink2);margin-top:8px;max-width:32em}
+.eco-go{grid-column:2;display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)}
+.eco-go svg{width:22px;height:22px;transition:transform .3s}
+.eco-row:hover .eco-go svg{transform:translateX(6px)}
+@media(min-width:860px){.eco-row{grid-template-columns:90px 1fr auto;padding:38px 6px}.eco-go{grid-column:auto}}
+
+/* featured app: pinned phone, steps scroll past it */
+.kx-feature{background:var(--tint)}
+.kf{display:grid;gap:8px;margin-top:40px}
+.kf-pin,.kf-device{display:none}
+.kf-step{padding:28px 0;border-top:1px solid var(--line)}
+.kf-step h3{font-size:clamp(1.5rem,4vw,2.3rem);letter-spacing:-.03em;margin:0 0 .4em;line-height:1.1}
+.kf-step p{color:var(--ink2);margin:0 0 20px;max-width:30em}
+.kf-inline .phone{width:min(260px,70vw);margin:0}
+@media(min-width:960px){
+ .kf{grid-template-columns:.8fr 1.2fr;gap:80px;align-items:start}
+ .kf-pin{display:block;position:sticky;top:110px;height:min(640px,calc(100vh - 140px));align-self:start}
+ .kf-device{display:block;position:relative;width:min(300px,100%);aspect-ratio:360/612;margin:0 auto;padding:0;border-radius:40px;background:#0B1F3A;box-shadow:0 40px 70px -30px rgba(11,31,58,.55),0 0 0 8px #0B1F3A,0 0 0 9px rgba(255,255,255,.18);overflow:hidden}
+ .kf-device img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .5s,transform .7s}
+ .kf-device img.on{opacity:1;transform:none}
+ .kf-inline{display:none}
+ .kf-step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;opacity:.38;transition:opacity .4s;border-top:0}
+ .kf-step.on{opacity:1}
+ .kf-steps .actions{margin-top:32px}
+}
+
+/* tools and hub reuse .cards from site.css */
+.more-row{margin:26px 0 0;font-weight:700}
+.kx-tools .cards,.kx-hub .cards{margin-top:36px}
+
+/* marketplace */
+.kx-market{background:radial-gradient(90% 120% at 100% 0,rgba(60,109,240,.16),transparent 60%),var(--tint)}
+.km{display:grid;gap:44px;align-items:center}
+.km-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.km-list li{padding:20px 22px;border-radius:22px;background:color-mix(in srgb,var(--paper) 72%,transparent);border:1px solid var(--line);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 20px 40px -28px rgba(11,31,58,.35)}
+.km-list strong{display:block;font-size:1.08rem}
+.km-list span{color:var(--ink2)}
+@media(min-width:900px){.km{grid-template-columns:1.1fr .9fr;gap:80px}}
+
+/* statement */
+.kx-statement{text-align:left}
+.kx-big{font-size:clamp(2.6rem,9.5vw,7.4rem);line-height:.96;letter-spacing:-.055em;font-weight:800;margin:0 0 .3em;max-width:12em}
+.kx-who{font-size:1.2rem;color:var(--ink2);max-width:34em;margin:0}
+
+/* the home page lets the glass nav float over the dark hero */
+@media(prefers-reduced-motion:reduce){.kx-orb,.kx-chip{animation:none}.kx-phone,.eco-row,.eco-row::before,.kf-device img,.kf-step{transition:none}}

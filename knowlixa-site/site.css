@@ -235,3 +235,14 @@ details.q p{margin:0 0 18px;color:var(--ink2);max-width:42em}
 .cards h3{font-size:1.25rem;line-height:1.25;margin:0}
 .cards h3 a{text-decoration:none}
 [hidden]{display:none!important}
+
+
+/* Theme: light is the default; dark follows the system until the visitor chooses (nav toggle, saved in this browser). */
+:root{color-scheme:light;--surface:#fff;--wash:rgba(11,31,58,.05);--field:#fff;--ok-bg:#EAF5EE;--bad-bg:#FBEDEA}
+html[data-theme=dark]{color-scheme:dark;--bg:#09111F;--paper:#101B30;--ink:#F3EFE4;--ink2:#C7D0DE;--muted:#98A5BA;--line:#23324D;--tint:#0D182B;--gold:#E3B847;--gold-d:#E3B847;--surface:#14223B;--wash:rgba(255,255,255,.07);--field:#0D182B;--ok-bg:#12281D;--bad-bg:#2D1612}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]){color-scheme:dark;--bg:#09111F;--paper:#101B30;--ink:#F3EFE4;--ink2:#C7D0DE;--muted:#98A5BA;--line:#23324D;--tint:#0D182B;--gold:#E3B847;--gold-d:#E3B847;--surface:#14223B;--wash:rgba(255,255,255,.07);--field:#0D182B;--ok-bg:#12281D;--bad-bg:#2D1612}}
+.btn.alt:hover{color:var(--bg)}
+html[data-theme=dark] .btn.alt:hover{color:#09111F}
+.sellform input[type=text],.sellform input:not([type]),.sellform input[type=tel],.sellform select,.sellform textarea,.panel input{background:var(--field)!important;color:var(--ink)}
+.res.good{background:var(--ok-bg)}.res.bad{background:var(--bad-bg)}
+.cta-band{border:1px solid var(--line)}

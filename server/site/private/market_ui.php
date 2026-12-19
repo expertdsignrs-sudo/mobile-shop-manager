@@ -45,7 +45,7 @@ function mk_page(string $title, string $desc, string $path, string $body, array 
         . '<link rel="canonical" href="' . h($url) . '">' . $rel
         . '<meta property="og:type" content="' . (isset($o['image']) ? 'product' : 'website') . '"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="' . h($title) . '"><meta property="og:description" content="' . h($desc) . '"><meta property="og:url" content="' . h($url) . '"><meta property="og:image" content="' . h($img) . '">'
         . '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . h($title) . '"><meta name="twitter:description" content="' . h($desc) . '"><meta name="twitter:image" content="' . h($img) . '">'
-        . '<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/market.css">' . $ld . '</head><body>'
+        . '<script src="/theme.js"></script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/market.css">' . $ld . '</head><body>'
         . mk_shell('shell_header_phones.html') . '<main>'
         . '<div class="mk-sub"><div class="wrap"><a class="mk-sub-brand" href="/phones/">Knowlixa Phones</a><nav aria-label="Phones">'
         . '<a href="/phones/browse/">Browse Phones</a><a href="/phones/sell/">Sell Your Phone</a><a href="/phones/my/">My Listings</a>'
