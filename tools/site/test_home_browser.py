@@ -24,15 +24,15 @@ async def main():
         # auto rotation at default 2 s
         t0 = time.time(); a = await cur(pg); await away(pg)
         await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=5000); dt = time.time() - t0
-        check('carousel', 'auto-advances at about 2 s', 1.4 < dt < 3.0, dt)
+        check('carousel', 'auto-advances at about 1 s by default', 0.6 < dt < 1.8, dt)
         # speed select 1 s and 3 s
-        await pg.select_option('.hc-speed select', '1000'); a = await cur(pg); t0 = time.time()
+        await pg.select_option('.hc-speed select', '500'); a = await cur(pg); t0 = time.time()
         await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=5000); dt = time.time() - t0
-        check('carousel', '1 s speed advances in about 1 s', 0.6 < dt < 1.8, dt)
+        check('carousel', '0.5 s speed advances in about 0.5 s', 0.25 < dt < 1.1, dt)
         await pg.select_option('.hc-speed select', '3000'); a = await cur(pg); t0 = time.time()
         await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=6000); dt = time.time() - t0
         check('carousel', '3 s speed advances in about 3 s', 2.3 < dt < 4.0, dt)
-        await pg.select_option('.hc-speed select', '2000')
+        await pg.select_option('.hc-speed select', '1000')
         # interval clamp
         v = await pg.evaluate("1")
         # pause on hover
