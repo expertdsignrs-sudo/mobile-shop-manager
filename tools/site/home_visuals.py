@@ -141,7 +141,7 @@ def carousel():
                   '<a class="btn main hc-cta" href="%s">%s%s</a></div><div class="hc-art" style="color:%s">%s</div></article>' % (
                       " on" if i == 0 else "", sid, i + 1, len(SLIDES), html.escape(label), ac, icon(ic), html.escape(label), html.escape(h), html.escape(sub), href, html.escape(cta), icon("arrow"), ac, art()))
     dots = "".join('<button type="button" class="hc-dot" data-go="%d" aria-label="Go to slide %d: %s"%s><i></i></button>' % (i, i + 1, html.escape(s[2]), ' aria-current="true"' if i == 0 else "") for i, s in enumerate(SLIDES))
-    return ('<section class="hc" aria-roledescription="carousel" aria-label="Featured Knowlixa tools and apps" data-interval="1000">'
+    return ('<section class="hc" aria-roledescription="carousel" aria-label="Featured Knowlixa tools and apps" data-interval="500">'
             '<div class="hc-glow g1"></div><div class="hc-glow g2"></div>'
             '<div class="wrap hc-in"><h1 class="vh">Knowlixa: smart tools, powerful apps, one platform</h1>'
             '<div class="hc-track" aria-live="off">%s</div>'

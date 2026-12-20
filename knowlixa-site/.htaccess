@@ -22,6 +22,6 @@
 # Browsers re-check stylesheets and scripts instead of serving an old copy.
 <IfModule mod_headers.c>
     <FilesMatch "\.(css|js)$">
-        Header set Cache-Control "no-cache"
+        Header set Cache-Control "public, max-age=300"
     </FilesMatch>
 </IfModule>

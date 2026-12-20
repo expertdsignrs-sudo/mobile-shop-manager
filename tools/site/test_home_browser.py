@@ -24,7 +24,7 @@ async def main():
         # auto rotation at default 2 s
         t0 = time.time(); a = await cur(pg); await away(pg)
         await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=5000); dt = time.time() - t0
-        check('carousel', 'auto-advances at about 1 s by default', 0.6 < dt < 1.8, dt)
+        check('carousel', 'auto-advances at about 0.5 s by default', 0.3 < dt < 1.0, dt)
         await pg.hover('.hc-art'); a = await cur(pg); await pg.wait_for_timeout(3000); check('carousel', 'pauses on hover', await cur(pg) == a)
         await away(pg)
         # manual controls pause for a while

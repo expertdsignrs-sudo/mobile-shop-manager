@@ -15,12 +15,12 @@
   steps[0].classList.add('on');
 })();
 
-/* Hero carousel: automatic rotation every 1 s (data-interval, 500-3000 ms), dots, progress bar, swipe, arrow keys; pauses while hovered, focused or touched. No dependencies. */
+/* Hero carousel: automatic rotation every 0.5 s (data-interval, 500-3000 ms), dots, progress bar, swipe, arrow keys; pauses while hovered, focused or touched. No dependencies. */
 (function () {
   var root = document.querySelector('.hc'); if (!root) return;
   var slides = [].slice.call(root.querySelectorAll('.hc-slide')), dots = [].slice.call(root.querySelectorAll('.hc-dot'));
   var track = root.querySelector('.hc-track'), bar = root.querySelector('.hc-prog i');
-  var n = slides.length, cur = 0, iv = clamp(+root.getAttribute('data-interval') || 1000), elapsed = 0, last = 0, raf = 0;
+  var n = slides.length, cur = 0, iv = clamp(+root.getAttribute('data-interval') || 500), elapsed = 0, last = 0, raf = 0;
   var userPaused = false, hover = false, focus = false, hold = 0, visible = true, touching = false;
   function clamp(v) { return Math.min(3000, Math.max(500, v)); }
   function show(i, dir) {
