@@ -246,3 +246,14 @@ html[data-theme=dark] .btn.alt:hover{color:#09111F}
 .sellform input[type=text],.sellform input:not([type]),.sellform input[type=tel],.sellform select,.sellform textarea,.panel input{background:var(--field)!important;color:var(--ink)}
 .res.good{background:var(--ok-bg)}.res.bad{background:var(--bad-bg)}
 .cta-band{border:1px solid var(--line)}
+
+/* Tool quick guide: what it does, who it is for, how to use it, what you get */
+.tg{margin:44px 0 12px}
+.tg h2{margin:0 0 16px}
+.tg-grid{display:grid;gap:14px;grid-template-columns:1fr}
+.tg-c{padding:20px 22px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
+.tg-c h3{margin:0 0 6px;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-d)}
+.tg-c p{margin:0;color:var(--ink2)}
+.tg-c ol{margin:0;padding-left:1.2em;color:var(--ink2)}
+.tg-c li{margin:.2em 0}
+@media(min-width:760px){.tg-grid{grid-template-columns:1fr 1fr}.tg-steps{grid-row:span 1}}
