@@ -65,6 +65,9 @@ def write(slug, body, faq, extra_scripts="", extra=None, head_extra=""):
     assert len(t[3]) <= 60, (slug, len(t[3]))
     assert len(desc) <= 155
     (D / slug).mkdir(parents=True, exist_ok=True)
+    import home_visuals
+    if "<h2>Questions</h2>" in body: body = body.replace("<h2>Questions</h2>", home_visuals.guide_html(slug) + "<h2>Questions</h2>", 1)
+    else: raise SystemExit("no FAQ heading to anchor the quick guide in " + slug)
     (D / slug / "index.html").write_text(page(t[3], html.escape(desc, quote=True), url, body, "/tools/%s/" % slug, head_extra + ld(slug, t[1], desc, faq, extra), extra_scripts))
     md = "# %s\n\n%s\n\nOpen the interactive page: %s\n\n" % (t[1], desc, url) + "".join("## %s\n\n%s\n\n" % (q, a) for q, a in faq)
     (D / slug / "index.md").write_text(md)
