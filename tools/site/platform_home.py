@@ -102,8 +102,8 @@ def home():
 </div></div></section>
 """ % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest())
     ld = (PARTS / "ld.html").read_text().replace('"dateModified": "2026-12-12"', '"dateModified": "2026-12-20"')
-    head = '<link rel="stylesheet" href="/home.css?v=20261220b">\n' + ld + "\n"
-    scripts = '<script src="/home.js?v=20261220b" defer></script>\n'
+    head = '<link rel="stylesheet" href="/home.css?v=20261220c">\n' + ld + "\n"
+    scripts = '<script src="/home.js?v=20261220c" defer></script>\n'
     desc = "Knowlixa is a Pakistani platform of free phone tools, the Mobile Shop Manager Android app, a phone marketplace and practical guides. Smart tools. Powerful apps. One platform."
     return page("Knowlixa: Smart Tools. Powerful Apps. One Platform.", desc, "https://knowlixa.com/", body, "/index.md", head, scripts + REVEAL + "\n")
 
@@ -119,4 +119,4 @@ def apps_page():
   <p class="fine">One app today. When another one is ready, it will be listed here.</p>
 </div></section>
 """ % eco_row("01", "Mobile Shop Manager", "Android app for phone shops: IMEI stock, sales, purchases, udhaar ledgers, expenses and partner profit. Free. Your shop data stays on your phone.", "/apps/mobile-shop-manager/", "Open app page")
-    return page("Knowlixa Apps: Mobile Shop Manager for Android", "Apps built by Knowlixa. Mobile Shop Manager is a free Android app for mobile phone shops with IMEI stock, sales, ledgers and reports.", "https://knowlixa.com/apps/", body, "/apps/index.md", '<link rel="stylesheet" href="/home.css?v=20261220b">\n', REVEAL + "\n")
+    return page("Knowlixa Apps: Mobile Shop Manager for Android", "Apps built by Knowlixa. Mobile Shop Manager is a free Android app for mobile phone shops with IMEI stock, sales, ledgers and reports.", "https://knowlixa.com/apps/", body, "/apps/index.md", '<link rel="stylesheet" href="/home.css?v=20261220c">\n', REVEAL + "\n")

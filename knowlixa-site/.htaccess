@@ -18,3 +18,10 @@
     Header always append Vary "Accept"
     Header always set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\""
 </IfModule>
+
+# Browsers re-check stylesheets and scripts instead of serving an old copy.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

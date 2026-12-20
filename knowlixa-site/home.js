@@ -15,16 +15,14 @@
   steps[0].classList.add('on');
 })();
 
-/* Hero carousel: automatic rotation (0.5-3 s, default 1 s), arrows, dots, progress, swipe, keyboard, pause on hover/focus/interaction, reduced motion. No dependencies. */
+/* Hero carousel: automatic rotation every 1 s (data-interval, 500-3000 ms), dots, progress bar, swipe, arrow keys; pauses while hovered, focused or touched. No dependencies. */
 (function () {
   var root = document.querySelector('.hc'); if (!root) return;
   var slides = [].slice.call(root.querySelectorAll('.hc-slide')), dots = [].slice.call(root.querySelectorAll('.hc-dot'));
-  var track = root.querySelector('.hc-track'), bar = root.querySelector('.hc-prog i'), toggle = root.querySelector('[data-act=toggle]'), sel = root.querySelector('.hc-speed select');
+  var track = root.querySelector('.hc-track'), bar = root.querySelector('.hc-prog i');
   var n = slides.length, cur = 0, iv = clamp(+root.getAttribute('data-interval') || 1000), elapsed = 0, last = 0, raf = 0;
-  var userPaused = matchMedia('(prefers-reduced-motion: reduce)').matches, hover = false, focus = false, hold = 0, visible = true, touching = false;
+  var userPaused = false, hover = false, focus = false, hold = 0, visible = true, touching = false;
   function clamp(v) { return Math.min(3000, Math.max(500, v)); }
-  try { var saved = +localStorage.getItem('kx-hc-iv2'); if (saved) iv = clamp(saved); } catch (e) {}
-  sel.value = String(iv); if (sel.value !== String(iv)) { iv = 1000; sel.value = '1000'; }
   function show(i, dir) {
     i = (i + n) % n; if (i === cur) return;
     slides[cur].classList.remove('on'); slides[cur].setAttribute('aria-hidden', 'true'); setInert(slides[cur], true);
@@ -39,21 +37,11 @@
     if (last && running()) { elapsed += t - last; if (elapsed >= iv) { show(cur + 1); } }
     last = t; bar.style.transform = 'scaleX(' + Math.min(1, elapsed / iv) + ')'; raf = requestAnimationFrame(tick);
   }
-  function sync() {
-    toggle.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
-    toggle.setAttribute('aria-label', userPaused ? 'Start automatic slides' : 'Pause automatic slides');
-    track.setAttribute('aria-live', userPaused ? 'polite' : 'off');
-  }
   function manual(i) { show(i); hold = Date.now() + 6000; }
-  root.querySelector('[data-act=prev]').addEventListener('click', function () { manual(cur - 1); });
-  root.querySelector('[data-act=next]').addEventListener('click', function () { manual(cur + 1); });
-  toggle.addEventListener('click', function () { userPaused = !userPaused; hold = 0; sync(); });
   dots.forEach(function (d) { d.addEventListener('click', function () { manual(+d.getAttribute('data-go')); }); });
-  sel.addEventListener('change', function () { iv = clamp(+sel.value); elapsed = 0; try { localStorage.setItem('kx-hc-iv2', String(iv)); } catch (e) {} });
   root.addEventListener('mouseenter', function () { hover = true; }); root.addEventListener('mousemove', function () { hover = true; }); root.addEventListener('mouseleave', function () { hover = false; });
   root.addEventListener('focusin', function () { focus = true; }); root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) focus = false; });
   root.addEventListener('keydown', function (e) {
-    if (e.target === sel) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); manual(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); manual(cur - 1); }
   });
   var sx = 0, sy = 0, tracking = false;
@@ -65,5 +53,5 @@
   }
   track.addEventListener('pointerup', end); track.addEventListener('pointercancel', function () { tracking = false; touching = false; });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: .2 }).observe(root);
-  sync(); raf = requestAnimationFrame(tick);
+  raf = requestAnimationFrame(tick);
 })();

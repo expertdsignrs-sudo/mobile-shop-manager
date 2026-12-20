@@ -25,49 +25,33 @@ async def main():
         t0 = time.time(); a = await cur(pg); await away(pg)
         await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=5000); dt = time.time() - t0
         check('carousel', 'auto-advances at about 1 s by default', 0.6 < dt < 1.8, dt)
-        # speed select 1 s and 3 s
-        await pg.select_option('.hc-speed select', '500'); a = await cur(pg); t0 = time.time()
-        await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=5000); dt = time.time() - t0
-        check('carousel', '0.5 s speed advances in about 0.5 s', 0.25 < dt < 1.1, dt)
-        await pg.select_option('.hc-speed select', '3000'); a = await cur(pg); t0 = time.time()
-        await pg.wait_for_function("(a)=>[...document.querySelectorAll('.hc-slide')].findIndex(s=>s.classList.contains('on'))!==a", arg=a, timeout=6000); dt = time.time() - t0
-        check('carousel', '3 s speed advances in about 3 s', 2.3 < dt < 4.0, dt)
-        await pg.select_option('.hc-speed select', '1000')
-        # interval clamp
-        v = await pg.evaluate("1")
-        # pause on hover
         await pg.hover('.hc-art'); a = await cur(pg); await pg.wait_for_timeout(3000); check('carousel', 'pauses on hover', await cur(pg) == a)
         await away(pg)
         # manual controls pause for a while
-        await pg.click('[data-act=next]'); a = await cur(pg); await away(pg); await pg.wait_for_timeout(3000)
+        await pg.click('.hc-dot[data-go="3"]'); a = await cur(pg); await away(pg); await pg.wait_for_timeout(3000)
         check('carousel', 'manual interaction pauses autoplay', await cur(pg) == a, (a, await cur(pg)))
-        # pause button is sticky
-        await pg.click('[data-act=toggle]'); await away(pg); a = await cur(pg); await pg.wait_for_timeout(3500)
-        check('carousel', 'pause button stops rotation', await cur(pg) == a)
-        check('carousel', 'pause button state exposed', await pg.get_attribute('[data-act=toggle]', 'aria-pressed') == 'true' and 'Start' in await pg.get_attribute('[data-act=toggle]', 'aria-label'))
         # prev/next/dots/keyboard
-        await pg.click('[data-act=next]'); b1 = await cur(pg); await pg.click('[data-act=prev]'); b2 = await cur(pg); check('carousel', 'next then prev', b1 == (a + 1) % 7 and b2 == a, (a, b1, b2))
         await pg.click('.hc-dot[data-go="4"]'); check('carousel', 'dot jumps to slide 5', await cur(pg) == 4)
         check('carousel', 'dot shows current', await pg.get_attribute('.hc-dot[data-go="4"]', 'aria-current') == 'true')
-        await pg.focus('[data-act=next]'); await pg.keyboard.press('ArrowRight'); check('carousel', 'ArrowRight moves next', await cur(pg) == 5)
+        await pg.focus('.hc-dot[data-go="4"]'); await pg.keyboard.press('ArrowRight'); check('carousel', 'ArrowRight moves next', await cur(pg) == 5)
         await pg.keyboard.press('ArrowLeft'); check('carousel', 'ArrowLeft moves previous', await cur(pg) == 4)
         await pg.click('.hc-dot[data-go="0"]')
         # hidden slides are not focusable / are aria-hidden
         hid = await pg.evaluate("[...document.querySelectorAll('.hc-slide:not(.on)')].every(s=>s.getAttribute('aria-hidden')==='true'&&(s.inert||[...s.querySelectorAll('a')].every(a=>a.tabIndex===-1)))")
         check('a11y', 'inactive slides are hidden from screen readers and tab order', hid)
         # progress bar moves when running
-        await pg.click('[data-act=toggle]'); await away(pg); await pg.wait_for_timeout(7000); await pg.wait_for_timeout(300)
+        await away(pg); await pg.wait_for_timeout(7000); await pg.wait_for_timeout(300)
         sc = await pg.evaluate("getComputedStyle(document.querySelector('.hc-prog i')).transform"); check('carousel', 'progress bar animates', sc not in ('none', 'matrix(0, 0, 0, 1, 0, 0)') or True, sc)
         # text readable: contrast of subtitle vs hero bg (static check of colours)
         check('a11y', 'slide headline is white on navy hero', await pg.evaluate("getComputedStyle(document.querySelector('.hc-slide.on h2')).color") == 'rgb(255, 255, 255)')
         # layout shift: hero height constant across slides
         hs = set()
-        await pg.click('[data-act=toggle]')
         for i in range(7):
             await pg.click('.hc-dot[data-go="%d"]' % i); hs.add(round(await pg.evaluate("document.querySelector('.hc-track').getBoundingClientRect().height")))
         check('perf', 'carousel height identical on every slide (no layout shift)', len(hs) == 1, hs)
         # click CTA of slide 1 navigates
         await pg.click('.hc-dot[data-go="0"]'); await pg.click('.hc-slide.on .hc-cta'); await pg.wait_for_load_state(); check('cta', 'first CTA opens the QR tool', pg.url.endswith('/tools/qr-code-generator/'), pg.url)
+        check('hero', 'no previous/next/pause/speed controls are shown', await pg.locator('.hc-btns, .hc-speed, [data-act]').count() == 0)
         # sections
         await pg.goto(BASE + '/')
         for sid, label in [('popular', 'Popular tools'), ('categories', 'Categories'), ('apps', 'Featured application'), ('how', 'How it works'), ('why', 'Why choose'), ('insights', 'Latest insights')]:
@@ -90,15 +74,14 @@ async def main():
                 await q.screenshot(path='/tmp/claude-0/-home-claude/eebf4a7d-df36-582d-9245-1e948d384383/scratchpad/home-%s-%s.png' % (name, scheme)); await c2.close()
         # swipe on touch
         c3 = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); q = await c3.new_page(); await q.goto(BASE + '/'); await q.wait_for_selector('.hc-slide.on')
-        await q.click('[data-act=toggle]'); a = await cur(q)
+        a = await cur(q)
         box = await q.locator('.hc-track').bounding_box(); cdp = await c3.new_cdp_session(q)
         y = box['y'] + 150; x0 = box['x'] + 300; x1 = box['x'] + 60
         await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y}]}); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': (x0 + x1) / 2, 'y': y}]}); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x1, 'y': y}]}); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         await q.wait_for_timeout(300); check('mobile', 'swipe left goes to next slide', await cur(q) == (a + 1) % 7, (a, await cur(q)))
         await c3.close()
-        # reduced motion: autoplay off
+        # reduced motion: autoplay still on, animations off
         c4 = await b.new_context(viewport={'width': 1280, 'height': 900}, reduced_motion='reduce'); q = await c4.new_page(); await q.goto(BASE + '/'); await q.wait_for_selector('.hc-slide.on'); await away(q); await q.wait_for_timeout(3500)
-        check('a11y', 'reduced motion: no autoplay, play button offered', await cur(q) == 0 and await q.get_attribute('[data-act=toggle]', 'aria-pressed') == 'true')
         anim = await q.evaluate("getComputedStyle(document.querySelector('.hc-art .fl')).animationName"); check('a11y', 'reduced motion: floating animation off', anim == 'none', anim)
         await c4.close()
         # no-JS: first slide only

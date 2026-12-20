@@ -145,12 +145,8 @@ def carousel():
             '<div class="hc-glow g1"></div><div class="hc-glow g2"></div>'
             '<div class="wrap hc-in"><h1 class="vh">Knowlixa: smart tools, powerful apps, one platform</h1>'
             '<div class="hc-track" aria-live="off">%s</div>'
-            '<div class="hc-bar"><div class="hc-btns"><button type="button" class="hc-b" data-act="prev" aria-label="Previous slide">%s</button>'
-            '<button type="button" class="hc-b" data-act="toggle" aria-label="Pause automatic slides" aria-pressed="false"><span class="hc-p">%s</span><span class="hc-pl">%s</span></button>'
-            '<button type="button" class="hc-b" data-act="next" aria-label="Next slide">%s</button></div>'
-            '<div class="hc-dots">%s</div>'
-            '<label class="hc-speed">Speed <select aria-label="Seconds per slide"><option value="500">0.5 s</option><option value="1000" selected>1 s</option><option value="2000">2 s</option><option value="3000">3 s</option></select></label></div>'
-            '<div class="hc-prog" aria-hidden="true"><i></i></div></div></section>') % ("".join(sl), icon("prev"), icon("pause"), icon("play"), icon("next"), dots)
+            '<div class="hc-bar"><div class="hc-dots">%s</div></div>'
+            '<div class="hc-prog" aria-hidden="true"><i></i></div></div></section>') % ("".join(sl), dots)
 
 # ---------- popular tools / categories ----------
 ONE = {  # one-line explanations for cards
