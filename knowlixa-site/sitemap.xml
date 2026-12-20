@@ -185,6 +185,17 @@
     <lastmod>2026-12-19</lastmod>
     <priority>0.9</priority>
   </url>
+
+  <url>
+    <loc>https://knowlixa.com/apps/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/apps/mobile-shop-manager/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.9</priority>
+  </url>
   <url>
     <loc>https://knowlixa.com/tools/</loc>
     <lastmod>2026-12-17</lastmod>
@@ -256,6 +267,56 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://knowlixa.com/tools/case-converter/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/remove-duplicate-lines/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/text-sorter/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/remove-extra-spaces/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/find-replace-text/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/url-slug-generator/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/lorem-ipsum-generator/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/json-formatter/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/base64-encoder-decoder/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/uuid-generator/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://knowlixa.com/tools/category/phone/</loc>
     <lastmod>2026-12-19</lastmod>
     <priority>0.6</priority>
@@ -277,6 +338,11 @@
   </url>
   <url>
     <loc>https://knowlixa.com/tools/category/calculators/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://knowlixa.com/tools/category/developer/</loc>
     <lastmod>2026-12-19</lastmod>
     <priority>0.6</priority>
   </url>

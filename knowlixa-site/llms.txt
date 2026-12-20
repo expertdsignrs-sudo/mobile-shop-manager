@@ -52,3 +52,13 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 - [Age Calculator](https://knowlixa.com/tools/age-calculator/): exact age in years, months and days
 - [Percentage Calculator](https://knowlixa.com/tools/percentage-calculator/): percent of, what percent, change, increase/decrease, reverse
 - [Pakistan Salary Tax Calculator](https://knowlixa.com/tools/pakistan-salary-tax-calculator/): FBR tax year 2027 slabs for salaried individuals, with sources and assumptions
+- [Case Converter](https://knowlixa.com/tools/case-converter/): upper, lower, title, sentence, camel and snake case; runs in the browser
+- [Remove Duplicate Lines](https://knowlixa.com/tools/remove-duplicate-lines/): delete repeated lines and keep the first of each; runs in the browser
+- [Text Sorter](https://knowlixa.com/tools/text-sorter/): sort a list a to z, z to a, by length or by number; runs in the browser
+- [Remove Extra Spaces](https://knowlixa.com/tools/remove-extra-spaces/): clean double spaces, trailing spaces and blank lines; runs in the browser
+- [Find and Replace Text](https://knowlixa.com/tools/find-replace-text/): find and replace text, with optional regular expressions; runs in the browser
+- [URL Slug Generator](https://knowlixa.com/tools/url-slug-generator/): turn a page title into a clean url slug; runs in the browser
+- [Lorem Ipsum Generator](https://knowlixa.com/tools/lorem-ipsum-generator/): placeholder text by paragraphs, sentences or words; runs in the browser
+- [JSON Formatter and Validator](https://knowlixa.com/tools/json-formatter/): format, minify and validate json with error positions; runs in the browser
+- [Base64 Encoder and Decoder](https://knowlixa.com/tools/base64-encoder-decoder/): encode and decode base64 text, utf-8 safe; runs in the browser
+- [UUID Generator](https://knowlixa.com/tools/uuid-generator/): random version 4 uuids, up to 100 at once; runs in the browser

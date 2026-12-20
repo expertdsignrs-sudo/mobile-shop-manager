@@ -13,3 +13,13 @@
 - [Age Calculator](https://knowlixa.com/tools/age-calculator/): Find exact age in years, months and days, total days lived and the next birthday, on today's date or any date.
 - [Percentage Calculator](https://knowlixa.com/tools/percentage-calculator/): Five percentage calculations: percent of a number, what percent, percentage change, increase or decrease, and finding the whole.
 - [Pakistan Salary Tax Calculator](https://knowlixa.com/tools/pakistan-salary-tax-calculator/): Estimate salary income tax in Pakistan for tax year 2027 using FBR slabs. Shows the year, slabs, sources and assumptions.
+- [Case Converter](https://knowlixa.com/tools/case-converter/): Change text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case or kebab-case. Runs in your browser.
+- [Remove Duplicate Lines](https://knowlixa.com/tools/remove-duplicate-lines/): Delete repeated lines from a list and keep the first of each. Optionally ignore case and spaces. Shows how many were removed.
+- [Text Sorter](https://knowlixa.com/tools/text-sorter/): Sort lines of text A to Z, Z to A, by length or by number. Ignore case, use natural order and drop blank lines. Private, in your browser.
+- [Remove Extra Spaces](https://knowlixa.com/tools/remove-extra-spaces/): Remove double spaces, trim each line and delete blank lines from pasted text. Shows how many characters were removed.
+- [Find and Replace Text](https://knowlixa.com/tools/find-replace-text/): Find and replace words or patterns in your text. Match case, whole words, or use a regular expression. Shows the match count.
+- [URL Slug Generator](https://knowlixa.com/tools/url-slug-generator/): Turn a title into a clean, lowercase URL slug with hyphens or underscores. Removes accents and symbols. Set a maximum length.
+- [Lorem Ipsum Generator](https://knowlixa.com/tools/lorem-ipsum-generator/): Generate lorem ipsum placeholder text as paragraphs, sentences or words. Copy it or download it as a text file.
+- [JSON Formatter and Validator](https://knowlixa.com/tools/json-formatter/): Format, minify and validate JSON in your browser. Points to the line and column of an error. Nothing is sent to a server.
+- [Base64 Encoder and Decoder](https://knowlixa.com/tools/base64-encoder-decoder/): Encode text to Base64 or decode Base64 back to text. Handles Urdu and emoji (UTF-8) and URL-safe Base64. Runs in your browser.
+- [UUID Generator](https://knowlixa.com/tools/uuid-generator/): Create random version 4 UUIDs, one or up to 100 at a time, using your browser's secure random generator. Copy or download.

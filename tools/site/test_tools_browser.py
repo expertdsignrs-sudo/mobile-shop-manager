@@ -46,7 +46,7 @@ async def main():
 
         # ---------- directory
         errs = []; pg = await new_page(ctx, '/tools/', errs)
-        n = await pg.locator('.kx-tcard:visible').count(); check('directory', 'lists all 13 tools', n == 13, n)
+        n = await pg.locator('.kx-tcard:visible').count(); check('directory', 'lists all 23 tools', n == 23, n)
         await pg.fill('#q', 'pdf'); await pg.wait_for_timeout(100)
         names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'search "pdf" finds the 3 PDF tools', sorted(names) == ['Image to PDF Converter', 'PDF Compressor', 'PDF Merger'], names)
         await pg.fill('#q', 'zzzz'); await pg.wait_for_timeout(100); check('directory', 'no match message shows', await pg.locator('#none').is_visible())

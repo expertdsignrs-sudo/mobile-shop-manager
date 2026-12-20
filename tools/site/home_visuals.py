@@ -15,6 +15,7 @@ ICONS = {
  "compress": '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
  "resize": '<path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/>',
  "imgpdf": '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><path d="m4 11 3-3 2.5 2L12 8"/><path d="M14 13h6.5v8H14zM16 16h2.5M16 18.5h2.5"/>',
+ "code": '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
  "words": '<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15l1.5 3 3-.5"/>',
  "age": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h.01M12 14.5h.01M16 14.5h.01"/>',
  "percent": '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
@@ -168,7 +169,7 @@ TICON = {"imei-checker": "imei", "pta-tax-guide": "guide", "profit-margin-calcul
          "image-compressor": "compress", "image-resizer": "resize", "qr-code-generator": "qr", "word-counter": "words", "age-calculator": "age", "percentage-calculator": "percent",
          "pakistan-salary-tax-calculator": "tax"}
 POPULAR = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator", "image-to-pdf", "word-counter"]
-CATICON = {"phone": "imei", "pdf": "pdf", "image": "img", "text": "words", "calculators": "percent", "utilities": "qr"}
+CATICON = {"phone": "imei", "pdf": "pdf", "image": "img", "text": "words", "calculators": "percent", "utilities": "qr", "developer": "code"}
 
 def popular_cards(T, CAT, CATEGORIES):
     names = {c[0]: c[1] for c in CATEGORIES}
@@ -213,3 +214,6 @@ def guide_html(slug):
             '<div class="tg-c"><h3>What it does</h3><p>%s</p></div><div class="tg-c"><h3>Who it is for</h3><p>%s</p></div>'
             '<div class="tg-c tg-steps"><h3>How to use it</h3><ol>%s</ol></div><div class="tg-c"><h3>What you get</h3><p>%s</p></div></div></section>') % (
         html.escape(what), html.escape(who), li, html.escape(out))
+
+import tools_batch2 as _B2
+ONE.update(_B2.ONE); TICON.update(_B2.TICON); GUIDE.update(_B2.GUIDE)

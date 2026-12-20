@@ -37,6 +37,10 @@ KEYWORDS = {"imei-checker": "pta imei check mobile registration", "pta-tax-guide
             "image-to-pdf": "jpg png convert pdf", "qr-code-generator": "qr barcode wifi whatsapp", "word-counter": "characters sentences urdu reading time", "age-calculator": "date of birth birthday",
             "percentage-calculator": "percent increase decrease change", "pakistan-salary-tax-calculator": "fbr income tax slabs salaried"}
 FEATURED = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator"]
+import tools_batch2 as B2
+TOOLS += B2.TOOLS; CAT.update(B2.CAT); KEYWORDS.update(B2.KEYWORDS)
+CATEGORIES[3] = ("text", "Text", "Count, clean, sort and convert your writing.")
+CATEGORIES.insert(5, ("developer", "Developer", "JSON, Base64 and UUID helpers that run in your browser."))
 T = {t[0]: t for t in TOOLS}
 
 def crumbs(name):
@@ -237,6 +241,9 @@ def batch1():
     emit("word-counter", B.word_counter(), B.WORD_FAQ, ["wordcount"], "Word and Character Counter", "wordcount")
     emit("age-calculator", B.age_calculator(), B.AGE_FAQ, ["age"], "Age Calculator", "age")
     emit("percentage-calculator", B.percentage_calculator(), B.PERCENT_FAQ, ["percentage"], "Percentage Calculator", "percentage")
+    for slug in [m[0] for m in B2.META]:
+        inner, faq = B2.build(slug)
+        emit(slug, inner, faq, ["texttools"], T[slug][1], "txt-" + slug)
     inner, _ = B.salary_tax()
     emit("pakistan-salary-tax-calculator", inner, B.SALARY_FAQ, ["tax-rules", "salary-tax"], "Pakistan Salary Tax Calculator", "salarytax")
 
