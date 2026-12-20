@@ -1,0 +1,126 @@
+/* Logic tests for batch 1 tools. Run: node tools/site/test_tools_batch1.js */
+const assert = require('assert');
+const J = p => require('../../knowlixa-site/tools/js/' + p);
+let pass = 0, fail = 0, group = '';
+function t(name, fn) { try { fn(); pass++; } catch (e) { fail++; console.log('FAIL [' + group + '] ' + name + '\n   ' + e.message); } }
+function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' vs ' + b); }
+
+group = 'percentage'; const P = J('percentage.js');
+t('20% of 5000', () => near(P.percentOf(20, 5000).value, 1000));
+t('commas accepted', () => near(P.percentOf('1,000', '2,500').value, 25000));
+t('blank rejected', () => assert.strictEqual(P.percentOf('', 5).ok, false));
+t('letters rejected', () => assert.strictEqual(P.percentOf('abc', 5).ok, false));
+t('what percent', () => near(P.whatPercent(250, 1000).value, 25));
+t('whole zero', () => assert.strictEqual(P.whatPercent(5, 0).ok, false));
+t('change 80000->92000 is +15', () => { const r = P.change(80000, 92000); near(r.value, 15); assert.strictEqual(r.direction, 'increase'); });
+t('change decrease', () => { const r = P.change(200, 150); near(r.value, -25); assert.strictEqual(r.direction, 'decrease'); });
+t('change from zero rejected', () => assert.strictEqual(P.change(0, 5).ok, false));
+t('change from negative uses abs base', () => near(P.change(-100, -50).value, 50));
+t('increase 100000 by 17%', () => near(P.adjust(100000, 17, 'up').value, 117000));
+t('decrease 100000 by 17%', () => near(P.adjust(100000, 17, 'down').value, 83000));
+t('reverse: 250 is 20% of 1250', () => near(P.reverse(250, 20).value, 1250));
+t('reverse zero pct rejected', () => assert.strictEqual(P.reverse(5, 0).ok, false));
+t('decimal', () => near(P.percentOf(0.5, 200).value, 1));
+
+group = 'age'; const A = J('age.js');
+t('simple age', () => { const r = A.calc('2000-01-15', '2026-01-15'); assert.deepStrictEqual([r.years, r.months, r.days], [26, 0, 0]); });
+t('years months days', () => { const r = A.calc('1990-05-20', '2026-12-19'); assert.deepStrictEqual([r.years, r.months, r.days], [36, 6, 29]); });
+t('day borrow', () => { const r = A.calc('2020-01-31', '2020-03-01'); assert.deepStrictEqual([r.years, r.months, r.days], [0, 1, 1]); });
+t('leap day birth', () => { const r = A.calc('2000-02-29', '2024-02-29'); assert.deepStrictEqual([r.years, r.months, r.days], [24, 0, 0]); });
+t('leap day next birthday in non-leap year is 28 Feb', () => { const r = A.calc('2000-02-29', '2025-01-10'); assert.strictEqual(r.nextBirthday.date, '2025-02-28'); });
+t('total days', () => assert.strictEqual(A.calc('2026-01-01', '2026-12-19').totalDays, 352));
+t('same day', () => { const r = A.calc('2026-12-19', '2026-12-19'); assert.strictEqual(r.totalDays, 0); });
+t('born after as-of rejected', () => assert.strictEqual(A.calc('2027-01-01', '2026-12-19').ok, false));
+t('invalid date rejected', () => assert.strictEqual(A.calc('2026-02-30', '2026-12-19').ok, false));
+t('garbage rejected', () => assert.strictEqual(A.calc('abc', '2026-12-19').ok, false));
+t('before 1900 rejected', () => assert.strictEqual(A.calc('1850-01-01', '2026-12-19').ok, false));
+t('weekday of birth', () => assert.strictEqual(A.calc('2000-01-01', '2026-12-19').bornOn, 'Saturday'));
+t('birthday today', () => { const r = A.calc('2000-12-19', '2026-12-19'); assert.strictEqual(r.nextBirthday.inDays, 0); assert.strictEqual(r.nextBirthday.turning, 26); });
+t('next birthday', () => { const r = A.calc('2000-12-25', '2026-12-19'); assert.strictEqual(r.nextBirthday.inDays, 6); assert.strictEqual(r.nextBirthday.turning, 26); });
+
+group = 'wordcount'; const W = J('wordcount.js');
+t('empty', () => { const r = W.count(''); assert.deepStrictEqual([r.words, r.characters, r.sentences, r.paragraphs, r.lines], [0, 0, 0, 0, 0]); });
+t('three words', () => assert.strictEqual(W.count('one two  three').words, 3));
+t('chars with and without spaces', () => { const r = W.count('ab cd'); assert.strictEqual(r.characters, 5); assert.strictEqual(r.charactersNoSpaces, 4); });
+t('sentences', () => assert.strictEqual(W.count('Hi there. How are you? Fine!').sentences, 3));
+t('sentence without final punctuation', () => assert.strictEqual(W.count('Hello world').sentences, 1));
+t('paragraphs', () => assert.strictEqual(W.count('a\n\nb\n\n\nc').paragraphs, 3));
+t('lines', () => assert.strictEqual(W.count('a\nb\nc').lines, 3));
+t('urdu words and sentence mark', () => { const r = W.count('یہ ایک جملہ ہے۔ دوسرا جملہ؟'); assert.strictEqual(r.words, 6); assert.strictEqual(r.sentences, 2); });
+t('emoji counts as one character', () => assert.strictEqual(W.count('a😀b').characters, 3));
+t('reading time 200 wpm', () => near(W.count(Array(400).fill('word').join(' ')).readingMinutes, 2));
+t('top words', () => assert.strictEqual(W.count('apple banana apple apple').top[0].word, 'apple'));
+t('minutes format', () => { assert.strictEqual(W.minutes(0.5), '30 sec'); assert.strictEqual(W.minutes(2.5), '2 min 30 sec'); });
+t('whitespace only', () => assert.strictEqual(W.count('   \n  ').words, 0));
+
+group = 'salary tax'; const S = J('salary-tax.js'), R = J('tax-rules.js');
+const Y = R.years['2027'];
+t('rules have a verified date and sources', () => { assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(Y.verified)); assert.ok(Y.sources.length >= 1); assert.ok(Y.sources[0].url.startsWith('https://')); });
+t('slabs are contiguous', () => { for (let i = 1; i < Y.slabs.length; i++) assert.strictEqual(Y.slabs[i].from, Y.slabs[i - 1].to); assert.strictEqual(Y.slabs[Y.slabs.length - 1].to, null); });
+t('fixed amounts equal the cumulative tax of lower slabs', () => { let cum = 0; Y.slabs.forEach(s => { near(s.fixed, cum, 0.5); if (s.to != null) cum += (s.to - s.from) * s.rate; }); });
+t('tax at 0', () => assert.strictEqual(S.tax(0, '2027').tax, 0));
+t('tax at 600000 is nil', () => assert.strictEqual(S.tax(600000, '2027').tax, 0));
+t('tax at 1,200,000 is 6000', () => assert.strictEqual(S.tax(1200000, '2027').tax, 6000));
+t('tax at 1,000,000 is 4000', () => assert.strictEqual(S.tax(1000000, '2027').tax, 4000));
+t('tax at 2,200,000 is 116000', () => assert.strictEqual(S.tax(2200000, '2027').tax, 116000));
+t('tax at 3,000,000 is 276000', () => assert.strictEqual(S.tax(3000000, '2027').tax, 276000));
+t('tax at 3,200,000 is 316000', () => assert.strictEqual(S.tax(3200000, '2027').tax, 316000));
+t('tax at 4,100,000 is 541000', () => assert.strictEqual(S.tax(4100000, '2027').tax, 541000));
+t('tax at 5,600,000 is 976000', () => assert.strictEqual(S.tax(5600000, '2027').tax, 976000));
+t('tax at 7,000,000 is 1,424,000', () => assert.strictEqual(S.tax(7000000, '2027').tax, 1424000));
+t('tax at 10,000,000 is 2,474,000 (no surcharge)', () => assert.strictEqual(S.tax(10000000, '2027').tax, 2474000));
+t('tax at 12,000,000 has no surcharge', () => assert.strictEqual(S.tax(12000000, '2027').tax, 3174000));
+t('monthly 250,000 -> annual 3,000,000', () => { const r = S.tax(250000 * 12, '2027'); assert.strictEqual(r.tax, 276000); near(r.monthlyTax, 23000); near(r.effectiveRate, 0.092); assert.strictEqual(r.marginalRate, 0.20); });
+t('breakdown sums to tax', () => { const r = S.tax(5000000, '2027'); near(r.rows.reduce((s, x) => s + x.tax, 0), r.tax, 1); });
+t('breakdown income sums to annual', () => { const r = S.tax(5000000, '2027'); near(r.rows.reduce((s, x) => s + x.income, 0), 5000000); });
+t('tax is monotonic', () => { let prev = -1; for (let i = 0; i <= 9000000; i += 37000) { const x = S.tax(i, '2027').tax; assert.ok(x >= prev); prev = x; } });
+t('unknown year rejected', () => assert.strictEqual(S.tax(1000, '1999').ok, false));
+t('negative rejected', () => assert.strictEqual(S.tax(-1, '2027').ok, false));
+t('NaN rejected', () => assert.strictEqual(S.tax(NaN, '2027').ok, false));
+t('surcharge mechanism works when a year defines one', () => { R.years['T'] = { slabs: [{ from: 0, to: null, fixed: 0, rate: 0.1 }], surcharge: { over: 100, rate: 0.1 } }; assert.strictEqual(S.tax(1000, 'T').tax, 110); delete R.years['T']; });
+
+group = 'qr'; const Q = J('qr.js');
+t('wifi payload', () => assert.strictEqual(Q.wifi('Home', 'pass123', 'WPA').text, 'WIFI:T:WPA;S:Home;P:pass123;;'));
+t('wifi escapes specials', () => assert.strictEqual(Q.wifi('A;B', 'p:w', 'WPA').text, 'WIFI:T:WPA;S:A\\;B;P:p\\:w;;'));
+t('wifi open network', () => assert.strictEqual(Q.wifi('Cafe', '', 'nopass').text, 'WIFI:T:nopass;S:Cafe;;'));
+t('wifi needs ssid', () => assert.strictEqual(Q.wifi('', 'x', 'WPA').ok, false));
+t('wifi needs password', () => assert.strictEqual(Q.wifi('Home', '', 'WPA').ok, false));
+t('phone', () => assert.strictEqual(Q.phone('+92 300-1234567').text, 'tel:+923001234567'));
+t('phone too short', () => assert.strictEqual(Q.phone('12').ok, false));
+t('whatsapp', () => assert.strictEqual(Q.whatsapp('+92 300 1234567', 'Hi there').text, 'https://wa.me/923001234567?text=Hi%20there'));
+t('whatsapp bad number', () => assert.strictEqual(Q.whatsapp('123', '').ok, false));
+t('text empty rejected', () => assert.strictEqual(Q.text('  ').ok, false));
+t('contrast black on white', () => near(Q.contrast('#000000', '#ffffff'), 21, 0.01));
+t('contrast low', () => assert.ok(Q.contrast('#777777', '#888888') < 2));
+
+group = 'image'; const I = J('image.js');
+t('resize by width keeps ratio', () => { const r = I.resizeDims(2000, 1000, { mode: 'px', width: 1000, height: '', keepRatio: true }); assert.deepStrictEqual([r.w, r.h], [1000, 500]); });
+t('resize by height keeps ratio', () => { const r = I.resizeDims(2000, 1000, { mode: 'px', width: '', height: 250, keepRatio: true }); assert.deepStrictEqual([r.w, r.h], [500, 250]); });
+t('both with ratio fits inside box', () => { const r = I.resizeDims(2000, 1000, { mode: 'px', width: 500, height: 500, keepRatio: true }); assert.deepStrictEqual([r.w, r.h], [500, 250]); });
+t('no ratio uses exact values', () => { const r = I.resizeDims(2000, 1000, { mode: 'px', width: 500, height: 500, keepRatio: false }); assert.deepStrictEqual([r.w, r.h], [500, 500]); });
+t('percent', () => { const r = I.resizeDims(2000, 1000, { mode: 'percent', percent: 25 }); assert.deepStrictEqual([r.w, r.h], [500, 250]); });
+t('missing size rejected', () => assert.strictEqual(I.resizeDims(10, 10, { mode: 'px', width: '', height: '', keepRatio: true }).ok, false));
+t('zero rejected', () => assert.strictEqual(I.resizeDims(10, 10, { mode: 'px', width: 0, height: 5, keepRatio: true }).ok, false));
+t('too large rejected', () => assert.strictEqual(I.resizeDims(10000, 10000, { mode: 'px', width: 20000, height: 20000, keepRatio: false }).ok, false));
+t('minimum one pixel', () => { const r = I.resizeDims(10, 1000, { mode: 'percent', percent: 1 }); assert.ok(r.w >= 1 && r.h >= 1); });
+t('limitDims shrinks longest side', () => { const r = I.limitDims(4000, 3000, 1000); assert.deepStrictEqual([r.w, r.h], [1000, 750]); });
+t('limitDims never enlarges', () => { const r = I.limitDims(800, 600, 1000); assert.deepStrictEqual([r.w, r.h], [800, 600]); });
+t('limitDims blank keeps size', () => { const r = I.limitDims(800, 600, ''); assert.deepStrictEqual([r.w, r.h], [800, 600]); });
+t('output names', () => { assert.strictEqual(I.outName('photo.PNG', 'image/jpeg', '-compressed'), 'photo-compressed.jpg'); assert.strictEqual(I.outName('a.b.jpg', 'image/webp', '-x'), 'a.b-x.webp'); });
+t('savings', () => { assert.strictEqual(I.savings(1000, 250), 75); assert.strictEqual(I.savings(1000, 1200), -20); });
+
+group = 'pdf helpers'; const D = J('pdf.js');
+t('pdf header detection', () => { assert.ok(D.isPdfBytes(new TextEncoder().encode('%PDF-1.7\n...'))); assert.ok(!D.isPdfBytes(new TextEncoder().encode('PK\u0003\u0004 zip'))); assert.ok(!D.isPdfBytes(new Uint8Array(0))); });
+t('image page fit', () => { const L = D.imagePage(800, 600, 'fit', 0); assert.deepStrictEqual([L.pw, L.ph], [600, 450]); });
+t('image page a4 portrait for tall image', () => { const L = D.imagePage(600, 1000, 'a4', 20); assert.ok(L.ph > L.pw); assert.ok(L.w <= L.pw - 40 + 1e-6 && L.h <= L.ph - 40 + 1e-6); });
+t('image page a4 landscape for wide image', () => { const L = D.imagePage(1000, 600, 'a4', 0); assert.ok(L.pw > L.ph); });
+t('image is centred', () => { const L = D.imagePage(1000, 600, 'a4', 0); near(L.x * 2 + L.w, L.pw, 1e-6); near(L.y * 2 + L.h, L.ph, 1e-6); });
+t('move up/down', () => { assert.deepStrictEqual(D.move([1, 2, 3], 1, -1), [2, 1, 3]); assert.deepStrictEqual(D.move([1, 2, 3], 2, 1), [1, 2, 3]); });
+t('pct', () => assert.strictEqual(D.pct(1000, 400), 60));
+
+group = 'kx helpers'; const K = J('../tool.js');
+t('bytes', () => { assert.strictEqual(K.bytes(512), '512 B'); assert.strictEqual(K.bytes(2048), '2.0 KB'); assert.strictEqual(K.bytes(5 * 1048576), '5.00 MB'); });
+t('safeName strips path characters', () => assert.strictEqual(K.safeName('a/b:c*.pdf'), 'a_b_c_.pdf'));
+t('fmtNum', () => { assert.strictEqual(K.fmtNum(1234567.891, 2), '1,234,567.89'); assert.strictEqual(K.fmtNum(1000, 0), '1,000'); assert.strictEqual(K.fmtNum(0.1 + 0.2), '0.3'); });
+console.log(pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

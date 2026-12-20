@@ -9,7 +9,34 @@ TOOLS = [
     ("imei-checker", "IMEI Checker for Pakistan", "Check that an IMEI is typed correctly, then check its PTA status through PTA's own channels.", "IMEI Checker: Validate and Check PTA Status"),
     ("pta-tax-guide", "PTA Mobile Tax Guide", "Reported changes to PTA duties and taxes on phones, with dates and links. No invented rates.", "PTA Mobile Tax Guide 2026-27: What Is Reported"),
     ("profit-margin-calculator", "Phone Profit Calculator", "Cost, extra costs and selling price in; profit, margin, markup and partner share out.", "Phone Profit and Margin Calculator for Shops"),
+    ("pdf-merger", "PDF Merger", "Combine several PDF files into one in your browser. Reorder, preview and download. Your files are never uploaded.", "PDF Merger: Combine PDF Files Free, No Upload"),
+    ("pdf-compressor", "PDF Compressor", "Make a PDF smaller for email and uploads. Light mode keeps text, strong mode shrinks scans. Runs in your browser; nothing is uploaded.", "PDF Compressor: Reduce PDF Size Free, No Upload"),
+    ("image-compressor", "Image Compressor", "Reduce JPG, PNG and WebP file size with a quality slider. See before and after sizes and preview the result. Nothing is uploaded.", "Image Compressor: Reduce JPG, PNG, WebP Size Free"),
+    ("image-resizer", "Image Resizer", "Resize images by pixels or percentage and keep proportions. Preview the new size, then download. Done in your browser, no upload.", "Image Resizer: Change Photo Size in Pixels Online"),
+    ("image-to-pdf", "Image to PDF Converter", "Convert JPG, PNG and WebP images to one PDF. Set page order, size and margin, preview and download. Nothing is uploaded.", "Image to PDF Converter: JPG, PNG to PDF Free"),
+    ("qr-code-generator", "QR Code Generator", "Create QR codes for links, text, Wi-Fi, phone numbers and WhatsApp. Download PNG or SVG. Made in your browser; nothing is sent.", "QR Code Generator for Links, Wi-Fi and WhatsApp"),
+    ("word-counter", "Word and Character Counter", "Count words, characters, sentences and paragraphs, with reading time and a character limit check. Works with English and Urdu.", "Word and Character Counter for English and Urdu"),
+    ("age-calculator", "Age Calculator", "Find exact age in years, months and days, total days lived and the next birthday, on today's date or any date.", "Age Calculator: Exact Age in Years, Months, Days"),
+    ("percentage-calculator", "Percentage Calculator", "Five percentage calculations: percent of a number, what percent, percentage change, increase or decrease, and finding the whole.", "Percentage Calculator: Percent Of, Change, Increase"),
+    ("pakistan-salary-tax-calculator", "Pakistan Salary Tax Calculator", "Estimate salary income tax in Pakistan for tax year 2027 using FBR slabs. Shows the year, slabs, sources and assumptions.", "Pakistan Salary Tax Calculator, Tax Year 2027"),
 ]
+# Adding a tool: append a tuple above, give it a category here, add keywords, and register its page builder in BUILDERS below.
+CATEGORIES = [
+    ("phone", "Phone and shop", "Tools for buying, selling and running a mobile phone shop."),
+    ("pdf", "PDF", "Merge, compress and create PDF files in your browser."),
+    ("image", "Image", "Compress and resize images in your browser."),
+    ("text", "Text", "Count and check your writing."),
+    ("calculators", "Calculators", "Age, percentage and Pakistan salary tax."),
+    ("utilities", "Utilities", "Small everyday helpers."),
+]
+CAT = {"imei-checker": "phone", "pta-tax-guide": "phone", "profit-margin-calculator": "phone", "pdf-merger": "pdf", "pdf-compressor": "pdf", "image-to-pdf": "pdf",
+       "image-compressor": "image", "image-resizer": "image", "word-counter": "text", "age-calculator": "calculators", "percentage-calculator": "calculators",
+       "pakistan-salary-tax-calculator": "calculators", "qr-code-generator": "utilities"}
+KEYWORDS = {"imei-checker": "pta imei check mobile registration", "pta-tax-guide": "pta tax duty phone customs", "profit-margin-calculator": "profit margin markup shop partner",
+            "pdf-merger": "combine join pdf", "pdf-compressor": "reduce shrink pdf size", "image-compressor": "reduce jpg png webp photo size", "image-resizer": "photo size pixels width height",
+            "image-to-pdf": "jpg png convert pdf", "qr-code-generator": "qr barcode wifi whatsapp", "word-counter": "characters sentences urdu reading time", "age-calculator": "date of birth birthday",
+            "percentage-calculator": "percent increase decrease change", "pakistan-salary-tax-calculator": "fbr income tax slabs salaried"}
+FEATURED = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator"]
 T = {t[0]: t for t in TOOLS}
 
 def crumbs(name):
@@ -31,14 +58,14 @@ def ld(slug, name, desc, faq, extra=None):
 def faq_html(faq):
     return "<h2>Questions</h2>" + "".join('<details class="q"><summary>%s</summary><p>%s</p></details>' % (html.escape(q), html.escape(a)) for q, a in faq)
 
-def write(slug, body, faq, extra_scripts="", extra=None):
+def write(slug, body, faq, extra_scripts="", extra=None, head_extra=""):
     t = T[slug]
     url = "%s/tools/%s/" % (SITE, slug)
     desc = t[2]
     assert len(t[3]) <= 60, (slug, len(t[3]))
     assert len(desc) <= 155
     (D / slug).mkdir(parents=True, exist_ok=True)
-    (D / slug / "index.html").write_text(page(t[3], html.escape(desc, quote=True), url, body, "/tools/%s/" % slug, ld(slug, t[1], desc, faq, extra), extra_scripts))
+    (D / slug / "index.html").write_text(page(t[3], html.escape(desc, quote=True), url, body, "/tools/%s/" % slug, head_extra + ld(slug, t[1], desc, faq, extra), extra_scripts))
     md = "# %s\n\n%s\n\nOpen the interactive page: %s\n\n" % (t[1], desc, url) + "".join("## %s\n\n%s\n\n" % (q, a) for q, a in faq)
     (D / slug / "index.md").write_text(md)
 
@@ -74,7 +101,7 @@ def imei():
 <tr><td>Non-Compliant</td><td>Blocked, or will be blocked after first use on a Pakistani network.</td></tr>
 <tr><td>Stolen / Fraudulent Activity</td><td>The IMEI has been reported. Do not buy.</td></tr></tbody></table>
 <p class="fine">Always confirm the wording and time limits on <a href="https://dirbs.pta.gov.pk/faqs" rel="noopener">PTA&rsquo;s page</a>; rules change.</p>
-<h2>Shop owner?</h2><p>Mobile Shop Manager records every phone by IMEI from purchase to sale, so you can see what is in stock and what each phone earned. <a href="/#download">Download it free</a>. Related reading: <a href="/blog/pta-tax-imei-check-pakistan-phone-shops.html">PTA tax and IMEI checks for phone shops</a>.</p>
+<h2>Shop owner?</h2><p>Mobile Shop Manager records every phone by IMEI from purchase to sale, so you can see what is in stock and what each phone earned. <a href="/apps/mobile-shop-manager/#download">Download it free</a>. Related reading: <a href="/blog/pta-tax-imei-check-pakistan-phone-shops.html">PTA tax and IMEI checks for phone shops</a>.</p>
 %s</div>""" % (crumbs("IMEI Checker"), faq_html(IMEI_FAQ))
     js = """<script src="/tools/imei.js"></script><script>
 (function(){var f=document.getElementById('f'),i=document.getElementById('imei'),r=document.getElementById('res'),n=document.getElementById('next'),s=document.getElementById('sms');
@@ -136,7 +163,7 @@ def margin():
 <div class="full actions"><button class="btn alt" type="submit">Find the price</button></div></form>
 <div id="res2" role="status" aria-live="polite" class="res" hidden></div></div>
 <p class="fine">Margin is profit divided by selling price. Markup is profit divided by cost. They are not the same number.</p>
-<h2>Track it automatically</h2><p>Mobile Shop Manager records each phone&rsquo;s cost and sale price and splits profit between partners for you. <a href="/#download">Download it free</a>. See also <a href="/blog/phone-shop-pricing-iphone-18-pro-pixel-11.html">how to price a new phone for your shop</a>.</p>
+<h2>Track it automatically</h2><p>Mobile Shop Manager records each phone&rsquo;s cost and sale price and splits profit between partners for you. <a href="/apps/mobile-shop-manager/#download">Download it free</a>. See also <a href="/blog/phone-shop-pricing-iphone-18-pro-pixel-11.html">how to price a new phone for your shop</a>.</p>
 %s</div>""" % (crumbs("Profit Calculator"), faq_html(MARGIN_FAQ))
     js = """<script src="/tools/margin.js"></script><script>
 (function(){function $(i){return document.getElementById(i)}function rs(n){return 'Rs '+Math.round(n).toLocaleString('en-US')}function pc(n){return (Math.round(n*10)/10)+'%'}
@@ -149,16 +176,68 @@ $('g').addEventListener('submit',function(e){e.preventDefault();var r=$('res2'),
 if(!p.ok){r.className='res bad';r.textContent=p.error;return}r.className='res good';r.innerHTML='<strong>Sell at '+rs(p.price)+'</strong> to earn a '+pc(parseFloat($('m2').value))+' margin.'});})();</script>"""
     write("profit-margin-calculator", body, MARGIN_FAQ, js)
 
+def related(slug):
+    same = [t for t in TOOLS if CAT[t[0]] == CAT[slug] and t[0] != slug]
+    other = [t for t in TOOLS if CAT[t[0]] != CAT[slug] and t[0] in FEATURED]
+    pick = (same + other)[:3]
+    return '<h2>More tools</h2><ul class="kx-related">%s</ul><p><a href="/tools/">All tools</a></p>' % "".join('<li><a href="/tools/%s/">%s</a>: %s</li>' % (t[0], html.escape(t[1]), html.escape(t[2])) for t in pick)
+
+CATNAME = {c[0]: c[1] for c in CATEGORIES}
+
+def card(t):
+    text = " ".join([t[1], t[2], CATNAME[CAT[t[0]]], KEYWORDS.get(t[0], "")]).lower()
+    return ('<article class="post-card kx-tcard" data-cat="%s" data-text="%s"><div class="pc-body"><p class="kx-cat">%s</p><h2><a href="/tools/%s/">%s</a></h2><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>'
+            % (CAT[t[0]], html.escape(text, quote=True), html.escape(CATNAME[CAT[t[0]]]), t[0], html.escape(t[1]), html.escape(t[2]), t[0]))
+
+def directory(cat=None):
+    used = [c for c in CATEGORIES if any(CAT[t[0]] == c[0] for t in TOOLS)]
+    chips = '<a href="/tools/" data-cat="all"%s>All tools</a>' % (' aria-current="true"' if cat is None else "") + "".join(
+        '<a href="/tools/category/%s/" data-cat="%s"%s>%s</a>' % (c[0], c[0], ' aria-current="true"' if cat == c[0] else "", html.escape(c[1])) for c in used)
+    shown = [t for t in TOOLS if cat is None or CAT[t[0]] == cat]
+    title = "Tools for phone buyers, shops and everyday work" if cat is None else CATNAME[cat] + " tools"
+    sub = "Free utilities that run in your browser. Files and numbers stay on your device, and nothing claims to be PTA or the government." if cat is None else dict((c[0], c[2]) for c in CATEGORIES)[cat]
+    body = ('<div class="wrap tool kx-tool" data-tool="directory"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / %s</nav>'
+            '<div class="blog-hero"><div class="kicker">Free tools</div><h1>%s</h1><p class="sub">%s</p></div>'
+            '<div class="kx-dir-tools"><div><label for="q">Search tools</label><input type="text" id="q" placeholder="Try pdf, qr, tax, age..." autocomplete="off" aria-controls="grid"></div>'
+            '<nav class="kx-chips" aria-label="Tool categories">%s</nav><p class="hint" id="count" role="status">%d tools</p></div>'
+            '<div class="cards" id="grid"%s>%s</div><p id="none" class="notice" hidden>No tool matches that search. Try a shorter word, or choose All tools.</p>'
+            '<h2>More from Knowlixa</h2><p>Need guidance on Android or mobile phones? See the <a href="/blog/">blog</a>. Running a shop? <a href="/apps/mobile-shop-manager/">Mobile Shop Manager</a> is a free Android app that tracks every phone by IMEI.</p></div>'
+            ) % ("<a href=\"/tools/\">Tools</a> / " + html.escape(CATNAME[cat]) if cat else "Tools", html.escape(title), html.escape(sub), chips, len(shown), ' data-all="1"' if cat is None else '', "".join(card(t) for t in shown))
+    return body
+
 def index():
-    cards = "".join('<article class="post-card"><div class="pc-body"><h2><a href="/tools/%s/">%s</a></h2><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>' % (t[0], html.escape(t[1]), html.escape(t[2]), t[0]) for t in TOOLS)
-    body = ('<div class="wrap tool"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / Tools</nav><div class="blog-hero"><div class="kicker">Free tools</div><h1>Tools for phone buyers and shops</h1>'
-            '<p class="sub">Small, honest utilities. They run in your browser, send nothing to us, and never claim to be PTA or the government.</p></div><div class="cards">%s</div>'
-            '<h2>More from Knowlixa</h2><p>Need help with Android or mobile phones? See the <a href="/blog/">blog</a>. Running a shop? <a href="/#download">Mobile Shop Manager</a> is a free Android app that tracks every phone by IMEI.</p></div>') % cards
     ldx = json.dumps({"@context": "https://schema.org", "@type": "CollectionPage", "name": "Knowlixa Tools", "url": SITE + "/tools/", "hasPart": [{"@type": "WebApplication", "name": t[1], "url": "%s/tools/%s/" % (SITE, t[0])} for t in TOOLS]})
-    (D / "index.html").write_text(page("Free Tools for Phone Buyers and Shops | Knowlixa", "Free browser tools: IMEI checker, PTA mobile tax guide and a phone profit calculator. No sign-up, nothing sent to our server.", SITE + "/tools/", body, "/tools/", '<script type="application/ld+json">%s</script>\n' % ldx))
+    head = '<link rel="stylesheet" href="/tools/tool.css">\n<script type="application/ld+json">%s</script>\n' % ldx
+    scripts = '<script src="/tools/tool.js"></script><script src="/tools/js/directory.js"></script>\n'
+    (D / "index.html").write_text(page("Free Online Tools: PDF, Image, QR, Calculators | Knowlixa", "Free browser tools: PDF merger and compressor, image tools, QR codes, calculators, Pakistan salary tax, IMEI checker. Search and filter. No sign-up.", SITE + "/tools/", directory(), "/tools/", head, scripts))
     (D / "index.md").write_text("# Knowlixa tools\n\n" + "".join("- [%s](%s/tools/%s/): %s\n" % (t[1], SITE, t[0], t[2]) for t in TOOLS))
+    for c in CATEGORIES:
+        if not any(CAT[t[0]] == c[0] for t in TOOLS): continue
+        d = D / "category" / c[0]; d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(page("%s Tools: Free Online | Knowlixa" % c[1], c[2] + " Free, in your browser, no sign-up.", "%s/tools/category/%s/" % (SITE, c[0]), directory(c[0]), "/tools/", head, scripts))
+
+# ---------- batch 1 tools ----------
+def batch1():
+    import tools_batch1 as B
+    CSS = '<link rel="stylesheet" href="/tools/tool.css">\n'
+    def emit(slug, inner, faq, libs, name, attr):
+        body = B.wrap(crumbs(name), inner, faq_html(faq), related(slug), attr)
+        write(slug, body, faq, '<script src="/tools/tool.js"></script>' + B.LIBS(*libs), None, CSS)
+    emit("pdf-merger", B.pdf_merger(), B.PDF_MERGER_FAQ, ["pdf"], "PDF Merger", "pdf-merge")
+    emit("pdf-compressor", B.pdf_compressor(), B.PDF_COMPRESSOR_FAQ, ["pdf"], "PDF Compressor", "pdf-compress")
+    emit("image-to-pdf", B.image_to_pdf(), B.IMAGE_TO_PDF_FAQ, ["pdf"], "Image to PDF Converter", "image-pdf")
+    emit("image-compressor", B.image_compressor(), B.IMAGE_COMPRESSOR_FAQ, ["image"], "Image Compressor", "image-compress")
+    emit("image-resizer", B.image_resizer(), B.IMAGE_RESIZER_FAQ, ["image"], "Image Resizer", "image-resize")
+    write_qr = B.qr_generator()
+    body = B.wrap(crumbs("QR Code Generator"), write_qr, faq_html(B.QR_FAQ), related("qr-code-generator"), "qr")
+    write("qr-code-generator", body, B.QR_FAQ, '<script src="/tools/tool.js"></script><script src="/tools/vendor/qrcode.min.js"></script>' + B.LIBS("qr"), None, CSS)
+    emit("word-counter", B.word_counter(), B.WORD_FAQ, ["wordcount"], "Word and Character Counter", "wordcount")
+    emit("age-calculator", B.age_calculator(), B.AGE_FAQ, ["age"], "Age Calculator", "age")
+    emit("percentage-calculator", B.percentage_calculator(), B.PERCENT_FAQ, ["percentage"], "Percentage Calculator", "percentage")
+    inner, _ = B.salary_tax()
+    emit("pakistan-salary-tax-calculator", inner, B.SALARY_FAQ, ["tax-rules", "salary-tax"], "Pakistan Salary Tax Calculator", "salarytax")
 
 if __name__ == "__main__":
     D.mkdir(exist_ok=True)
-    imei(); tax(); margin(); index()
+    imei(); tax(); margin(); batch1(); index()
     print("tools ok")

@@ -42,3 +42,13 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 - [IMEI Checker](https://knowlixa.com/tools/imei-checker/): validates an IMEI's check digit locally, then points to PTA's own channels (SMS 8484, dvs.pta.gov.pk). It does not look up PTA status.
 - [PTA Mobile Tax Guide](https://knowlixa.com/tools/pta-tax-guide/): dated, press-reported changes to phone duties and taxes with links; not official, no calculator
 - [Phone Profit Calculator](https://knowlixa.com/tools/profit-margin-calculator/): profit, margin, markup and partner share from the numbers you type
+- [PDF Merger](https://knowlixa.com/tools/pdf-merger/): combines PDFs in the browser; files are not uploaded
+- [PDF Compressor](https://knowlixa.com/tools/pdf-compressor/): light (keeps text) or strong (re-renders pages as images) compression in the browser
+- [Image Compressor](https://knowlixa.com/tools/image-compressor/): JPEG, WebP or PNG compression in the browser
+- [Image Resizer](https://knowlixa.com/tools/image-resizer/): resize by pixels or percent in the browser
+- [Image to PDF Converter](https://knowlixa.com/tools/image-to-pdf/): turns images into one PDF in the browser
+- [QR Code Generator](https://knowlixa.com/tools/qr-code-generator/): text, URL, Wi-Fi, phone and WhatsApp QR codes as PNG or SVG
+- [Word and Character Counter](https://knowlixa.com/tools/word-counter/): words, characters, sentences, paragraphs, reading time; handles Urdu
+- [Age Calculator](https://knowlixa.com/tools/age-calculator/): exact age in years, months and days
+- [Percentage Calculator](https://knowlixa.com/tools/percentage-calculator/): percent of, what percent, change, increase/decrease, reverse
+- [Pakistan Salary Tax Calculator](https://knowlixa.com/tools/pakistan-salary-tax-calculator/): FBR tax year 2027 slabs for salaried individuals, with sources and assumptions

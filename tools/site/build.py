@@ -85,8 +85,8 @@ def shot(name, alt, big=False, lazy=True, w=360, h=612):
             (" big" if big else "", name, w, h, alt, ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'))
 
 def home_tools():
-    from tools import TOOLS
-    return "".join('<article class="post-card"><div class="pc-body"><h3><a href="/tools/%s/">%s</a></h3><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>' % (t[0], t[1], t[2], t[0]) for t in TOOLS)
+    from tools import TOOLS, FEATURED
+    return "".join('<article class="post-card"><div class="pc-body"><h3><a href="/tools/%s/">%s</a></h3><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>' % (t[0], t[1], t[2], t[0]) for t in TOOLS if t[0] in FEATURED)
 
 def home_latest():
     from articles import ARTICLES
