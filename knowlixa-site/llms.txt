@@ -62,3 +62,8 @@ Every page is also available as Markdown: send `Accept: text/markdown`, or add t
 - [JSON Formatter and Validator](https://knowlixa.com/tools/json-formatter/): format, minify and validate json with error positions; runs in the browser
 - [Base64 Encoder and Decoder](https://knowlixa.com/tools/base64-encoder-decoder/): encode and decode base64 text, utf-8 safe; runs in the browser
 - [UUID Generator](https://knowlixa.com/tools/uuid-generator/): random version 4 uuids, up to 100 at once; runs in the browser
+- [Discount Calculator](https://knowlixa.com/tools/discount-calculator/): sale price, savings and tax after one or two discounts; runs in the browser
+- [BMI Calculator](https://knowlixa.com/tools/bmi-calculator/): body mass index with who adult categories; runs in the browser
+- [Date Difference Calculator](https://knowlixa.com/tools/date-difference-calculator/): years, months, days and weekdays between two dates; runs in the browser
+- [Loan and Installment Calculator](https://knowlixa.com/tools/loan-installment-calculator/): monthly installment and schedule, reducing balance or flat rate; runs in the browser
+- [Image Converter: JPG, PNG, WebP](https://knowlixa.com/tools/image-converter/): convert photos between jpg, png and webp; runs in the browser

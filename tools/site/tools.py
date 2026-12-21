@@ -37,8 +37,8 @@ KEYWORDS = {"imei-checker": "pta imei check mobile registration", "pta-tax-guide
             "image-to-pdf": "jpg png convert pdf", "qr-code-generator": "qr barcode wifi whatsapp", "word-counter": "characters sentences urdu reading time", "age-calculator": "date of birth birthday",
             "percentage-calculator": "percent increase decrease change", "pakistan-salary-tax-calculator": "fbr income tax slabs salaried"}
 FEATURED = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator"]
-import tools_batch2 as B2
-TOOLS += B2.TOOLS; CAT.update(B2.CAT); KEYWORDS.update(B2.KEYWORDS)
+import tools_batch2 as B2, tools_batch3 as B3
+TOOLS += B2.TOOLS + B3.TOOLS; CAT.update(B2.CAT); CAT.update(B3.CAT); KEYWORDS.update(B2.KEYWORDS); KEYWORDS.update(B3.KEYWORDS)
 CATEGORIES[3] = ("text", "Text", "Count, clean, sort and convert your writing.")
 CATEGORIES.insert(5, ("developer", "Developer", "JSON, Base64 and UUID helpers that run in your browser."))
 T = {t[0]: t for t in TOOLS}
@@ -244,6 +244,9 @@ def batch1():
     for slug in [m[0] for m in B2.META]:
         inner, faq = B2.build(slug)
         emit(slug, inner, faq, ["texttools"], T[slug][1], "txt-" + slug)
+    for slug in [m[0] for m in B3.META]:
+        inner, faq = B3.build_converter() if slug == "image-converter" else B3.build(slug)
+        emit(slug, inner, faq, ["calc2"], T[slug][1], "calc2-" + slug)
     inner, _ = B.salary_tax()
     emit("pakistan-salary-tax-calculator", inner, B.SALARY_FAQ, ["tax-rules", "salary-tax"], "Pakistan Salary Tax Calculator", "salarytax")
 

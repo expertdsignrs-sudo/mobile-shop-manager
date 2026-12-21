@@ -23,3 +23,8 @@
 - [JSON Formatter and Validator](https://knowlixa.com/tools/json-formatter/): Format, minify and validate JSON in your browser. Points to the line and column of an error. Nothing is sent to a server.
 - [Base64 Encoder and Decoder](https://knowlixa.com/tools/base64-encoder-decoder/): Encode text to Base64 or decode Base64 back to text. Handles Urdu and emoji (UTF-8) and URL-safe Base64. Runs in your browser.
 - [UUID Generator](https://knowlixa.com/tools/uuid-generator/): Create random version 4 UUIDs, one or up to 100 at a time, using your browser's secure random generator. Copy or download.
+- [Discount Calculator](https://knowlixa.com/tools/discount-calculator/): Work out the sale price, the amount saved and the final price with tax. Add a second discount, or find the original price from a sale price.
+- [BMI Calculator](https://knowlixa.com/tools/bmi-calculator/): Calculate body mass index in kilograms and centimetres or pounds and feet. Shows the WHO adult category and a weight range for your height.
+- [Date Difference Calculator](https://knowlixa.com/tools/date-difference-calculator/): Find the time between two dates in years, months, days, weeks and weekdays. Useful for deadlines, warranties and installment plans.
+- [Loan and Installment Calculator](https://knowlixa.com/tools/loan-installment-calculator/): Monthly installment, total markup and a payment schedule for a loan or a phone on installments. Reducing balance or flat rate, with a down payment.
+- [Image Converter: JPG, PNG, WebP](https://knowlixa.com/tools/image-converter/): Convert images between JPG, PNG and WebP in your browser. Choose quality, convert several files and download each. Nothing is uploaded.

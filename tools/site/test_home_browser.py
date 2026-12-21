@@ -57,7 +57,7 @@ async def main():
         for sid, label in [('popular', 'Popular tools'), ('categories', 'Categories'), ('apps', 'Featured application'), ('how', 'How it works'), ('why', 'Why choose'), ('insights', 'Latest insights')]:
             check('sections', label + ' present', await pg.locator('#' + sid).count() == 1)
         check('sections', '8 popular tool cards', await pg.locator('.tc').count() == 8)
-        check('sections', '7 category tiles listing all 23 tools', await pg.locator('.ct').count() == 7 and await pg.locator('.ct-l a').count() == 23)
+        check('sections', '7 category tiles listing all 28 tools', await pg.locator('.ct').count() == 7 and await pg.locator('.ct-l a').count() == 28)
         allh = await pg.evaluate("[...document.querySelectorAll('.tc,.ct-l a,.ct-h,.hc-cta,.cta-card a,.kx-hub a')].map(a=>a.getAttribute('href'))")
         bad = [h for h in set(allh) if h and h.startswith('/') and not any(os.path.exists(os.path.join(SITE, h.strip('/').split('#')[0], f)) for f in ('index.html', '')) and not os.path.isfile(os.path.join(SITE, h.strip('/').split('#')[0]))]
         check('cta', 'every homepage tool/category/CTA link resolves to a built page', not bad, bad)

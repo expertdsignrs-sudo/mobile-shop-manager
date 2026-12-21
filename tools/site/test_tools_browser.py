@@ -46,15 +46,15 @@ async def main():
 
         # ---------- directory
         errs = []; pg = await new_page(ctx, '/tools/', errs)
-        n = await pg.locator('.kx-tcard:visible').count(); check('directory', 'lists all 23 tools', n == 23, n)
+        n = await pg.locator('.kx-tcard:visible').count(); check('directory', 'lists all 28 tools', n == 28, n)
         await pg.fill('#q', 'pdf'); await pg.wait_for_timeout(100)
         names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'search "pdf" finds the 3 PDF tools', sorted(names) == ['Image to PDF Converter', 'PDF Compressor', 'PDF Merger'], names)
         await pg.fill('#q', 'zzzz'); await pg.wait_for_timeout(100); check('directory', 'no match message shows', await pg.locator('#none').is_visible())
         await pg.fill('#q', ''); await pg.click('.kx-chips a[data-cat=image]'); await pg.wait_for_timeout(100)
-        names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'Image category filter', sorted(names) == ['Image Compressor', 'Image Resizer'], names)
+        names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'Image category filter', sorted(names) == ['Image Compressor', 'Image Converter: JPG, PNG, WebP', 'Image Resizer'], names)
         check('directory', 'URL stays /tools/ while filtering', pg.url.endswith('/tools/'))
         await pg.fill('#q', 'tax'); await pg.click('.kx-chips a[data-cat=all]'); await pg.wait_for_timeout(100)
-        names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'search "tax" + All', sorted(names) == ['PTA Mobile Tax Guide', 'Pakistan Salary Tax Calculator'], names)
+        names = await pg.locator('.kx-tcard:visible h2').all_inner_texts(); check('directory', 'search "tax" + All', sorted(names) == ['Discount Calculator', 'PTA Mobile Tax Guide', 'Pakistan Salary Tax Calculator'], names)
         pg2 = await new_page(ctx, '/tools/category/pdf/', []); check('directory', 'category page lists 3 PDF tools', await pg2.locator('.kx-tcard').count() == 3)
         check('directory', 'no script errors', not errs, errs); await pg2.close(); await pg.close()
 

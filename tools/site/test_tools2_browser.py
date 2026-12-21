@@ -42,7 +42,7 @@ async def main():
         await pg.click('#gen'); b2 = (await pg.input_value('#out')).split('\n'); check('uuid', 'generate makes a new set', a != b2)
         await pg.check('[data-opt=upper]'); check('uuid', 'uppercase', (await pg.input_value('#out')).isupper() or (await pg.input_value('#out')).upper() == await pg.input_value('#out'))
         # directory + categories
-        await pg.goto(BASE + '/tools/'); await pg.wait_for_selector('#grid'); check('dir', '23 tool cards', await pg.locator('.kx-tcard').count() == 23)
+        await pg.goto(BASE + '/tools/'); await pg.wait_for_selector('#grid'); check('dir', '28 tool cards', await pg.locator('.kx-tcard').count() == 28)
         await pg.fill('#q', 'uuid'); check('dir', 'search finds uuid generator', await pg.locator('.kx-tcard:visible').count() == 1)
         await pg.goto(BASE + '/tools/category/developer/'); check('dir', 'developer category has 3', await pg.locator('.kx-tcard').count() == 3)
         # dark mode + touch targets on one page

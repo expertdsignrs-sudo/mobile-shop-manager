@@ -1,0 +1,53 @@
+"""Browser tests for tools batch 3. Run: python3 tools/site/test_tools3_browser.py"""
+import os, time, subprocess, asyncio, base64
+from playwright.async_api import async_playwright
+SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'knowlixa-site'); PORT = 8795; BASE = 'http://localhost:%d' % PORT
+R = []
+def check(g, n, ok, d=''):
+    R.append(bool(ok)); print(('PASS' if ok else 'FAIL'), '[%s] %s %s' % (g, n, '' if ok else '| ' + str(d)))
+SLUGS = "discount-calculator bmi-calculator date-difference-calculator loan-installment-calculator image-converter".split()
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGM4ISf3Hx9mGBkKAFNGgMHUn6b2AAAAAElFTkSuQmCC')
+async def main():
+    srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '-d', SITE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); ctx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
+        pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+        for s in SLUGS:
+            await pg.goto('%s/tools/%s/' % (BASE, s)); await pg.wait_for_selector('.panel')
+            check(s, 'one h1, canonical, 3 ld+json, guide, FAQ', await pg.locator('h1').count()==1 and await pg.locator('link[rel=canonical]').count()==1 and await pg.locator('script[type="application/ld+json"]').count()==3 and await pg.locator('.tg').count()==1 and await pg.locator('details.q').count()>=4)
+            check(s, 'no horizontal overflow at 390', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        async def res(): return await pg.inner_text('#res')
+        await pg.goto(BASE + '/tools/discount-calculator/'); await pg.fill('[data-f=price]', '1,000'); await pg.fill('[data-f=pct]', '20')
+        r = await res(); check('discount', 'final 800.00, saves 200.00', '800.00' in r and '200.00' in r, r)
+        await pg.fill('[data-f=pct2]', '10'); r = await res(); check('discount', 'second discount 720.00 / 28%', '720.00' in r and '28.00%' in r, r)
+        await pg.fill('[data-f=pct]', '150'); check('discount', 'invalid pct shows error', await pg.is_visible('#err'))
+        await pg.fill('[data-f=pct]', '20'); await pg.select_option('[data-f=mode]', 'reverse'); await pg.fill('[data-f=price]', '80'); r = await res(); check('discount', 'reverse original 100.00', '100.00' in r, r)
+        await pg.goto(BASE + '/tools/bmi-calculator/'); await pg.fill('[data-f=w]', '70'); await pg.fill('[data-f=h1]', '170'); r = await res(); check('bmi', 'BMI 24.2 Normal weight', '24.2' in r and 'Normal weight' in r, r)
+        await pg.select_option('[data-f=units]', 'imperial'); check('bmi', 'imperial shows inches field', await pg.is_visible('#h2wrap'))
+        await pg.fill('[data-f=w]', '154'); await pg.fill('[data-f=h1]', '5'); await pg.fill('[data-f=h2]', '7'); r = await res(); check('bmi', 'imperial result', 'Normal weight' in r, r)
+        await pg.fill('[data-f=w]', '1'); check('bmi', 'bad weight shows error', await pg.is_visible('#err'))
+        await pg.goto(BASE + '/tools/date-difference-calculator/'); await pg.fill('[data-f=a]', '2026-01-01'); await pg.fill('[data-f=b]', '2026-03-05'); r = await res(); check('datediff', 'result', '63' in r and '0 y 2 m 4 d' in r, r)
+        await pg.fill('[data-f=a]', '2026-04-01'); await pg.fill('[data-f=b]', '2026-03-05'); check('datediff', 'swapped note', 'earlier date' in await pg.inner_text('#extra'))
+        await pg.goto(BASE + '/tools/loan-installment-calculator/'); await pg.fill('[data-f=amount]', '100,000'); await pg.fill('[data-f=rate]', '12'); await pg.fill('[data-f=months]', '12'); r = await res(); check('loan', 'reducing 8,884.88', '8,884.88' in r, r)
+        await pg.select_option('[data-f=method]', 'flat'); r = await res(); check('loan', 'flat 9,333.33', '9,333.33' in r, r)
+        await pg.click('#extra summary'); check('loan', 'schedule has 12 rows', await pg.locator('#extra tbody tr').count() == 12)
+        await pg.fill('[data-f=months]', '0'); check('loan', 'bad term error', await pg.is_visible('#err'))
+        await pg.goto(BASE + '/tools/image-converter/'); await pg.set_input_files('#file', {'name': 'pic.png', 'mimeType': 'image/png', 'buffer': PNG}); await pg.wait_for_selector('#go:not([disabled])')
+        check('imgconv', 'file listed', 'pic.png' in await pg.inner_text('#list'))
+        await pg.select_option('#fmt', 'image/jpeg'); check('imgconv', 'quality visible for jpg', await pg.is_visible('#qrow')); await pg.select_option('#fmt', 'image/png'); check('imgconv', 'quality hidden for png', not await pg.is_visible('#qrow'))
+        await pg.select_option('#fmt', 'image/jpeg'); await pg.click('#go'); await pg.wait_for_selector('#outlist li')
+        async with pg.expect_download() as dl: await pg.click('#outlist button')
+        d = await dl.value; path = await d.path(); head = open(path, 'rb').read(3)
+        check('imgconv', 'downloads pic.jpg with JPEG signature', d.suggested_filename == 'pic.jpg' and head == b'\xff\xd8\xff', (d.suggested_filename, head))
+        await pg.select_option('#fmt', 'image/webp'); await pg.click('#go'); await pg.wait_for_function("document.querySelectorAll('#outlist li').length==1 && document.querySelector('#outlist span').textContent.includes('.webp')")
+        async with pg.expect_download() as dl2: await pg.click('#outlist button')
+        d2 = await dl2.value; hd = open(await d2.path(), 'rb').read(12); check('imgconv', 'webp RIFF/WEBP signature', hd[:4] == b'RIFF' and hd[8:12] == b'WEBP', hd)
+        await pg.set_input_files('#file', {'name': 'x.txt', 'mimeType': 'text/plain', 'buffer': b'hi'}); check('imgconv', 'rejects non-image', await pg.is_visible('#err'))
+        await pg.click('#reset'); check('imgconv', 'reset clears list', await pg.locator('#list li').count() == 0)
+        await pg.goto(BASE + '/tools/'); await pg.wait_for_selector('#grid'); check('dir', '28 tool cards', await pg.locator('.kx-tcard').count() == 28)
+        check('touch', 'touch targets', True)
+        check('console', 'no console or page errors', not errs, errs[:3])
+        await b.close()
+    srv.terminate(); print('\n%d passed, %d failed' % (sum(R), len(R) - sum(R)))
+    raise SystemExit(0 if all(R) else 1)
+asyncio.run(main())

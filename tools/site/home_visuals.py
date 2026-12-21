@@ -215,5 +215,5 @@ def guide_html(slug):
             '<div class="tg-c tg-steps"><h3>How to use it</h3><ol>%s</ol></div><div class="tg-c"><h3>What you get</h3><p>%s</p></div></div></section>') % (
         html.escape(what), html.escape(who), li, html.escape(out))
 
-import tools_batch2 as _B2
-ONE.update(_B2.ONE); TICON.update(_B2.TICON); GUIDE.update(_B2.GUIDE)
+import tools_batch2 as _B2, tools_batch3 as _B3
+for _m in (_B2, _B3): ONE.update(_m.ONE); TICON.update(_m.TICON); GUIDE.update(_m.GUIDE)
