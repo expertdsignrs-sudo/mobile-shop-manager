@@ -4,6 +4,7 @@ import html, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from build import header, footer, OUT
 from articles import ARTICLES, CATEGORIES
+ARTICLES = [a for a in ARTICLES if a["lang"] == "en"]  # English only: Roman Urdu articles are not published
 import math
 CAT = {c[0]: c for c in CATEGORIES}
 
@@ -214,7 +215,7 @@ def index_page():
              '<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="%s">'
              '<meta property="og:description" content="%s"><meta property="og:url" content="%s/blog/">\n<script type="application/ld+json">%s</script>\n' % (title, desc, SITE, ld))
     body = ('<div class="wrap"><div class="blog-hero"><div class="kicker">Blog</div><h1>For mobile shop owners</h1>'
-            '<p class="sub">Short, practical articles on PTA and IMEI, udhaar, stock and profit, written for shops in Pakistan. Articles come in English and in Roman Urdu.</p></div>'
+            '<p class="sub">Short, practical articles on PTA and IMEI, udhaar, stock and profit, written for shops in Pakistan.</p></div>'
             '%s%s<div class="cards">%s</div></div>') % (SEARCH_BOX, chips(), cards)
     return h + body + SEARCH_JS + TAIL % footer()
 
