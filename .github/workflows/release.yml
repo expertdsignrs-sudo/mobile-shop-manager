@@ -164,11 +164,11 @@ jobs:
           UNSIGNED="$RUNNER_TEMP/aligned.apk"
           ROT=$(jq -r '.rotationMinSdk' update/policy.json)
           KEYS="$RUNNER_TEMP/keys"; mkdir -p "$KEYS"
-          printf '%s' "$LEGACY_KEYSTORE_B64" | base64 -d > "$KEYS/legacy.jks"
+          printf '%s' "$LEGACY_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYS/legacy.jks"
           # The original key signs for Android 8.1 and older (they cannot rotate); with a lineage the new key signs for Android $ROT and newer.
           if [ "$SIGN_MODE" = "rotated" ]; then
-            printf '%s' "$NEW_KEYSTORE_B64" | base64 -d > "$KEYS/new.jks"
-            printf '%s' "$SIGNING_LINEAGE_B64" | base64 -d > "$KEYS/lineage"
+            printf '%s' "$NEW_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYS/new.jks"
+            printf '%s' "$SIGNING_LINEAGE_B64" | tr -d '[:space:]' | base64 -d > "$KEYS/lineage"
             "$BT/apksigner" sign \
               --ks "$KEYS/legacy.jks" --ks-key-alias "$LEGACY_KEY_ALIAS" --ks-pass env:LEGACY_KEYSTORE_PASSWORD --key-pass env:LEGACY_KEY_PASSWORD \
               --next-signer \
