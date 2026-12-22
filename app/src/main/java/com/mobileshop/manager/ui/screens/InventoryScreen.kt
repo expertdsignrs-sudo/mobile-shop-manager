@@ -57,7 +57,12 @@ import com.mobileshop.manager.util.Fmt
 fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) -> Unit, onSell: (Long) -> Unit) {
     val products by vm.products.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    val scanToSearch = com.mobileshop.manager.ui.components.rememberImeiScanner { query = it }
+    val scanToSearch = com.mobileshop.manager.ui.components.rememberImeiScanner { code ->
+        query = code
+        // Faster selling: if the scanned IMEI matches exactly one phone that is still in stock, open its sale form.
+        val match = products?.let { Inventory.filter(it, code, StockFilter.ALL) }.orEmpty()
+        if (match.size == 1 && match[0].quantity > 0) onSell(match[0].id)
+    }
     var stock by rememberSaveable { mutableStateOf(StockFilter.ALL) }
 
     val all = products
@@ -70,11 +75,11 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { ScreenHeader("Stock", subtitle = "${all.sumOf { it.quantity }} unsold · ${all.count { it.quantity == 0 }} sold") }
-            item { SearchField(query, { query = it }, "Search brand, model, colour or IMEI", onScan = scanToSearch) }
+            item { ScreenHeader("Stock", subtitle = "${all.sumOf { it.quantity }} unsold · ${all.count { it.quantity == 0 }} sold", trailing = { com.mobileshop.manager.ui.components.HeaderAddButton("Add phone", onAdd) }) }
+            item { SearchField(query, { query = it }, "Search phone or IMEI", onScan = scanToSearch) }
             item { ChipRow(StockFilter.values().toList(), stock, { it.label }, { stock = it }) }
             if (shown.isEmpty()) {
                 item {
@@ -84,17 +89,6 @@ fun InventoryScreen(vm: InventoryViewModel, onAdd: () -> Unit, onEdit: (Long) ->
             } else {
                 items(shown, key = { it.id }) { p -> ProductCard(p, onClick = { onEdit(p.id) }, onSell = { onSell(p.id) }) }
             }
-        }
-        if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Add phone") }
-            )
         }
     }
 }

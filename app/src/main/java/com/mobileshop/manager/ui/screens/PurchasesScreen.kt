@@ -58,10 +58,10 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { ScreenHeader("Purchases", subtitle = "${all.size} purchases recorded") }
+            item { ScreenHeader("Purchases", subtitle = "${all.size} purchases recorded", trailing = { com.mobileshop.manager.ui.components.HeaderAddButton("New purchase", onNewPurchase) }) }
             item { SearchField(query, { query = it }, "Search supplier, item or IMEI", onScan = scanToSearch) }
             if (shown.isEmpty()) {
                 item {
@@ -81,17 +81,6 @@ fun PurchasesScreen(vm: PurchasesViewModel, onNewPurchase: () -> Unit) {
                     }
                 }
             }
-        }
-        if (!com.mobileshop.manager.ui.components.LocalReadOnly.current) {
-            ExtendedFloatingActionButton(
-                onClick = onNewPurchase,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + com.mobileshop.manager.ui.components.LocalBarClearance.current),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("New purchase") }
-            )
         }
     }
     val cancelTarget = cancelFor?.let { byId[it] }

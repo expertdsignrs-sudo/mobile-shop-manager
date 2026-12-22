@@ -165,6 +165,10 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    com.mobileshop.manager.ui.components.SwitchRow(
+                        "Larger text", themePrefs.largeText, { themePrefs.setLargeText(it) },
+                        hint = "Makes all text 20 percent bigger. Easier to read at the shop counter."
+                    )
                 }
             }
             SectionTitle("Shop and partners")

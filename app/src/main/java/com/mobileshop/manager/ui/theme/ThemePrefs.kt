@@ -12,6 +12,15 @@ class ThemePrefs(context: Context) {
     var mode: ThemeMode by mutableStateOf(read())
         private set
 
+    /** Larger text for the shop counter: scales every font by 20 percent. */
+    var largeText: Boolean by mutableStateOf(prefs.getBoolean(KEY_LARGE, false))
+        private set
+
+    fun setLargeText(on: Boolean) {
+        largeText = on
+        prefs.edit().putBoolean(KEY_LARGE, on).apply()
+    }
+
     fun set(value: ThemeMode) {
         mode = value
         prefs.edit().putString(KEY, value.name).apply()
@@ -22,6 +31,7 @@ class ThemePrefs(context: Context) {
 
     private companion object {
         const val KEY = "theme_mode"
+        const val KEY_LARGE = "large_text"
     }
 }
 

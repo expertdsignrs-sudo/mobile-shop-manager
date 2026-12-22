@@ -105,6 +105,22 @@ fun ScreenHeader(
     }
 }
 
+/** The main "add" action of a list screen. It sits in the header, so it never covers a card's own buttons. */
+@Composable
+fun HeaderAddButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalReadOnly.current) return
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp)
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 /** A label with an on/off switch. */
 @Composable
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {

@@ -43,8 +43,10 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+            val density = androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * (if (app.themePrefs.largeText) 1.2f else 1f))
             ShopTheme(darkTheme = dark) {
-              androidx.compose.runtime.CompositionLocalProvider(LocalThemePrefs provides app.themePrefs) {
+              androidx.compose.runtime.CompositionLocalProvider(LocalThemePrefs provides app.themePrefs, androidx.compose.ui.platform.LocalDensity provides density) {
                 when (lock.gate) {
                     Gate.OPEN -> {
                         // Records stay viewable even when the account cannot be confirmed; changes are blocked in the
