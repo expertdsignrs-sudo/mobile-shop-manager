@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -115,7 +116,7 @@ fun HeaderAddButton(label: String, onClick: () -> Unit, modifier: Modifier = Mod
         shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp)
     ) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
         androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge)
     }
