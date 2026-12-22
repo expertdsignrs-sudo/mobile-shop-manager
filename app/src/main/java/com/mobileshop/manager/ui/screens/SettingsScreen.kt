@@ -166,7 +166,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     com.mobileshop.manager.ui.components.SwitchRow(
-                        "Larger text", themePrefs.largeText, { themePrefs.setLargeText(it) },
+                        "Larger text", themePrefs.largeText, { themePrefs.enableLargeText(it) },
                         hint = "Makes all text 20 percent bigger. Easier to read at the shop counter."
                     )
                 }

@@ -16,7 +16,7 @@ class ThemePrefs(context: Context) {
     var largeText: Boolean by mutableStateOf(prefs.getBoolean(KEY_LARGE, false))
         private set
 
-    fun setLargeText(on: Boolean) {
+    fun enableLargeText(on: Boolean) {
         largeText = on
         prefs.edit().putBoolean(KEY_LARGE, on).apply()
     }
