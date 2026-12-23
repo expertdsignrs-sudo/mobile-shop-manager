@@ -46,6 +46,7 @@ import com.mobileshop.manager.ui.components.ConfirmDialog
 import com.mobileshop.manager.ui.components.MessageEffect
 import com.mobileshop.manager.ui.components.PrimaryButton
 import com.mobileshop.manager.ui.components.SectionTitle
+import com.mobileshop.manager.ui.components.SwitchRow
 import com.mobileshop.manager.ui.viewmodel.SettingsViewModel
 import com.mobileshop.manager.util.Fmt
 import kotlinx.coroutines.Dispatchers
@@ -249,6 +250,8 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) { Text("Save backup to this phone") }
             }
+
+            AutoBackupSection()
 
             SettingsCard {
                 Text("Restore", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -468,4 +471,124 @@ private fun PasswordDialog(title: String, confirm: Boolean, onSubmit: (String) -
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
+}
+
+
+/** Daily automatic backup into a folder the owner chooses. */
+@Composable
+private fun AutoBackupSection() {
+    val context = LocalContext.current
+    val app = context.applicationContext as com.mobileshop.manager.ShopApp
+    val prefs = app.autoBackupPrefs
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(prefs.enabled) }
+    var folder by remember { mutableStateOf(prefs.folderUri) }
+    var keep by remember { mutableStateOf(prefs.keep) }
+    var protectedOn by remember { mutableStateOf(prefs.protectedByPassword) }
+    var lastOk by remember { mutableStateOf(prefs.lastSuccessAt) }
+    var lastError by remember { mutableStateOf(prefs.lastError) }
+    var busy by remember { mutableStateOf(false) }
+    var askPassword by remember { mutableStateOf(false) }
+    var wantEnableAfterPick by remember { mutableStateOf(false) }
+
+    fun refresh() { lastOk = prefs.lastSuccessAt; lastError = prefs.lastError }
+    fun turnOn() {
+        prefs.enabled = true; enabled = true
+        com.mobileshop.manager.backup.AutoBackupScheduler.apply(context)
+    }
+
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                com.mobileshop.manager.backup.AutoBackupScheduler.keepAccess(context, uri)
+                prefs.folderUri = uri.toString(); folder = uri.toString()
+                if (wantEnableAfterPick) turnOn()
+            } catch (e: Exception) {
+                lastError = "The phone would not give the app access to that folder. Choose another one."
+            }
+        }
+        wantEnableAfterPick = false
+    }
+
+    SettingsCard {
+        Text("Automatic backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        SwitchRow(
+            "Back up every day", enabled,
+            { on ->
+                if (!on) {
+                    prefs.enabled = false; enabled = false
+                    com.mobileshop.manager.backup.AutoBackupScheduler.apply(context)
+                } else if (folder == null) {
+                    wantEnableAfterPick = true
+                    pick.launch(null)
+                } else turnOn()
+            },
+            hint = "Saves a backup file into a folder on this phone once a day, and keeps only the newest ones."
+        )
+        if (folder != null) {
+            val shown = try {
+                android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(folder)).substringAfter(':').ifBlank { "Phone storage" }
+            } catch (e: Exception) { "Chosen folder" }
+            Text("Folder: $shown", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+        OutlinedButton(
+            onClick = { wantEnableAfterPick = false; pick.launch(null) },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) { Text(if (folder == null) "Choose backup folder" else "Change folder") }
+
+        Text("Keep the newest", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.mobileshop.manager.data.AutoBackupCore.KEEP_CHOICES.forEach { n ->
+                androidx.compose.material3.FilterChip(
+                    selected = keep == n,
+                    onClick = { prefs.keep = n; keep = n },
+                    label = { Text("$n") }
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.Checkbox(
+                checked = protectedOn,
+                onCheckedChange = { on -> if (on) askPassword = true else { prefs.clearPassword(); protectedOn = false } }
+            )
+            Text("Protect these files with a password", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Text(
+            if (protectedOn) "Files are locked. You will need this password to restore. If you forget it, the files cannot be opened by anyone."
+            else "Without a password, anyone who can open that folder can read the shop data. A password is recommended.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        val overdue = com.mobileshop.manager.data.AutoBackupCore.isOverdue(lastOk, System.currentTimeMillis())
+        Text(
+            when {
+                lastError != null -> "Last attempt failed: $lastError"
+                lastOk > 0L -> "Last automatic backup: " + Fmt.dateTime(lastOk)
+                else -> "No automatic backup made yet"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (lastError != null || (enabled && overdue)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        )
+        if (enabled && overdue && lastError == null) {
+            Text("No good backup for several days. Open this screen and tap Back up now.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        PrimaryButton("Back up now", busy = busy, onClick = {
+            if (folder == null) { lastError = "Choose a backup folder first."; return@PrimaryButton }
+            busy = true
+            scope.launch {
+                withContext(Dispatchers.IO) { com.mobileshop.manager.backup.AutoBackupRunner.run(app) }
+                refresh(); busy = false
+            }
+        })
+    }
+
+    if (askPassword) {
+        PasswordDialog(
+            title = "Backup password", confirm = true,
+            onSubmit = { pw -> prefs.setPassword(pw); protectedOn = true; askPassword = false },
+            onDismiss = { askPassword = false }
+        )
+    }
 }
