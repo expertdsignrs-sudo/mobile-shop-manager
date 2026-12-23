@@ -1,9 +1,9 @@
 {
-  "versionCode": 45,
-  "versionName": "1.5.0",
-  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.5.0/MobileShopManager-1.5.0.apk",
-  "sha256": "ecb71af6c8992daf8c8f45146ac3fce8c00c3d763ebc17ae784ec2c8c78d816d",
-  "releaseNotes": "Account sign-in: create an account on knowlixa.com, the owner approves it, then sign in on the app. Shop data stays on the phone.",
+  "versionCode": 70,
+  "versionName": "1.6.0",
+  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.6.0/MobileShopManager-1.6.0.apk",
+  "sha256": "5d4ce93b16012b96da8dc79e494a55020d8f1e186e2fdc3cc306ae1f9d90a1e7",
+  "releaseNotes": "Update step: prepares the app for the new secure signing key. Your shop data is kept.",
   "minimumSupportedVersion": 1,
   "forceUpdate": false
 }
