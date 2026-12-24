@@ -1,9 +1,9 @@
 {
-  "versionCode": 70,
-  "versionName": "1.6.0",
-  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.6.0/MobileShopManager-1.6.0.apk",
-  "sha256": "5d4ce93b16012b96da8dc79e494a55020d8f1e186e2fdc3cc306ae1f9d90a1e7",
-  "releaseNotes": "Update step: prepares the app for the new secure signing key. Your shop data is kept.",
+  "versionCode": 72,
+  "versionName": "1.7.0",
+  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.7.0/MobileShopManager-1.7.0.apk",
+  "sha256": "03dbf4476dd2fa303b8f30a885ef35b2b0a14b02b97e41251469b7a20419a7f6",
+  "releaseNotes": "Automatic daily backup to a folder you choose (optional password, keep 3/7/14/30 backups). Signing key rotated.",
   "minimumSupportedVersion": 1,
   "forceUpdate": false
 }
