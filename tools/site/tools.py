@@ -65,7 +65,7 @@ def faq_html(faq):
 SHARE_JS = '<script src="/tools/share.js" defer></script>'
 def og(doc, img, alt):
     """Give a page its own 1200x630 social image instead of the generic home image."""
-    u = "https://knowlixa.com/img/tools/%s.jpg" % img
+    u = "https://knowlixa.com/img/tools/%s.webp" % img
     doc = doc.replace("https://knowlixa.com/img/home.webp", u)
     return doc.replace('<meta name="twitter:card"', '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="%s"><meta name="twitter:card"' % html.escape(alt + " on Knowlixa", quote=True), 1)
 

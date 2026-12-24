@@ -31,7 +31,7 @@ def make(slug, title, desc, label):
     for l in textwrap.wrap(desc, 52)[:2]: d.text((70, y), l, font=df, fill=MUTED); y += 42
     d.text((70, H - 62), "knowlixa.com/tools  \u00b7  Free  \u00b7  Private  \u00b7  No sign-up", font=font("Inter-SemiBold.otf", 26), fill=GOLD, anchor="lm")
     OUT.mkdir(parents=True, exist_ok=True)
-    im.save(OUT / (slug + ".jpg"), quality=88, optimize=True, progressive=True)
+    im.save(OUT / (slug + ".webp"), quality=55, method=6)
 
 if __name__ == "__main__":
     import tools as T
