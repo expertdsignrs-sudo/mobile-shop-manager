@@ -28,3 +28,8 @@
 - [Date Difference Calculator](https://knowlixa.com/tools/date-difference-calculator/): Find the time between two dates in years, months, days, weeks and weekdays. Useful for deadlines, warranties and installment plans.
 - [Loan and Installment Calculator](https://knowlixa.com/tools/loan-installment-calculator/): Monthly installment, total markup and a payment schedule for a loan or a phone on installments. Reducing balance or flat rate, with a down payment.
 - [Image Converter: JPG, PNG, WebP](https://knowlixa.com/tools/image-converter/): Convert images between JPG, PNG and WebP in your browser. Choose quality, convert several files and download each. Nothing is uploaded.
+- [WhatsApp Link Generator](https://knowlixa.com/tools/whatsapp-link-generator/): Make a wa.me link that opens a WhatsApp chat with your number and a ready message. Copy it or turn it into a QR code. Nothing is sent to us.
+- [Password Generator](https://knowlixa.com/tools/password-generator/): Create strong random passwords with the length and characters you choose. Made on your device with the secure random generator. Never stored or sent.
+- [Zakat Calculator](https://knowlixa.com/tools/zakat-calculator/): Work out zakat on cash, gold, silver, business stock and money owed to you, minus debts. You enter today's gold and silver prices. Estimate only.
+- [Unit Converter](https://knowlixa.com/tools/unit-converter/): Convert length, weight, area, volume, temperature and data size. Includes tola, marla and kanal. Instant results, nothing leaves your browser.
+- [Colour Converter: HEX, RGB, HSL](https://knowlixa.com/tools/color-converter/): Convert a colour between HEX, RGB and HSL, pick one visually and check its contrast on white and black. Copy any format. Works in your browser.

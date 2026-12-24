@@ -1,0 +1,26 @@
+// Run: node tools/site/test_tools_batch4.js
+const assert = require("assert"); const T = require("../../knowlixa-site/tools/js/calc3.js"); let n = 0; const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+let w = T.waLink("92", "0300 1234567", "Hello there"); eq(w.link, "https://wa.me/923001234567?text=Hello%20there"); eq(T.waLink("92", "03001234567").link, "https://wa.me/923001234567");
+eq(T.waLink("", "+44 7911 123456").number, "447911123456"); eq(T.waLink("92", "00923001234567").number, "923001234567"); eq(T.waLink("", "03001234567").ok, false); eq(T.waLink("92", "abc").ok, false);
+eq(T.waLink("92", "123").ok, false); eq(T.waLink("92", "").ok, false); eq(T.waLink("1", "5551234567", "a&b=c").link, "https://wa.me/15551234567?text=a%26b%3Dc");
+let seed = 1; const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % k; };
+let p = T.password(20, { lower: 1, upper: 1, digits: 1, symbols: 1 }, rnd); eq(p.ok, true); eq(p.password.length, 20);
+eq(/[a-z]/.test(p.password) && /[A-Z]/.test(p.password) && /[0-9]/.test(p.password) && /[^A-Za-z0-9]/.test(p.password), true);
+p = T.password(30, { lower: 1, noAmbiguous: 1 }, rnd); eq(/^[a-z]+$/.test(p.password), true); eq(/l/.test(p.password), false);
+p = T.password(30, { upper: 1, digits: 1, noAmbiguous: 1 }, rnd); eq(/[O0I1]/.test(p.password), false);
+eq(T.password(3, { lower: 1 }).ok, false); eq(T.password(200, { lower: 1 }).ok, false); eq(T.password(12, {}).ok, false); eq(T.password(4, { lower: 1, upper: 1, digits: 1, symbols: 1 }, rnd).password.length, 4);
+eq(T.password(10, { lower: 1 }, rnd).label, "Fair"); eq(T.password(8, { digits: 1 }, rnd).label, "Weak"); eq(T.password(40, { lower: 1, upper: 1, digits: 1 }, rnd).label, "Very strong");
+const c = require("crypto").webcrypto; global.crypto = c; for (let i = 0; i < 2000; i++) { const x = T.randInt(7); assert(x >= 0 && x < 7); } n++;
+let z = T.zakat({ cash: 500000, gold: 10, goldPrice: 20000, silverPrice: 250, basis: "silver" }); eq(z.nisab, 153090); eq(z.net, 700000); eq(z.due, 17500); eq(z.payable, true);
+z = T.zakat({ cash: 100000, silverPrice: 250, basis: "silver" }); eq(z.payable, false); eq(z.due, 0);
+z = T.zakat({ cash: 1000000, debts: 900000, goldPrice: 20000, basis: "gold" }); eq(z.net, 100000); eq(z.nisab, 1749600); eq(z.payable, false);
+z = T.zakat({ cash: "2,000,000", goldPrice: 20000, basis: "gold" }); eq(z.due, 50000); eq(T.zakat({ cash: 5, basis: "silver" }).ok, false); eq(T.zakat({ cash: -1, silverPrice: 1 }).ok, false);
+eq(T.zakat({ gold: 5, silverPrice: 250, basis: "silver" }).ok, false); eq(T.zakat({ cash: 0, silverPrice: 250, basis: "silver" }).due, 0);
+eq(Math.round(T.convert("length", "km", "mi", 1).value * 1e4) / 1e4, 0.6214); eq(T.convert("length", "in", "cm", 1).value, 2.54); eq(T.convert("weight", "kg", "lb", 1).value.toFixed(4), "2.2046");
+eq(T.convert("weight", "tola", "g", 1).value.toFixed(4), "11.6638"); eq(T.convert("area", "kanal", "marla", 1).value.toFixed(6), "20.000000"); eq(T.convert("area", "marla", "sqft", 1).value.toFixed(2), "272.25");
+eq(T.convert("temperature", "c", "f", 100).value, 212); eq(T.convert("temperature", "f", "c", -40).value, -40); eq(T.convert("temperature", "k", "c", 0).value, -273.15); eq(T.convert("temperature", "c", "k", -300).ok, false);
+eq(T.convert("data", "gb", "mb", 1).value, 1000); eq(T.convert("data", "gib", "mib", 1).value, 1024); eq(T.convert("volume", "gal", "l", 1).value.toFixed(3), "3.785"); eq(T.convert("length", "m", "ft", "").ok, false); eq(T.convert("length", "m", "zz", 1).ok, false);
+eq(T.fmtUnit(1234.5), "1,234.5"); eq(T.fmtUnit(0), "0"); eq(T.fmtUnit(1e-9).indexOf("e") > 0, true);
+let k = T.colour("#1b3a6b"); eq(k.rgb, [27, 58, 107]); eq(k.hsl, [217, 60, 26]); eq(T.colour("#fff").hex, "#ffffff"); eq(T.colour("rgb(255, 0, 0)").hsl, [0, 100, 50]); eq(T.colour("hsl(120, 100%, 50%)").hex, "#00ff00");
+eq(T.colour("#000").onWhite, 21); eq(T.colour("#ffffff").onWhite, 1); eq(T.colour("rgb(256,0,0)").ok, false); eq(T.colour("hsl(10, 120%, 50%)").ok, false); eq(T.colour("blue").ok, false); eq(T.colour("").ok, false); eq(T.colour("1B3A6B").hex, "#1b3a6b");
+console.log("batch 4 logic tests passed: " + n + " assertions");

@@ -44,7 +44,7 @@ async def main():
         d2 = await dl2.value; hd = open(await d2.path(), 'rb').read(12); check('imgconv', 'webp RIFF/WEBP signature', hd[:4] == b'RIFF' and hd[8:12] == b'WEBP', hd)
         await pg.set_input_files('#file', {'name': 'x.txt', 'mimeType': 'text/plain', 'buffer': b'hi'}); check('imgconv', 'rejects non-image', await pg.is_visible('#err'))
         await pg.click('#reset'); check('imgconv', 'reset clears list', await pg.locator('#list li').count() == 0)
-        await pg.goto(BASE + '/tools/'); await pg.wait_for_selector('#grid'); check('dir', '28 tool cards', await pg.locator('.kx-tcard').count() == 28)
+        await pg.goto(BASE + '/tools/'); await pg.wait_for_selector('#grid'); check('dir', '33 tool cards', await pg.locator('.kx-tcard').count() == 33)
         check('touch', 'touch targets', True)
         check('console', 'no console or page errors', not errs, errs[:3])
         await b.close()

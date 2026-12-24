@@ -37,8 +37,8 @@ KEYWORDS = {"imei-checker": "pta imei check mobile registration", "pta-tax-guide
             "image-to-pdf": "jpg png convert pdf", "qr-code-generator": "qr barcode wifi whatsapp", "word-counter": "characters sentences urdu reading time", "age-calculator": "date of birth birthday",
             "percentage-calculator": "percent increase decrease change", "pakistan-salary-tax-calculator": "fbr income tax slabs salaried"}
 FEATURED = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator"]
-import tools_batch2 as B2, tools_batch3 as B3
-TOOLS += B2.TOOLS + B3.TOOLS; CAT.update(B2.CAT); CAT.update(B3.CAT); KEYWORDS.update(B2.KEYWORDS); KEYWORDS.update(B3.KEYWORDS)
+import tools_batch2 as B2, tools_batch3 as B3, tools_batch4 as B4
+TOOLS += B2.TOOLS + B3.TOOLS + B4.TOOLS; CAT.update(B2.CAT); CAT.update(B3.CAT); CAT.update(B4.CAT); KEYWORDS.update(B2.KEYWORDS); KEYWORDS.update(B3.KEYWORDS); KEYWORDS.update(B4.KEYWORDS)
 CATEGORIES[3] = ("text", "Text", "Count, clean, sort and convert your writing.")
 CATEGORIES.insert(5, ("developer", "Developer", "JSON, Base64 and UUID helpers that run in your browser."))
 T = {t[0]: t for t in TOOLS}
@@ -62,6 +62,24 @@ def ld(slug, name, desc, faq, extra=None):
 def faq_html(faq):
     return "<h2>Questions</h2>" + "".join('<details class="q"><summary>%s</summary><p>%s</p></details>' % (html.escape(q), html.escape(a)) for q, a in faq)
 
+SHARE_JS = '<script src="/tools/share.js" defer></script>'
+def og(doc, img, alt):
+    """Give a page its own 1200x630 social image instead of the generic home image."""
+    u = "https://knowlixa.com/img/tools/%s.jpg" % img
+    doc = doc.replace("https://knowlixa.com/img/home.webp", u)
+    return doc.replace('<meta name="twitter:card"', '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="%s"><meta name="twitter:card"' % html.escape(alt + " on Knowlixa", quote=True), 1)
+
+def share_html(name, url):
+    import urllib.parse as up
+    msg = up.quote("%s, a free tool on Knowlixa: %s" % (name, url), safe="")
+    return ('<section class="kx-share" aria-label="Share this tool"><strong>Found it useful? Share it.</strong><div class="kx-share-btns">'
+            '<a class="btn alt" href="https://wa.me/?text=%s" target="_blank" rel="noopener nofollow">WhatsApp</a>'
+            '<a class="btn alt" href="https://www.facebook.com/sharer/sharer.php?u=%s" target="_blank" rel="noopener nofollow">Facebook</a>'
+            '<a class="btn alt" href="https://twitter.com/intent/tweet?text=%s" target="_blank" rel="noopener nofollow">X</a>'
+            '<button class="btn alt" type="button" data-share-copy data-url="%s">Copy link</button>'
+            '<button class="btn main" type="button" data-share-native data-url="%s" data-title="%s" hidden>Share&hellip;</button></div></section>') % (
+        msg, up.quote(url, safe=""), msg, url, url, html.escape(name, quote=True))
+
 def write(slug, body, faq, extra_scripts="", extra=None, head_extra=""):
     t = T[slug]
     url = "%s/tools/%s/" % (SITE, slug)
@@ -72,7 +90,10 @@ def write(slug, body, faq, extra_scripts="", extra=None, head_extra=""):
     import home_visuals
     if "<h2>Questions</h2>" in body: body = body.replace("<h2>Questions</h2>", home_visuals.guide_html(slug) + "<h2>Questions</h2>", 1)
     else: raise SystemExit("no FAQ heading to anchor the quick guide in " + slug)
-    (D / slug / "index.html").write_text(page(t[3], html.escape(desc, quote=True), url, body, "/tools/%s/" % slug, head_extra + ld(slug, t[1], desc, faq, extra), extra_scripts))
+    if "tool.css" not in head_extra: head_extra = '<link rel="stylesheet" href="/tools/tool.css">\n' + head_extra
+    body = body.replace("<h2>Questions</h2>", share_html(t[1], url) + "<h2>Questions</h2>", 1)
+    out = page(t[3], html.escape(desc, quote=True), url, body, "/tools/%s/" % slug, head_extra + ld(slug, t[1], desc, faq, extra), extra_scripts + SHARE_JS)
+    (D / slug / "index.html").write_text(og(out, slug, t[1]))
     md = "# %s\n\n%s\n\nOpen the interactive page: %s\n\n" % (t[1], desc, url) + "".join("## %s\n\n%s\n\n" % (q, a) for q, a in faq)
     (D / slug / "index.md").write_text(md)
 
@@ -216,7 +237,7 @@ def index():
     ldx = json.dumps({"@context": "https://schema.org", "@type": "CollectionPage", "name": "Knowlixa Tools", "url": SITE + "/tools/", "hasPart": [{"@type": "WebApplication", "name": t[1], "url": "%s/tools/%s/" % (SITE, t[0])} for t in TOOLS]})
     head = '<link rel="stylesheet" href="/tools/tool.css">\n<script type="application/ld+json">%s</script>\n' % ldx
     scripts = '<script src="/tools/tool.js"></script><script src="/tools/js/directory.js"></script>\n'
-    (D / "index.html").write_text(page("Free Online Tools: PDF, Image, QR, Calculators | Knowlixa", "Free browser tools: PDF merger and compressor, image tools, QR codes, calculators, Pakistan salary tax, IMEI checker. Search and filter. No sign-up.", SITE + "/tools/", directory(), "/tools/", head, scripts))
+    (D / "index.html").write_text(og(page("Free Online Tools: PDF, Image, QR, Calculators | Knowlixa", "Free browser tools: PDF merger and compressor, image tools, QR codes, calculators, Pakistan salary tax, IMEI checker. Search and filter. No sign-up.", SITE + "/tools/", directory(), "/tools/", head, scripts), "index", "Free online tools"))
     (D / "index.md").write_text("# Knowlixa tools\n\n" + "".join("- [%s](%s/tools/%s/): %s\n" % (t[1], SITE, t[0], t[2]) for t in TOOLS))
     for c in CATEGORIES:
         if not any(CAT[t[0]] == c[0] for t in TOOLS): continue
@@ -247,6 +268,9 @@ def batch1():
     for slug in [m[0] for m in B3.META]:
         inner, faq = B3.build_converter() if slug == "image-converter" else B3.build(slug)
         emit(slug, inner, faq, ["calc2"], T[slug][1], "calc2-" + slug)
+    for slug in [m[0] for m in B4.META]:
+        inner, faq = B4.build(slug)
+        emit(slug, inner, faq, ["calc3"], T[slug][1], "calc3-" + slug)
     inner, _ = B.salary_tax()
     emit("pakistan-salary-tax-calculator", inner, B.SALARY_FAQ, ["tax-rules", "salary-tax"], "Pakistan Salary Tax Calculator", "salarytax")
 

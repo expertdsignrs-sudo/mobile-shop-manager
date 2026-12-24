@@ -59,3 +59,17 @@
 .kx-chk input{width:20px;height:20px;accent-color:var(--gold-d,#b8921f)}
 .kx-tool textarea[readonly]{background:var(--wash,var(--field))}
 .kx-tool [data-tool=txt] select{min-height:48px}
+.kx-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:14px}
+.kx-chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+.kx-chk input{width:20px;height:20px;flex:none}
+.kx-linkbox{margin-top:12px}.kx-linkbox input{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1rem}
+.kx-swatch{height:72px;margin-top:14px;border-radius:14px;border:1px solid var(--line)}
+.kx-stats-grid b{overflow-wrap:anywhere}
+textarea[data-f]{width:100%;min-height:84px;font:inherit}
+.kx-share{margin:28px 0 8px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.kx-share strong{display:block;margin-bottom:10px}
+.kx-share-btns{display:flex;flex-wrap:wrap;gap:10px}.kx-share-btns .btn{min-height:44px}
+.kx-chk{font-weight:600;line-height:1.3}
+.kx-chk input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0}
+[data-tool="calc3"] .kx-stats-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+[data-tool="calc3"] .kx-stats-grid b{font-size:clamp(1.05rem,5vw,1.45rem);line-height:1.25}
