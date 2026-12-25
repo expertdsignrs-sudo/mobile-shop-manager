@@ -823,6 +823,9 @@ class ShopViewModelFactory(
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
                 SettingsViewModel(repo, backupPrefs ?: throw IllegalStateException("Backup settings are not available"), safetyDir)
             modelClass.isAssignableFrom(PurchaseFormViewModel::class.java) -> PurchaseFormViewModel(repo)
+            modelClass.isAssignableFrom(InstallmentsViewModel::class.java) -> InstallmentsViewModel(repo)
+            modelClass.isAssignableFrom(InstallmentDetailViewModel::class.java) -> InstallmentDetailViewModel(repo, productId)
+            modelClass.isAssignableFrom(InstallmentFormViewModel::class.java) -> InstallmentFormViewModel(repo)
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
         return vm as T

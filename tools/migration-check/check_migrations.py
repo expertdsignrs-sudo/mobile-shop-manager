@@ -38,7 +38,7 @@ before = {t: db.execute(f"select count(*) from {t}").fetchone()[0] for t in ("pr
 sales_paid = db.execute("select sum(amountPaid) from sales where voided=0").fetchone()[0]
 purch_total = db.execute("select sum(quantity*unitCost) from purchases").fetchone()[0]
 
-for k in ("1_2", "2_3", "3_4", "4_5", "5_6", "6_7"):
+for k in ("1_2", "2_3", "3_4", "4_5", "5_6", "6_7", "7_8"):
     for sql in steps[k]:
         db.execute(sql)
     db.commit()
@@ -75,5 +75,20 @@ try:
     check("capital entry for a missing partner is refused by the database", False)
 except sqlite3.IntegrityError:
     check("capital entry for a missing partner is refused by the database", True)
+check("installment_plans table exists and is empty", one("select count(*) from installment_plans") == 0)
+check("installment_plans has its two indexes", one("select count(*) from sqlite_master where name in ('index_installment_plans_saleId','index_installment_plans_partyId')") == 2)
+db.execute("insert into installment_plans (saleId,partyId,downPayment,financed,months,firstDueAt,guarantorName,guarantorPhone,cnic,note,createdAt) values (1," + str(one("select partyId from sales where id=1")) + ",20000,16000,4,1,'','','','',1)")
+check("a plan can be added for an existing sale and customer", one("select count(*) from installment_plans") == 1)
+try:
+    db.execute("insert into installment_plans (saleId,partyId,downPayment,financed,months,firstDueAt,guarantorName,guarantorPhone,cnic,note,createdAt) values (1," + str(one("select partyId from sales where id=1")) + ",1,1,1,1,'','','','',1)")
+    check("a second plan for the same sale is refused", False)
+except sqlite3.IntegrityError:
+    check("a second plan for the same sale is refused", True)
+try:
+    db.execute("insert into installment_plans (saleId,partyId,downPayment,financed,months,firstDueAt,guarantorName,guarantorPhone,cnic,note,createdAt) values (999,1,1,1,1,1,'','','','',1)")
+    check("a plan for a missing sale is refused", False)
+except sqlite3.IntegrityError:
+    check("a plan for a missing sale is refused", True)
+check("existing counts unchanged after 7_8", all(one(f"select count(*) from {t}") == n for t, n in before.items()))
 print("RESULT:", "ALL PASSED" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

@@ -354,3 +354,24 @@ interface PartnerDao {
     @Insert
     suspend fun insertAll(partners: List<Partner>)
 }
+
+@Dao
+interface InstallmentPlanDao {
+    @Query("SELECT * FROM installment_plans ORDER BY id DESC")
+    fun observeAll(): Flow<List<InstallmentPlan>>
+
+    @Query("SELECT * FROM installment_plans ORDER BY id")
+    suspend fun getAll(): List<InstallmentPlan>
+
+    @Query("SELECT * FROM installment_plans WHERE id = :id")
+    suspend fun getById(id: Long): InstallmentPlan?
+
+    @Insert
+    suspend fun insert(plan: InstallmentPlan): Long
+
+    @Query("DELETE FROM installment_plans")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(plans: List<InstallmentPlan>)
+}

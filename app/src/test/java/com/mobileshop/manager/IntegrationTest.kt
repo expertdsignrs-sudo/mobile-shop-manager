@@ -182,7 +182,7 @@ class IntegrationTest {
         val cur = s.repo.exportAll()
         // what a v1 file contained: no ledger tables, no paid-on-purchase, no parties
         val v1 = BackupData(cur.products, cur.sales.map { it.copy(partyId = null) }, cur.purchases.map { it.copy(partyId = null, amountPaid = 0) }, cur.partners)
-        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*6"), "\"formatVersion\":1")
+        val old = BackupCodec.encode(v1, 1L).replace(Regex("\"formatVersion\"\\s*:\\s*7"), "\"formatVersion\":1")
         val up = BackupCodec.decode(old)
         assertEquals(1, up.accounts.size)
         assertEquals(2, up.payments.size)

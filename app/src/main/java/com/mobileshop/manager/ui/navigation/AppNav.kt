@@ -53,6 +53,9 @@ import com.mobileshop.manager.ui.screens.PartnersScreen
 import com.mobileshop.manager.ui.screens.ExportScreen
 import com.mobileshop.manager.ui.viewmodel.PartnersViewModel
 import com.mobileshop.manager.ui.viewmodel.ShopProfileViewModel
+import com.mobileshop.manager.ui.screens.InstallmentDetailScreen
+import com.mobileshop.manager.ui.screens.InstallmentFormScreen
+import com.mobileshop.manager.ui.screens.InstallmentsScreen
 import com.mobileshop.manager.ui.screens.InventoryScreen
 import com.mobileshop.manager.ui.screens.ProductFormScreen
 import com.mobileshop.manager.ui.screens.PurchaseFormScreen
@@ -64,6 +67,9 @@ import com.mobileshop.manager.ui.screens.SettingsScreen
 import com.mobileshop.manager.ui.viewmodel.AccountsViewModel
 import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.ui.viewmodel.ProfitViewModel
+import com.mobileshop.manager.ui.viewmodel.InstallmentDetailViewModel
+import com.mobileshop.manager.ui.viewmodel.InstallmentFormViewModel
+import com.mobileshop.manager.ui.viewmodel.InstallmentsViewModel
 import com.mobileshop.manager.ui.viewmodel.InventoryViewModel
 import com.mobileshop.manager.ui.viewmodel.ProductFormViewModel
 import com.mobileshop.manager.ui.viewmodel.PurchaseFormViewModel
@@ -90,9 +96,13 @@ object Routes {
     const val EXPORT = "export"
     const val VERSION = "version"
     const val PURCHASE_FORM = "purchase_form"
+    const val INSTALLMENTS = "installments"
+    const val INSTALLMENT_FORM = "installment_form"
+    const val INSTALLMENT_DETAIL = "installment/{planId}"
 
     fun productForm(id: Long = 0L) = "product_form?productId=$id"
     fun saleForm(productId: Long = 0L) = "sale_form?productId=$productId"
+    fun installmentDetail(planId: Long) = "installment/$planId"
 }
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
@@ -142,6 +152,7 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
                     viewModel<DashboardViewModel>(factory = factory),
                     onSettings = { nav.navigate(Routes.SETTINGS) },
                     onAccounts = { nav.navigate(Routes.ACCOUNTS) },
+                    onInstallments = { nav.navigate(Routes.INSTALLMENTS) },
                     onDayClose = { nav.navigate(Routes.DAY_CLOSE) },
                     onProfit = { nav.navigate(Routes.PROFIT) }
                 )
@@ -183,6 +194,33 @@ fun AppNav(repo: ShopRepository, lock: LockController, backupPrefs: BackupPrefs,
                 val id = entry.arguments?.getLong("productId") ?: 0L
                 val vm = viewModel<SaleFormViewModel>(factory = ShopViewModelFactory(repo, id))
                 SaleFormScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.INSTALLMENTS) {
+                InstallmentsScreen(
+                    viewModel<InstallmentsViewModel>(factory = factory),
+                    onNew = { nav.navigate(Routes.INSTALLMENT_FORM) },
+                    onOpen = { id -> nav.navigate(Routes.installmentDetail(id)) },
+                    onBack = { nav.popBackStack() }
+                )
+            }
+            composable(Routes.INSTALLMENT_FORM) {
+                InstallmentFormScreen(
+                    viewModel<InstallmentFormViewModel>(factory = factory),
+                    onSaved = { _ ->
+                        nav.popBackStack()
+                    },
+                    onBack = { nav.popBackStack() }
+                )
+            }
+            composable(
+                Routes.INSTALLMENT_DETAIL,
+                arguments = listOf(navArgument("planId") { type = NavType.LongType })
+            ) { entry ->
+                val id = entry.arguments?.getLong("planId") ?: 0L
+                InstallmentDetailScreen(
+                    viewModel<InstallmentDetailViewModel>(factory = ShopViewModelFactory(repo, id)),
+                    onBack = { nav.popBackStack() }
+                )
             }
             composable(Routes.PROFIT) {
                 ProfitScreen(viewModel<ProfitViewModel>(factory = factory), onBack = { nav.popBackStack() })

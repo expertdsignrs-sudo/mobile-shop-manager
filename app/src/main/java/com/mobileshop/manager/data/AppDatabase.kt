@@ -15,8 +15,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [Product::class, Sale::class, Purchase::class, Partner::class, Account::class, Party::class, Payment::class, SaleReturn::class, Expense::class, Distribution::class,
-        ShopProfile::class, Investor::class, CapitalEntry::class, InvestorPayout::class],
-    version = 7,
+        ShopProfile::class, Investor::class, CapitalEntry::class, InvestorPayout::class, InstallmentPlan::class],
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun investorDao(): InvestorDao
     abstract fun capitalDao(): CapitalDao
     abstract fun investorPayoutDao(): InvestorPayoutDao
+    abstract fun installmentPlanDao(): InstallmentPlanDao
 
     companion object {
         const val FILE_NAME = "mobile_shop.db"
@@ -80,9 +81,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 8: instalment plans (a new table; nothing existing is touched). */
+        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (m in MIGRATION_7_8_SQL) db.execSQL(m)
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build()
     }
 }
@@ -176,4 +184,10 @@ val MIGRATION_6_7_SQL: List<String> = listOf(
     "CREATE TABLE IF NOT EXISTS `investor_payouts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `investorId` INTEGER NOT NULL, `monthStart` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, `paidAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `voided` INTEGER NOT NULL, `voidedAt` INTEGER, FOREIGN KEY(`investorId`) REFERENCES `investors`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
     "CREATE INDEX IF NOT EXISTS `index_investor_payouts_investorId` ON `investor_payouts` (`investorId`)",
     "CREATE INDEX IF NOT EXISTS `index_investor_payouts_accountId` ON `investor_payouts` (`accountId`)"
+)
+
+val MIGRATION_7_8_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `installment_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `saleId` INTEGER NOT NULL, `partyId` INTEGER NOT NULL, `downPayment` INTEGER NOT NULL, `financed` INTEGER NOT NULL, `months` INTEGER NOT NULL, `firstDueAt` INTEGER NOT NULL, `guarantorName` TEXT NOT NULL, `guarantorPhone` TEXT NOT NULL, `cnic` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`saleId`) REFERENCES `sales`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`partyId`) REFERENCES `parties`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_installment_plans_saleId` ON `installment_plans` (`saleId`)",
+    "CREATE INDEX IF NOT EXISTS `index_installment_plans_partyId` ON `installment_plans` (`partyId`)"
 )

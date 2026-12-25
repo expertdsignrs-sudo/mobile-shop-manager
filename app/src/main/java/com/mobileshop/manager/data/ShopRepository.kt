@@ -16,6 +16,8 @@ import com.mobileshop.manager.domain.ProfitMath
 import com.mobileshop.manager.domain.netQuantity
 import com.mobileshop.manager.domain.PartyKind
 import com.mobileshop.manager.domain.Field
+import com.mobileshop.manager.domain.Installments
+import com.mobileshop.manager.domain.PlanData
 import com.mobileshop.manager.domain.Labels
 import com.mobileshop.manager.domain.PartnerDeal
 import com.mobileshop.manager.domain.ProductData
@@ -25,6 +27,7 @@ import com.mobileshop.manager.domain.SaveResult
 import com.mobileshop.manager.domain.Validated
 import com.mobileshop.manager.domain.Validators
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * The only place that writes business data. Every operation runs inside one database
@@ -48,9 +51,10 @@ class ShopRepository(
     private val investorPayouts: InvestorPayoutDao,
     private val transactor: Transactor,
     private val clock: () -> Long = { System.currentTimeMillis() },
-    private val writeGate: WriteGate = WriteGate.OPEN
+    private val writeGate: WriteGate = WriteGate.OPEN,
+    private val installments: InstallmentPlanDao? = null
 ) {
-    constructor(db: AppDatabase, writeGate: WriteGate = WriteGate.OPEN) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), db.shopProfileDao(), db.investorDao(), db.capitalDao(), db.investorPayoutDao(), RoomTransactor(db), writeGate = writeGate)
+    constructor(db: AppDatabase, writeGate: WriteGate = WriteGate.OPEN) : this(db.productDao(), db.saleDao(), db.purchaseDao(), db.partnerDao(), db.accountDao(), db.partyDao(), db.paymentDao(), db.saleReturnDao(), db.expenseDao(), db.distributionDao(), db.shopProfileDao(), db.investorDao(), db.capitalDao(), db.investorPayoutDao(), RoomTransactor(db), writeGate = writeGate, installments = db.installmentPlanDao())
 
     val allProducts: Flow<List<Product>> = products.observeAll()
     val allSales: Flow<List<Sale>> = sales.observeAll()
@@ -66,6 +70,7 @@ class ShopRepository(
     val allInvestors: Flow<List<Investor>> = investors.observeAll()
     val allCapital: Flow<List<CapitalEntry>> = capital.observeAll()
     val allInvestorPayouts: Flow<List<InvestorPayout>> = investorPayouts.observeAll()
+    val allPlans: Flow<List<InstallmentPlan>> = installments?.observeAll() ?: flowOf(emptyList())
 
     suspend fun getProduct(id: Long): Product? = products.getById(id)
 
@@ -328,6 +333,46 @@ class ShopRepository(
                 )
                 if (paid > 0L) payments.insert(newPayment(PayKind.RECEIPT, paid, id, null, partyId, d.accountId, d.method, d.reference, "", d.soldAt, now))
                 SaveResult.Success(id)
+            }
+        }
+    }
+
+    /**
+     * Sells one phone on instalments: the sale is recorded exactly like a normal sale (stock goes down, the down
+     * payment is a receipt, the rest stays on the customer's ledger) and the plan is saved with it, all in one
+     * transaction. Nothing is saved if any part is rejected.
+     */
+    suspend fun recordInstallmentSale(d: SaleData, plan: PlanData): SaveResult = guarded {
+        val dao = installments ?: return@guarded SaveResult.Rejected(Field.PRODUCT, "Instalments are not available")
+        transactor.run {
+            val total = d.unitPrice * d.quantity
+            val planProblem = Installments.planError(total, d.amountPaid, plan.months)
+            if (!isNamedParty(d.customerName)) {
+                SaveResult.Rejected(Field.CUSTOMER_NAME, "Enter the customer's name")
+            } else if (d.customerPhone.isBlank()) {
+                SaveResult.Rejected(Field.CUSTOMER_PHONE, "Enter the customer's phone so reminders can be sent")
+            } else if (planProblem != null) {
+                SaveResult.Rejected(Field.AMOUNT_PAID, planProblem)
+            } else {
+                val r = saleLine(d, d.amountPaid)
+                if (r !is SaveResult.Success) {
+                    r
+                } else {
+                    val sale = sales.getById(r.id)
+                    val partyId = sale?.partyId
+                    if (sale == null || partyId == null) {
+                        throw IllegalStateException("The sale was saved without a customer")
+                    }
+                    dao.insert(
+                        InstallmentPlan(
+                            saleId = sale.id, partyId = partyId, downPayment = d.amountPaid, financed = total - d.amountPaid,
+                            months = plan.months, firstDueAt = plan.firstDueAt,
+                            guarantorName = plan.guarantorName.trim(), guarantorPhone = plan.guarantorPhone.trim(),
+                            cnic = plan.cnic.trim(), note = plan.note.trim(), createdAt = clock()
+                        )
+                    )
+                    r
+                }
             }
         }
     }
@@ -652,7 +697,7 @@ class ShopRepository(
 
     /** A consistent copy of every record, read inside one transaction. */
     suspend fun exportAll(): BackupData = transactor.run {
-        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll(), shopProfiles.get(), investors.getAll(), capital.getAll(), investorPayouts.getAll())
+        BackupData(products.getAll(), sales.getAll(), purchases.getAll(), partners.getAll(), accounts.getAll(), parties.getAll(), payments.getAll(), saleReturns.getAll(), expenses.getAll(), distributions.getAll(), shopProfiles.get(), investors.getAll(), capital.getAll(), investorPayouts.getAll(), installments?.getAll() ?: emptyList())
     }
 
     /**
@@ -663,6 +708,7 @@ class ShopRepository(
         blocked() ?: try {
             transactor.run {
                 val productIds = data.products.map { it.id }.toSet()
+                installments?.deleteAll()
                 investorPayouts.deleteAll()
                 capital.deleteAll()
                 investors.deleteAll()
@@ -691,6 +737,7 @@ class ShopRepository(
                 investorPayouts.insertAll(data.investorPayouts)
                 distributions.insertAll(data.distributions)
                 payments.insertAll(data.payments)
+                installments?.insertAll(data.installmentPlans)
                 SaveResult.Success()
             }
         } catch (e: SQLiteConstraintException) {

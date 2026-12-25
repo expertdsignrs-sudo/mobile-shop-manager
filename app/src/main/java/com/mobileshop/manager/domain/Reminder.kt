@@ -40,6 +40,51 @@ object Reminder {
         }
     }
 
+    /**
+     * Reminder for an instalment plan. [due] is what must be paid now, [dueDate] the day the oldest unpaid instalment
+     * fell (or falls) due, already formatted, [late] true when that day has passed, [left] the whole balance still to pay.
+     */
+    fun installmentMessage(
+        shop: String, customer: String, item: String, due: Long, dueDate: String, late: Boolean, left: Long,
+        language: Language = Language.ROMAN_URDU
+    ): String {
+        val who = customer.trim().ifEmpty { if (language == Language.ENGLISH) "there" else "janab" }
+        val from = shop.trim()
+        val thing = item.trim()
+        return when (language) {
+            Language.ROMAN_URDU ->
+                "Assalam o Alaikum $who, " + (if (from.isEmpty()) "hamari dukaan" else from) + " ki taraf se yaad-dahani: " +
+                    (if (thing.isEmpty()) "" else "$thing ki ") +
+                    "qist ${Fmt.money(due)} " + (if (late) "$dueDate ko ada honi thi." else "$dueDate ko ada karni hai.") +
+                    " Baqi raqam ${Fmt.money(left)} hai. Meharbani farma kar qist ada kar dein. Shukriya."
+            Language.ENGLISH ->
+                "Hello $who, a friendly reminder from " + (if (from.isEmpty()) "our shop" else from) + ": " +
+                    "your instalment of ${Fmt.money(due)}" + (if (thing.isEmpty()) "" else " for $thing") +
+                    (if (late) " was due on $dueDate." else " is due on $dueDate.") +
+                    " The balance left is ${Fmt.money(left)}. Please pay when you can. Thank you."
+        }
+    }
+
+    /** Thank-you note sent after an instalment is received. */
+    fun installmentReceipt(
+        shop: String, customer: String, item: String, received: Long, receivedDate: String, left: Long,
+        language: Language = Language.ROMAN_URDU
+    ): String {
+        val who = customer.trim().ifEmpty { if (language == Language.ENGLISH) "there" else "janab" }
+        val from = shop.trim()
+        val thing = item.trim()
+        return when (language) {
+            Language.ROMAN_URDU ->
+                "Assalam o Alaikum $who, " + (if (from.isEmpty()) "hamari dukaan" else from) + " ko " +
+                    (if (thing.isEmpty()) "" else "$thing ki ") + "qist ${Fmt.money(received)} $receivedDate ko mil gayi hai. " +
+                    (if (left > 0L) "Baqi raqam ${Fmt.money(left)} hai. " else "Aap ki tamam qistein ada ho chuki hain. ") + "Shukriya."
+            Language.ENGLISH ->
+                "Hello $who, " + (if (from.isEmpty()) "we" else from) + " received your instalment of ${Fmt.money(received)}" +
+                    (if (thing.isEmpty()) "" else " for $thing") + " on $receivedDate. " +
+                    (if (left > 0L) "The balance left is ${Fmt.money(left)}. " else "All your instalments are now paid. ") + "Thank you."
+        }
+    }
+
     /** The link that opens WhatsApp with the text already typed in. */
     fun link(number: String, text: String): String =
         "https://wa.me/$number?text=" + URLEncoder.encode(text, "UTF-8").replace("+", "%20")

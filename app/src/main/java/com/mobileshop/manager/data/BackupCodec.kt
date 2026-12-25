@@ -11,7 +11,7 @@ class BackupException(message: String) : Exception(message)
  */
 object BackupCodec {
     const val APP = "MobileShopManager"
-    const val FORMAT_VERSION = 6
+    const val FORMAT_VERSION = 7
 
     fun encode(data: BackupData, exportedAt: Long): String {
         val root = linkedMapOf<String, Any?>(
@@ -82,6 +82,13 @@ object BackupCodec {
                     "partyId" to a.partyId, "accountId" to a.accountId, "method" to a.method, "reference" to a.reference,
                     "note" to a.note, "paidAt" to a.paidAt, "createdAt" to a.createdAt, "createdBy" to a.createdBy, "reversalOf" to a.reversalOf
                 )
+            },
+            "installmentPlans" to data.installmentPlans.map { a ->
+                linkedMapOf<String, Any?>(
+                    "id" to a.id, "saleId" to a.saleId, "partyId" to a.partyId, "downPayment" to a.downPayment, "financed" to a.financed,
+                    "months" to a.months, "firstDueAt" to a.firstDueAt, "guarantorName" to a.guarantorName, "guarantorPhone" to a.guarantorPhone,
+                    "cnic" to a.cnic, "note" to a.note, "createdAt" to a.createdAt
+                )
             }
         )
         return Json.write(root)
@@ -89,7 +96,8 @@ object BackupCodec {
 
     /** Counts shown to the user before they confirm a restore. */
     fun summary(d: BackupData): String =
-        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments, ${d.saleReturns.size} returns, ${d.expenses.size} expenses, ${d.distributions.size} partner payouts, ${d.investors.size} capital partners, ${d.capitalEntries.size} capital entries"
+        "${d.products.size} phones, ${d.sales.size} sales, ${d.purchases.size} purchases, ${d.partners.size} partners, ${d.accounts.size} accounts, ${d.parties.size} customers/suppliers, ${d.payments.size} payments, ${d.saleReturns.size} returns, ${d.expenses.size} expenses, ${d.distributions.size} partner payouts, ${d.investors.size} capital partners, ${d.capitalEntries.size} capital entries" +
+            (if (d.installmentPlans.isEmpty()) "" else ", ${d.installmentPlans.size} instalment plans")
 
     fun decode(text: String): BackupData {
         val parsed: Any? = try {
@@ -152,6 +160,18 @@ object BackupCodec {
             val r = Reader(o, "partner profit payout #${i + 1}")
             InvestorPayout(id = r.id(), investorId = r.long("investorId"), monthStart = r.long("monthStart"), amount = r.long("amount"), accountId = r.long("accountId"), paidAt = r.long("paidAt"), createdAt = r.long("createdAt"), voided = r.bool("voided"), voidedAt = r.longOrNull("voidedAt"))
         }
+        val installmentPlans = (root["installmentPlans"] as? List<*> ?: emptyList<Any?>()).mapIndexed { i, o ->
+            val r = Reader(o, "instalment plan #${i + 1}")
+            InstallmentPlan(
+                id = r.id(), saleId = r.long("saleId"), partyId = r.long("partyId"), downPayment = r.long("downPayment"), financed = r.long("financed"),
+                months = r.int("months"), firstDueAt = r.long("firstDueAt"), guarantorName = r.text("guarantorName"), guarantorPhone = r.text("guarantorPhone"),
+                cnic = r.text("cnic"), note = r.text("note"), createdAt = r.long("createdAt")
+            ).also {
+                r.nonNegative(it.downPayment, "downPayment")
+                if (it.financed <= 0L) throw BackupException("The backup file has an instalment plan with nothing to pay")
+                if (it.months !in 1..com.mobileshop.manager.domain.Installments.MAX_MONTHS) throw BackupException("The backup file has an instalment plan with a bad number of months")
+            }
+        }
         val shopProfile = (root["shopProfile"] as? Map<*, *>)?.let { m ->
             val r = Reader(m, "shop details")
             ShopProfile(id = 1, name = r.text("name"), owner = r.text("owner"), address = r.text("address"), phone = r.text("phone"), whatsapp = r.text("whatsapp"), ntn = r.text("ntn"), footer = r.text("footer"), logoFile = null)
@@ -170,6 +190,12 @@ object BackupCodec {
         for (c in investorPayouts) {
             if (c.investorId !in investorIdSet) throw BackupException("A partner profit payout points to a partner that is not in the backup")
             if (c.accountId !in acctIdSet) throw BackupException("A partner profit payout points to an account that is not in the backup")
+        }
+        requireUnique(installmentPlans.map { it.id }, "instalment plan ids")
+        requireUnique(installmentPlans.map { it.saleId }, "instalment plan sales")
+        for (pl in installmentPlans) {
+            if (pl.saleId !in sales.map { it.id }.toSet()) throw BackupException("An instalment plan points to a sale that is not in the backup")
+            if (pl.partyId !in parties.map { it.id }.toSet()) throw BackupException("An instalment plan points to a customer that is not in the backup")
         }
         requireUnique(expenses.map { it.id }, "expense ids")
         requireUnique(distributions.map { it.id }, "payout ids")
@@ -202,7 +228,7 @@ object BackupCodec {
         requireUnique(partners.map { it.name.lowercase() }, "partner names")
         val imeis = products.flatMap { listOfNotNull(it.imei1, it.imei2) }
         requireUnique(imeis, "IMEI numbers")
-        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments, saleReturns, expenses, distributions, shopProfile, investors, capitalEntries, investorPayouts)
+        val data = BackupData(products, sales, purchases, partners, accounts, parties, payments, saleReturns, expenses, distributions, shopProfile, investors, capitalEntries, investorPayouts, installmentPlans)
         return if (version < 2L) upgradeV1(data) else data
     }
 

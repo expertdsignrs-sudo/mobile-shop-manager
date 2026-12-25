@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -33,7 +34,7 @@ import com.mobileshop.manager.ui.viewmodel.DashboardViewModel
 import com.mobileshop.manager.util.Fmt
 
 @Composable
-fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit, onProfit: () -> Unit, onDayClose: () -> Unit = {}) {
+fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: () -> Unit, onProfit: () -> Unit, onDayClose: () -> Unit = {}, onInstallments: () -> Unit = {}) {
     val stats by vm.stats.collectAsState()
     val ledger by vm.ledger.collectAsState()
     val month by vm.thisMonth.collectAsState()
@@ -117,6 +118,12 @@ fun DashboardScreen(vm: DashboardViewModel, onSettings: () -> Unit, onAccounts: 
                 GlassAction("Accounts & ledgers", Icons.Filled.Person, onAccounts, Modifier.weight(1f))
                 GlassAction("Profit & expenses", Icons.Filled.Star, onProfit, Modifier.weight(1f))
                 GlassAction("Day close", Icons.Filled.DateRange, onDayClose, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassAction("Instalments", Icons.Filled.Notifications, onInstallments, Modifier.weight(1f))
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(2f))
             }
         }
         item { SectionTitle("Recent transactions") }

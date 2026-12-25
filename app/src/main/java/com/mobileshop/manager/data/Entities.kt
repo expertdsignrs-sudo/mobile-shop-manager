@@ -254,6 +254,37 @@ data class InvestorPayout(
     val voidedAt: Long? = null
 )
 
+/**
+ * The instalment terms of one sale. The sale holds the price and the money received (the down payment and every
+ * instalment go through the normal ledger and cash accounts); this row only adds the plan: how much is financed,
+ * over how many months, from which day, and who stands guarantor. The schedule is worked out, never stored.
+ */
+@Entity(
+    tableName = "installment_plans",
+    foreignKeys = [
+        ForeignKey(entity = Sale::class, parentColumns = ["id"], childColumns = ["saleId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = Party::class, parentColumns = ["id"], childColumns = ["partyId"], onDelete = ForeignKey.RESTRICT)
+    ],
+    indices = [Index(value = ["saleId"], unique = true), Index("partyId")]
+)
+data class InstallmentPlan(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val saleId: Long,
+    val partyId: Long,
+    /** Paid on the day of sale. */
+    val downPayment: Long,
+    /** Sale price minus the down payment: what the instalments add up to. */
+    val financed: Long,
+    val months: Int,
+    val firstDueAt: Long,
+    val guarantorName: String,
+    val guarantorPhone: String,
+    /** Customer's CNIC as typed (optional, may be empty). */
+    val cnic: String,
+    val note: String,
+    val createdAt: Long
+)
+
 /** Everything the app stores, as one unit (used for backup and restore). */
 data class BackupData(
     val products: List<Product>,
@@ -269,7 +300,8 @@ data class BackupData(
     val shopProfile: ShopProfile? = null,
     val investors: List<Investor> = emptyList(),
     val capitalEntries: List<CapitalEntry> = emptyList(),
-    val investorPayouts: List<InvestorPayout> = emptyList()
+    val investorPayouts: List<InvestorPayout> = emptyList(),
+    val installmentPlans: List<InstallmentPlan> = emptyList()
 )
 
 /** A place money is kept: the cash drawer or a bank / mobile-wallet account. */

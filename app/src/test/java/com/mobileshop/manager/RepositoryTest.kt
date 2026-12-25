@@ -7,6 +7,8 @@ import com.mobileshop.manager.data.InvestorDao
 import com.mobileshop.manager.data.CapitalEntry
 import com.mobileshop.manager.data.CapitalDao
 import com.mobileshop.manager.data.InvestorPayout
+import com.mobileshop.manager.data.InstallmentPlan
+import com.mobileshop.manager.data.InstallmentPlanDao
 import com.mobileshop.manager.data.InvestorPayoutDao
 import com.mobileshop.manager.data.Account
 import com.mobileshop.manager.data.AccountDao
@@ -274,6 +276,17 @@ internal class FakeCapital : CapitalDao {
     override suspend fun insertAll(list: List<CapitalEntry>) { rows.value = rows.value + list }
 }
 
+internal class FakeInstallmentPlans : InstallmentPlanDao {
+    val rows = MutableStateFlow<List<InstallmentPlan>>(emptyList())
+    var nextId = 1L
+    override fun observeAll(): Flow<List<InstallmentPlan>> = rows
+    override suspend fun getAll() = rows.value
+    override suspend fun getById(id: Long) = rows.value.firstOrNull { it.id == id }
+    override suspend fun insert(plan: InstallmentPlan): Long { val id = nextId++; rows.value = rows.value + plan.copy(id = id); return id }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun insertAll(plans: List<InstallmentPlan>) { rows.value = rows.value + plans }
+}
+
 internal class FakeInvestorPayouts : InvestorPayoutDao {
     val rows = MutableStateFlow<List<InvestorPayout>>(emptyList())
     var nextId = 1L
@@ -305,9 +318,10 @@ internal class Shop(clockValue: Long = 1_000L) {
     val investors = FakeInvestors()
     val capital = FakeCapital()
     val investorPayouts = FakeInvestorPayouts()
+    val plans = FakeInstallmentPlans()
     val repo = ShopRepository(products, sales, purchases, partners, accounts, parties, payments, returns, expenses, distributions, shopProfile, investors, capital, investorPayouts, object : Transactor {
         override suspend fun <T> run(block: suspend () -> T): T = block()
-    }, clock = { clockValue })
+    }, clock = { clockValue }, installments = plans)
     init {
         products.onDelete = { id -> sales.rows.value = sales.rows.value.map { if (it.productId == id) it.copy(productId = null) else it } }
     }
