@@ -1,0 +1,389 @@
+{
+ "days_requested": 95,
+ "symbols": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "ZECUSDT",
+  "SOLUSDT",
+  "STRKUSDT",
+  "XRPUSDT",
+  "DOGEUSDT",
+  "HYPEUSDT",
+  "PEPEUSDT",
+  "HOMEUSDT",
+  "SOXLUSDT",
+  "INITUSDT"
+ ],
+ "notes": [],
+ "test_window_days": 61.5,
+ "assumptions": {
+  "fee_per_side": 0.0005,
+  "slippage_per_side": 0.0003,
+  "funding_per_8h": 0.0001,
+  "futures_component": "neutral (order book, open interest and funding history are not free)"
+ },
+ "scalp": {
+  "overall": {
+   "trades": 681,
+   "win_rate": 0.395,
+   "avg_r": -0.218,
+   "std_err_r": 0.049,
+   "profit_factor": 0.69,
+   "total_r": -148.3,
+   "max_drawdown_r": 158.6
+  },
+  "by_threshold": {
+   "60": {
+    "trades": 681,
+    "win_rate": 0.395,
+    "avg_r": -0.218,
+    "std_err_r": 0.049,
+    "profit_factor": 0.69,
+    "total_r": -148.3,
+    "max_drawdown_r": 158.6
+   },
+   "70": {
+    "trades": 558,
+    "win_rate": 0.398,
+    "avg_r": -0.198,
+    "std_err_r": 0.054,
+    "profit_factor": 0.71,
+    "total_r": -110.4,
+    "max_drawdown_r": 120.9
+   },
+   "80": {
+    "trades": 372,
+    "win_rate": 0.387,
+    "avg_r": -0.214,
+    "std_err_r": 0.065,
+    "profit_factor": 0.68,
+    "total_r": -79.6,
+    "max_drawdown_r": 82.6
+   }
+  },
+  "by_direction": {
+   "LONG": {
+    "trades": 281,
+    "win_rate": 0.391,
+    "avg_r": -0.248,
+    "std_err_r": 0.075,
+    "profit_factor": 0.65,
+    "total_r": -69.6,
+    "max_drawdown_r": 72.9
+   },
+   "SHORT": {
+    "trades": 400,
+    "win_rate": 0.398,
+    "avg_r": -0.197,
+    "std_err_r": 0.065,
+    "profit_factor": 0.72,
+    "total_r": -78.6,
+    "max_drawdown_r": 94.8
+   }
+  },
+  "walk_forward": {
+   "train_by_threshold": {
+    "60": {
+     "trades": 151,
+     "win_rate": 0.305,
+     "avg_r": -0.434,
+     "std_err_r": 0.098,
+     "profit_factor": 0.47,
+     "total_r": -65.6,
+     "max_drawdown_r": 70.9
+    },
+    "70": {
+     "trades": 132,
+     "win_rate": 0.288,
+     "avg_r": -0.459,
+     "std_err_r": 0.102,
+     "profit_factor": 0.44,
+     "total_r": -60.5,
+     "max_drawdown_r": 66.7
+    },
+    "80": {
+     "trades": 92,
+     "win_rate": 0.293,
+     "avg_r": -0.42,
+     "std_err_r": 0.124,
+     "profit_factor": 0.47,
+     "total_r": -38.7,
+     "max_drawdown_r": 45.0
+    }
+   },
+   "chosen_threshold": 80,
+   "out_of_sample": {
+    "trades": 280,
+    "win_rate": 0.418,
+    "avg_r": -0.146,
+    "std_err_r": 0.075,
+    "profit_factor": 0.77,
+    "total_r": -40.9,
+    "max_drawdown_r": 50.3
+   },
+   "oos_by_fold": {
+    "1": {
+     "trades": 141,
+     "win_rate": 0.418,
+     "avg_r": -0.104,
+     "std_err_r": 0.109,
+     "profit_factor": 0.83,
+     "total_r": -14.6,
+     "max_drawdown_r": 22.1
+    },
+    "2": {
+     "trades": 139,
+     "win_rate": 0.417,
+     "avg_r": -0.189,
+     "std_err_r": 0.104,
+     "profit_factor": 0.71,
+     "total_r": -26.3,
+     "max_drawdown_r": 32.9
+    }
+   }
+  }
+ },
+ "swing": {
+  "overall": {
+   "trades": 144,
+   "win_rate": 0.368,
+   "avg_r": -0.128,
+   "std_err_r": 0.101,
+   "profit_factor": 0.79,
+   "total_r": -18.4,
+   "max_drawdown_r": 22.4
+  },
+  "by_threshold": {
+   "60": {
+    "trades": 144,
+    "win_rate": 0.368,
+    "avg_r": -0.128,
+    "std_err_r": 0.101,
+    "profit_factor": 0.79,
+    "total_r": -18.4,
+    "max_drawdown_r": 22.4
+   },
+   "70": {
+    "trades": 124,
+    "win_rate": 0.387,
+    "avg_r": -0.088,
+    "std_err_r": 0.108,
+    "profit_factor": 0.85,
+    "total_r": -10.9,
+    "max_drawdown_r": 15.2
+   },
+   "80": {
+    "trades": 92,
+    "win_rate": 0.435,
+    "avg_r": 0.039,
+    "std_err_r": 0.128,
+    "profit_factor": 1.07,
+    "total_r": 3.6,
+    "max_drawdown_r": 9.4
+   }
+  },
+  "by_direction": {
+   "LONG": {
+    "trades": 25,
+    "win_rate": 0.16,
+    "avg_r": -0.611,
+    "std_err_r": 0.15,
+    "profit_factor": 0.19,
+    "total_r": -15.3,
+    "max_drawdown_r": 15.3
+   },
+   "SHORT": {
+    "trades": 119,
+    "win_rate": 0.412,
+    "avg_r": -0.026,
+    "std_err_r": 0.116,
+    "profit_factor": 0.95,
+    "total_r": -3.1,
+    "max_drawdown_r": 13.0
+   }
+  },
+  "walk_forward": {
+   "train_by_threshold": {
+    "60": {
+     "trades": 49,
+     "win_rate": 0.551,
+     "avg_r": 0.295,
+     "std_err_r": 0.179,
+     "profit_factor": 1.72,
+     "total_r": 14.5,
+     "max_drawdown_r": 4.2
+    },
+    "70": {
+     "trades": 43,
+     "win_rate": 0.581,
+     "avg_r": 0.352,
+     "std_err_r": 0.189,
+     "profit_factor": 1.92,
+     "total_r": 15.1,
+     "max_drawdown_r": 4.6
+    },
+    "80": {
+     "trades": 33,
+     "win_rate": 0.636,
+     "avg_r": 0.506,
+     "std_err_r": 0.209,
+     "profit_factor": 2.67,
+     "total_r": 16.7,
+     "max_drawdown_r": 3.1
+    }
+   },
+   "chosen_threshold": 80,
+   "out_of_sample": {
+    "trades": 59,
+    "win_rate": 0.322,
+    "avg_r": -0.223,
+    "std_err_r": 0.153,
+    "profit_factor": 0.65,
+    "total_r": -13.2,
+    "max_drawdown_r": 14.3
+   },
+   "oos_by_fold": {
+    "1": {
+     "trades": 36,
+     "win_rate": 0.417,
+     "avg_r": 0.009,
+     "std_err_r": 0.227,
+     "profit_factor": 1.02,
+     "total_r": 0.3,
+     "max_drawdown_r": 4.3
+    },
+    "2": {
+     "trades": 23,
+     "win_rate": 0.174,
+     "avg_r": -0.586,
+     "std_err_r": 0.14,
+     "profit_factor": 0.16,
+     "total_r": -13.5,
+     "max_drawdown_r": 13.5
+    }
+   }
+  }
+ },
+ "all": {
+  "overall": {
+   "trades": 825,
+   "win_rate": 0.39,
+   "avg_r": -0.202,
+   "std_err_r": 0.044,
+   "profit_factor": 0.7,
+   "total_r": -166.7,
+   "max_drawdown_r": 170.6
+  },
+  "by_threshold": {
+   "60": {
+    "trades": 825,
+    "win_rate": 0.39,
+    "avg_r": -0.202,
+    "std_err_r": 0.044,
+    "profit_factor": 0.7,
+    "total_r": -166.7,
+    "max_drawdown_r": 170.6
+   },
+   "70": {
+    "trades": 682,
+    "win_rate": 0.396,
+    "avg_r": -0.178,
+    "std_err_r": 0.048,
+    "profit_factor": 0.73,
+    "total_r": -121.4,
+    "max_drawdown_r": 126.5
+   },
+   "80": {
+    "trades": 464,
+    "win_rate": 0.397,
+    "avg_r": -0.164,
+    "std_err_r": 0.058,
+    "profit_factor": 0.75,
+    "total_r": -76.1,
+    "max_drawdown_r": 78.9
+   }
+  },
+  "by_direction": {
+   "LONG": {
+    "trades": 306,
+    "win_rate": 0.373,
+    "avg_r": -0.278,
+    "std_err_r": 0.07,
+    "profit_factor": 0.61,
+    "total_r": -84.9,
+    "max_drawdown_r": 87.2
+   },
+   "SHORT": {
+    "trades": 519,
+    "win_rate": 0.401,
+    "avg_r": -0.158,
+    "std_err_r": 0.057,
+    "profit_factor": 0.76,
+    "total_r": -81.8,
+    "max_drawdown_r": 96.2
+   }
+  },
+  "walk_forward": {
+   "train_by_threshold": {
+    "60": {
+     "trades": 200,
+     "win_rate": 0.365,
+     "avg_r": -0.255,
+     "std_err_r": 0.088,
+     "profit_factor": 0.64,
+     "total_r": -51.1,
+     "max_drawdown_r": 56.2
+    },
+    "70": {
+     "trades": 175,
+     "win_rate": 0.36,
+     "avg_r": -0.259,
+     "std_err_r": 0.094,
+     "profit_factor": 0.64,
+     "total_r": -45.4,
+     "max_drawdown_r": 51.3
+    },
+    "80": {
+     "trades": 125,
+     "win_rate": 0.384,
+     "avg_r": -0.176,
+     "std_err_r": 0.113,
+     "profit_factor": 0.74,
+     "total_r": -22.0,
+     "max_drawdown_r": 30.3
+    }
+   },
+   "chosen_threshold": 80,
+   "out_of_sample": {
+    "trades": 339,
+    "win_rate": 0.401,
+    "avg_r": -0.16,
+    "std_err_r": 0.068,
+    "profit_factor": 0.75,
+    "total_r": -54.1,
+    "max_drawdown_r": 57.4
+   },
+   "oos_by_fold": {
+    "1": {
+     "trades": 177,
+     "win_rate": 0.418,
+     "avg_r": -0.081,
+     "std_err_r": 0.098,
+     "profit_factor": 0.87,
+     "total_r": -14.3,
+     "max_drawdown_r": 22.6
+    },
+    "2": {
+     "trades": 162,
+     "win_rate": 0.383,
+     "avg_r": -0.246,
+     "std_err_r": 0.092,
+     "profit_factor": 0.63,
+     "total_r": -39.8,
+     "max_drawdown_r": 40.5
+    }
+   }
+  }
+ },
+ "runtime_s": 881
+}
