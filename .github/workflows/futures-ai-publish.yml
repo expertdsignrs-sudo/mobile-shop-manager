@@ -1,0 +1,45 @@
+name: futures-ai-publish
+# Every 15 minutes: pull public OKX market data, build scanner.json (market facts only, no trade instructions)
+# and publish it as the only file on the orphan branch `scanner-data`, which the knowlixa.com page reads.
+# No secrets are used. The job only uses the built-in GITHUB_TOKEN to update that one data branch.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: futures-ai-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r futures-ai/requirements.txt
+      - name: Build snapshot
+        working-directory: futures-ai
+        run: |
+          python scripts/run_snapshot.py "$RUNNER_TEMP/scanner.json"
+          python - <<'PY'
+          import json, os, sys
+          p = json.load(open(os.environ["RUNNER_TEMP"] + "/scanner.json"))
+          if p["coins"] < 30:
+              sys.exit("too few coins (%d): not publishing" % p["coins"])
+          PY
+      - name: Publish to scanner-data branch
+        run: |
+          git config user.name "knowlixa-scanner"
+          git config user.email "scanner@users.noreply.github.com"
+          git checkout --orphan scanner-data
+          git rm -rf -q --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp "$RUNNER_TEMP/scanner.json" scanner.json
+          printf 'Generated market snapshot for knowlixa.com/futures-ai. Information only, not financial advice.\n' > README.txt
+          git add scanner.json README.txt
+          git commit -q -m "scanner snapshot $(date -u +%FT%TZ)"
+          git push --force origin scanner-data
