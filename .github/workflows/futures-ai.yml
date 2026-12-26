@@ -6,6 +6,11 @@ on:
     branches: [futures-ai]
     paths: ['futures-ai/**', '.github/workflows/futures-ai.yml']
   workflow_dispatch:
+    inputs:
+      backtest:
+        description: 'Also run the historical backtest (slow)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -14,6 +19,7 @@ jobs:
     defaults:
       run:
         working-directory: futures-ai
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +35,9 @@ jobs:
           python scripts/run_scan.py signals.json | tee scan1.txt
           sleep 120
           python scripts/run_scan.py signals.json signals.json | tee scan2.txt
+      - name: Backtest on real OKX history
+        if: github.event_name == 'workflow_dispatch' && inputs.backtest
+        run: python scripts/run_backtest.py 95 12 backtest.json | tee backtest.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -38,3 +47,4 @@ jobs:
             futures-ai/scan1.txt
             futures-ai/scan2.txt
             futures-ai/signals.json
+            futures-ai/backtest.json
