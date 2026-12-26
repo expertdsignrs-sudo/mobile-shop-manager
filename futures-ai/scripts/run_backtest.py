@@ -12,6 +12,11 @@ from kxfutures.history import download_5m  # noqa: E402
 from kxfutures.market import DataError  # noqa: E402
 from kxfutures.okx import OkxExchange  # noqa: E402
 
+import os  # noqa: E402
+
+if os.environ.get("NO_COSTS") == "1":   # diagnostic only: shows how much of the result is trading costs
+    bt.FEE = bt.SLIP = bt.FUNDING_PER_8H = 0.0
+
 WARMUP_DAYS = 35
 DAY = 86_400_000
 
@@ -59,7 +64,7 @@ def main():
     t_end = min(m[1] for m in starts)
     trades = [t for t in trades if t_start <= t.opened <= t_end]
     report = {"days_requested": days, "symbols": used, "notes": notes,
-              "test_window_days": round((t_end - t_start) / DAY, 1), "assumptions": {
+              "test_window_days": round((t_end - t_start) / DAY, 1), "no_costs_diagnostic": os.environ.get("NO_COSTS") == "1", "assumptions": {
                   "fee_per_side": bt.FEE, "slippage_per_side": bt.SLIP, "funding_per_8h": bt.FUNDING_PER_8H,
                   "futures_component": "neutral (order book, open interest and funding history are not free)"}}
     for mode in ("scalp", "swing", "all"):
