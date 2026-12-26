@@ -1,9 +1,9 @@
 {
-  "versionCode": 72,
-  "versionName": "1.7.0",
-  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.7.0/MobileShopManager-1.7.0.apk",
-  "sha256": "03dbf4476dd2fa303b8f30a885ef35b2b0a14b02b97e41251469b7a20419a7f6",
-  "releaseNotes": "Automatic daily backup to a folder you choose (optional password, keep 3/7/14/30 backups). Signing key rotated.",
+  "versionCode": 74,
+  "versionName": "1.8.0",
+  "apkDownloadUrl": "https://github.com/expertdsignrs-sudo/mobile-shop-manager/releases/download/v1.8.0/MobileShopManager-1.8.0.apk",
+  "sha256": "21f10c26983db782f96ee656c82818f2689496638349efc13301b9dff3c6c0df",
+  "releaseNotes": "Instalment sales: sell a phone on instalments with a down payment, months and first due date. See who is late or due today, receive instalments, and send WhatsApp reminders and receipts in Urdu or English. Plans are included in backups. Your existing shop data is kept.",
   "minimumSupportedVersion": 1,
   "forceUpdate": false
 }
