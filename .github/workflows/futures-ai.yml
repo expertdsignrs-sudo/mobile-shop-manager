@@ -1,0 +1,31 @@
+name: futures-ai
+# Tests plus a live OKX data check. Runs only when this branch or the futures-ai folder changes, or by hand.
+# No schedule is set: scheduled scanning is added only after the owner approves deployment.
+on:
+  push:
+    branches: [futures-ai]
+    paths: ['futures-ai/**', '.github/workflows/futures-ai.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: futures-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Live OKX data check
+        run: python scripts/live_check.py | tee live_check.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-check
+          path: futures-ai/live_check.txt
