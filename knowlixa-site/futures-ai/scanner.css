@@ -1,0 +1,17 @@
+.fx{padding-top:32px;padding-bottom:56px}.fx .kicker{color:var(--gold,#b8923a);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;margin:0}
+.fx-note{border-left:4px solid var(--gold,#b8923a);background:rgba(184,146,58,.1);padding:12px 14px;border-radius:6px;margin:16px 0}
+.fx section{padding:0;min-height:0}.fx-status{margin:12px 0;font-size:.95rem;opacity:.85}
+.fx-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.fx-card{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:12px}.fx-card b{display:block;font-size:1.4rem}.fx-card span{font-size:.82rem;opacity:.8}
+.fx-controls{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.fx-controls label{display:flex;flex-direction:column;font-size:.85rem;gap:4px}
+.fx-controls select,.fx-controls input{min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit;font:inherit}
+.fx-tablewrap{overflow-x:auto;border:1px solid rgba(128,128,128,.3);border-radius:10px}
+.fx-table{border-collapse:collapse;width:100%;min-width:860px;font-size:.9rem}.fx-table th,.fx-table td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.2)}
+.fx-table th:first-child,.fx-table td:first-child,.fx-table th:last-child,.fx-table td:last-child{text-align:left}
+.fx-table th{position:sticky;top:0;background:var(--bg,#fff);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.fx-up{color:#12805c}.fx-down{color:#c0392b}.fx-mixed{opacity:.7}
+.fx-flag{display:inline-block;margin:0 4px 2px 0;padding:1px 7px;border-radius:999px;border:1px solid var(--gold,#b8923a);font-size:.72rem}
+.fx-empty{padding:16px;opacity:.8}.fx-explain{margin-top:32px;max-width:760px}.fx-explain li{margin:8px 0}
+@media (prefers-color-scheme:dark){.fx-table th{background:#09111F}.fx-up{color:#4cd6a0}.fx-down{color:#ff8b7e}}
+:root[data-theme=dark] .fx-table th{background:#09111F}:root[data-theme=dark] .fx-up{color:#4cd6a0}:root[data-theme=dark] .fx-down{color:#ff8b7e}
+:root[data-theme=light] .fx-table th{background:#fff}:root[data-theme=light] .fx-up{color:#12805c}:root[data-theme=light] .fx-down{color:#c0392b}

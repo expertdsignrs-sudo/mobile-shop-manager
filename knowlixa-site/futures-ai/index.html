@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.className="js"</script>
+<script src="/theme.js"></script>
+<title>Crypto Futures Market Scanner | Knowlixa</title>
+<meta name="description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals.">
+<meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#09111F" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://knowlixa.com/futures-ai/">
+<link rel="alternate" type="text/markdown" href="/index.md">
+<link rel="describedby" type="text/plain" href="/llms.txt">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Crypto Futures Market Scanner | Knowlixa"><meta property="og:description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta property="og:url" content="https://knowlixa.com/futures-ai/"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Crypto Futures Market Scanner | Knowlixa"><meta name="twitter:description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/futures-ai/scanner.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript><div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">K</span>Knowlixa</a><button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button><div class="nv-panel" id="nv-panel" role="navigation" aria-label="Main"><ul class="nv-links"><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-tools">Tools<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-tools"><li><a href="/tools/imei-checker/"><strong>IMEI Checker</strong><span>Validate an IMEI, then check PTA status</span></a></li><li><a href="/tools/pta-tax-guide/"><strong>PTA Tax Guide</strong><span>Reported duty changes, with sources</span></a></li><li><a href="/tools/profit-margin-calculator/"><strong>Profit Calculator</strong><span>Profit, margin and partner share</span></a></li><li><a href="/tools/" class="nv-all"><strong>All tools</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-apps">Apps<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-apps"><li><a href="/apps/mobile-shop-manager/"><strong>Mobile Shop Manager</strong><span>Stock, sales and ledgers for phone shops</span></a></li><li><a href="/apps/" class="nv-all"><strong>All apps</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-market">Marketplace<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-market"><li><a href="/phones/"><strong>Knowlixa Phones</strong><span>Buy and sell mobile phones</span></a></li><li><a href="/phones/browse/"><strong>Browse Phones</strong><span>Search by brand, price and city</span></a></li><li><a href="/phones/sell/"><strong>Sell Your Phone</strong><span>List your phone for free</span></a></li><li><a href="/phones/my/"><strong>My Listings</strong><span>Manage your listings</span></a></li><li><a href="/sell/"><strong>Sell to our shop</strong><span>Get an offer from Mobile Zone</span></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-insights">Insights<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-insights"><li><a href="/blog/"><strong>Blog</strong><span>Articles for phone buyers and shop owners</span></a></li><li><a href="/questions.html"><strong>FAQs</strong><span>Plain answers about the app</span></a></li></ul></li><li class="nv-item"><a class="nv-link" href="/about.html">About</a></li><li class="nv-item"><a class="nv-link" href="/contact.html">Contact</a></li></ul><div class="nv-cta-wrap"><button type="button" class="nv-theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg class="t-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><a class="nv-cta" href="/apps/mobile-shop-manager/#download"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download App</a></div></div></div><script src="/nav.js" defer></script></div>
+<main>
+
+<div class="wrap fx">
+ <p class="kicker">Market scanner</p>
+ <h1>Crypto Futures Market Scanner</h1>
+ <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. Updated every few minutes.</p>
+ <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
+ <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
+ <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
+ <section class="fx-controls" aria-label="Filters">
+  <label>Show <select id="fx-filter"><option value="all">All coins</option><option value="flagged">Flagged by a scanner</option><option value="PUMP">Pumping</option><option value="DUMP">Dumping</option><option value="BREAKOUT">Breaking out</option><option value="BREAKDOWN">Breaking down</option><option value="REVERSAL">Possible reversal</option><option value="VOLUME">Volume surge</option><option value="ALTCOIN">Altcoin movers</option></select></label>
+  <label>Sort by <select id="fx-sort"><option value="volume24h">24h volume</option><option value="change24h">24h change (high first)</option><option value="change24h-asc">24h change (low first)</option><option value="rvol">Relative volume</option><option value="adx">Trend strength (ADX)</option><option value="rsi">RSI</option><option value="funding_pct">Funding rate</option></select></label>
+  <label>Search <input id="fx-search" type="search" placeholder="BTC, SOL..." autocomplete="off"></label>
+ </section>
+ <div class="fx-tablewrap"><table class="fx-table" id="fx-table" aria-live="polite">
+  <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
+  <tbody></tbody></table></div>
+ <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
+ <section class="fx-explain">
+  <h2>How to read this page</h2>
+  <ul>
+   <li><strong>Relative volume</strong> compares the latest 15 minutes with the average of the 20 before. 3x means three times the usual trading.</li>
+   <li><strong>Trend 1h / 4h</strong> is up when price and the 20 and 50 period averages are lined up above, down when lined up below, mixed otherwise.</li>
+   <li><strong>RSI</strong> above 70 or below 30 means a move has been stretched. It does not say the move will reverse.</li>
+   <li><strong>ADX</strong> above 25 means the trend is strong, in either direction.</li>
+   <li><strong>Funding</strong> is paid between longs and shorts every few hours. A high positive number means many traders are long.</li>
+   <li><strong>Flags</strong> mark unusual activity, such as a 24h move of 8% or more, a close above the last 20-candle high, or a volume surge. A flag is something to look at, not a reason to trade.</li>
+  </ul>
+  <p>Data comes from OKX public market data. Prices can change within seconds, so numbers here may already be out of date. Nothing on this page is advice.</p>
+ </section>
+</div>
+
+</main>
+<footer class="site-footer"><div class="wrap foot"><div><strong class="foot-brand">Knowlixa</strong><br>Smart tools. Powerful apps. One platform. Made by Ghulam Fareed in Arifwala, Pakistan.<br><a href="tel:+923151053057">0315 1053057</a> &middot; <a href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager.">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div><nav aria-label="Footer"><a href="/tools/">Tools</a><a href="/apps/">Apps</a><a href="/apps/mobile-shop-manager/">Mobile Shop Manager</a><a href="/apps/mobile-shop-manager/#download">Download</a><a href="/phones/">Marketplace</a><a href="/phones/browse/">Browse Phones</a><a href="/phones/sell/">Sell Phone</a><a href="/blog/">Blog</a><a href="/questions.html">FAQs</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/llms.txt">llms.txt</a></nav></div></footer>
+<script src="/futures-ai/scanner.js" defer></script>
+</body>
+</html>
