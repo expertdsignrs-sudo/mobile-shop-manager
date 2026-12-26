@@ -24,8 +24,17 @@ jobs:
         run: python -m pytest -q
       - name: Live OKX data check
         run: python scripts/live_check.py | tee live_check.txt
+      - name: Real scan (two passes, second one exercises the lifecycle)
+        run: |
+          python scripts/run_scan.py signals.json | tee scan1.txt
+          sleep 120
+          python scripts/run_scan.py signals.json signals.json | tee scan2.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-check
-          path: futures-ai/live_check.txt
+          path: |
+            futures-ai/live_check.txt
+            futures-ai/scan1.txt
+            futures-ai/scan2.txt
+            futures-ai/signals.json
