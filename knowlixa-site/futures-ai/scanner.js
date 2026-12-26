@@ -1,6 +1,6 @@
 (function(){
-// Where the scanner publishes its data. Until the owner approves going live this reads the sample file next to the page.
-var DATA_URL = (window.FX_DATA_URL) || 'scanner.json';
+// The scanner job refreshes this file every 15 minutes (GitHub Actions, free). It is market facts only.
+var DATA_URL = (window.FX_DATA_URL) || 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
 var rows = [], payload = null;
 var $ = function(id){return document.getElementById(id)};
 var esc = function(s){var d=document.createElement('div');d.textContent=String(s);return d.innerHTML};
