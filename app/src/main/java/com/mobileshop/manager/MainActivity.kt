@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Hide the app contents in the recent-apps list and block screenshots of money screens.
-        window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        // DEMO BUILD: screenshots allowed. This branch is never released.
         val app = application as ShopApp
         lock = app.lock
         setContent {
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                             com.mobileshop.manager.ui.components.LocalReadOnly provides app.account.readOnly
                         ) {
                             AppNav(app.repository, lock, app.backupPrefs, app.updates, app.account)
-                            UpdateDialogHost(app.updates)
+                            
                             if (app.account.signInOpen) {
                                 GateBox { AccountGateScreen(app.account, onCancel = { app.account.dismissSignIn() }) }
                             }

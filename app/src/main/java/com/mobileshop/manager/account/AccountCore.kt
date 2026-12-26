@@ -16,7 +16,7 @@ object AccountConfig {
      * When true the app asks for an account approved on knowlixa.com. The service is deployed (admin panel
      * verified live). Set to false only to ship a build that must open without any account.
      */
-    const val REQUIRED = true
+    const val REQUIRED = false
 
     const val API_URL = "https://knowlixa.com/api/"
     const val LOGIN_URL = API_URL + "?a=login"
