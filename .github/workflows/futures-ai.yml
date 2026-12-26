@@ -30,6 +30,8 @@ jobs:
         run: python -m pytest -q
       - name: Live OKX data check
         run: python scripts/live_check.py | tee live_check.txt
+      - name: Market snapshot for the page
+        run: python scripts/run_snapshot.py scanner.json | tee snapshot.txt
       - name: Real scan (two passes, second one exercises the lifecycle)
         run: |
           python scripts/run_scan.py signals.json | tee scan1.txt
@@ -48,6 +50,8 @@ jobs:
             futures-ai/live_check.txt
             futures-ai/scan1.txt
             futures-ai/scan2.txt
+            futures-ai/scanner.json
+            futures-ai/snapshot.txt
             futures-ai/signals.json
             futures-ai/backtest.json
             futures-ai/backtest_nocost.json
