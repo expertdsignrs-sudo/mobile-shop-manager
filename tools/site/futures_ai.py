@@ -11,7 +11,7 @@ BODY = """
  <p class="kicker">Market scanner</p>
  <h1>Crypto Futures Market Scanner</h1>
  <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. Updated every few minutes.</p>
- <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
+ <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We research trading ideas, but none has passed our testing, so this page shows no signals. See Research status below.</p>
  <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
  <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
  <section class="fx-controls" aria-label="Filters">
@@ -23,6 +23,15 @@ BODY = """
   <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
   <tbody></tbody></table></div>
  <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
+ <section class="fx-explain fx-research">
+  <h2>Research status</h2>
+  <p>We tested our own LONG/SHORT trading ideas on free OKX history, with fees, slippage and funding costs included. We set the pass rules in writing before running each test and kept a final block of data unseen until the end.</p>
+  <ul>
+   <li>Our first two versions did not make money after costs.</li>
+   <li>The third (swing trades in coins stronger or weaker than Bitcoin) looked good on two test periods, partly because the market was falling. On the final unseen period it lost money and failed our rules.</li>
+  </ul>
+  <p>So this page shows market information only. It gives no entries, stop-losses, targets or buy/sell signals, and we do not claim any strategy is profitable. We do not trade, connect to exchange accounts or place orders. Past results do not predict future results.</p>
+ </section>
  <section class="fx-explain">
   <h2>How to read this page</h2>
   <ul>
