@@ -1,0 +1,165 @@
+{
+ "period": "final",
+ "window_days": 35.5,
+ "window_ms": [
+  1795282200000,
+  1798348800000
+ ],
+ "alt_coins": 48,
+ "preregistration": "docs/STRATEGY_V2_PREREGISTRATION.md",
+ "v2": {
+  "overall": {
+   "trades": 188,
+   "win_rate": 0.372,
+   "avg_r": -0.142,
+   "se_r": 0.089,
+   "ci95_r": [
+    -0.316,
+    0.032
+   ],
+   "profit_factor": 0.78,
+   "total_r": -26.7,
+   "max_drawdown_r": 35.6,
+   "gross_avg_r": -0.086,
+   "avg_fee_r": 0.025,
+   "avg_slip_r": 0.029,
+   "avg_funding_r": 0.001,
+   "avg_mfe_r": 1.3,
+   "avg_mae_r": -0.86,
+   "avg_stop_pct": 4.58,
+   "avg_hold_hours": 40.8
+  },
+  "by_side": {
+   "LONG": {
+    "trades": 32,
+    "win_rate": 0.344,
+    "avg_r": -0.15,
+    "se_r": 0.183,
+    "ci95_r": [
+     -0.509,
+     0.208
+    ],
+    "profit_factor": 0.71,
+    "total_r": -4.8,
+    "max_drawdown_r": 7.8,
+    "gross_avg_r": -0.113,
+    "avg_fee_r": 0.017,
+    "avg_slip_r": 0.02,
+    "avg_funding_r": 0.001,
+    "avg_mfe_r": 0.93,
+    "avg_mae_r": -0.76,
+    "avg_stop_pct": 6.52,
+    "avg_hold_hours": 28.3
+   },
+   "SHORT": {
+    "trades": 156,
+    "win_rate": 0.378,
+    "avg_r": -0.14,
+    "se_r": 0.101,
+    "ci95_r": [
+     -0.337,
+     0.057
+    ],
+    "profit_factor": 0.79,
+    "total_r": -21.8,
+    "max_drawdown_r": 30.1,
+    "gross_avg_r": -0.081,
+    "avg_fee_r": 0.027,
+    "avg_slip_r": 0.031,
+    "avg_funding_r": 0.001,
+    "avg_mfe_r": 1.38,
+    "avg_mae_r": -0.88,
+    "avg_stop_pct": 4.18,
+    "avg_hold_hours": 43.4
+   }
+  },
+  "portfolio": {
+   "taken": 52,
+   "skipped": 136,
+   "skip_reasons": {
+    "open_risk": 113,
+    "daily_loss": 0,
+    "loss_streak": 23
+   },
+   "return_pct": -4.52,
+   "max_drawdown_pct": 5.81
+  },
+  "top3_coins_by_total_r": [
+   "CRVUSDT",
+   "TRUMPUSDT",
+   "LINKUSDT"
+  ],
+  "avg_r_without_top3_coins": -0.207,
+  "avg_r_double_slippage": -0.171,
+  "coins_traded": 45
+ },
+ "baselines": {
+  "matched_random_timing": {
+   "draws": 20,
+   "draw_avgs": [
+    0.0093,
+    0.1478,
+    0.026,
+    0.1154,
+    0.2683,
+    0.2882,
+    0.1101,
+    -0.0046,
+    -0.1051,
+    0.2249,
+    -0.0675,
+    -0.0491,
+    0.0743,
+    0.0592,
+    0.1179,
+    0.1847,
+    -0.009,
+    0.0669,
+    0.0016,
+    -0.0206
+   ],
+   "mean": 0.072,
+   "p5_p50_p90_p95": [
+    -0.069,
+    0.063,
+    0.229,
+    0.269
+   ]
+  },
+  "v1_swing_same_coins": {
+   "trades": 486,
+   "win_rate": 0.385,
+   "avg_r": -0.117,
+   "se_r": 0.056,
+   "ci95_r": [
+    -0.227,
+    -0.006
+   ],
+   "profit_factor": 0.82,
+   "total_r": -56.7,
+   "max_drawdown_r": 63.4,
+   "gross_avg_r": -0.06,
+   "avg_fee_r": 0.026,
+   "avg_slip_r": 0.03,
+   "avg_funding_r": 0.0,
+   "avg_mfe_r": 1.35,
+   "avg_mae_r": -0.86,
+   "avg_stop_pct": 4.66,
+   "avg_hold_hours": 37.2
+  },
+  "always_long_random_times": {
+   "mean_of_avg_r": -0.009
+  },
+  "always_short_random_times": {
+   "mean_of_avg_r": -0.1
+  }
+ },
+ "gates": {
+  "n_at_least_50": true,
+  "net_avg_r_above_0": false,
+  "above_90th_pct_of_matched_baseline": false,
+  "portfolio_return_positive_and_drawdown_under_10pct": false
+ },
+ "verdict": "FAIL",
+ "note": "Per-trade list not preserved; summary statistics as printed in CI run 52096713222."
+}
