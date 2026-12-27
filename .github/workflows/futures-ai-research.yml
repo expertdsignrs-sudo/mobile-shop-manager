@@ -1,6 +1,9 @@
 name: futures-ai-research
 # Strategy V1 research. Manual only. Uses free public OKX data. Never trades, never touches the website.
 on:
+  push:
+    branches: [futures-ai-research]
+    paths: ['.github/workflows/futures-ai-research.yml']
   workflow_dispatch:
     inputs:
       download:
@@ -21,7 +24,8 @@ permissions:
   actions: read
 jobs:
   plan:
-    if: inputs.download
+    # on a push it only runs when the commit message contains [run research]; it then downloads fresh data and uses dev
+    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[run research]')) || (github.event_name != 'push' && inputs.download)
     runs-on: ubuntu-latest
     outputs:
       symbols: ${{ steps.p.outputs.symbols }}
@@ -62,7 +66,7 @@ jobs:
           retention-days: 30
   research:
     needs: [plan, download]
-    if: always() && (needs.download.result == 'success' || needs.download.result == 'skipped')
+    if: always() && (needs.download.result == 'success' || (needs.download.result == 'skipped' && github.event_name != 'push')) && (github.event_name != 'push' || contains(github.event.head_commit.message, '[run research]'))
     runs-on: ubuntu-latest
     timeout-minutes: 180
     defaults:
@@ -79,7 +83,7 @@ jobs:
           pattern: data-shard-*
           merge-multiple: true
           path: futures-ai/data
-          run-id: ${{ inputs.download && github.run_id || inputs.data_run_id }}
+          run-id: ${{ (github.event_name == 'push' || inputs.download) && github.run_id || inputs.data_run_id }}
           github-token: ${{ github.token }}
       - name: Data quality summary
         run: |
@@ -88,9 +92,9 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q
       - name: Evaluate V1 and baselines
-        run: python scripts/research_run.py data ${{ inputs.period }} result_${{ inputs.period }}.json | tee result_${{ inputs.period }}.txt
+        run: python scripts/research_run.py data ${{ inputs.period || 'dev' }} result_${{ inputs.period || 'dev' }}.json | tee result_${{ inputs.period || 'dev' }}.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: result-${{ inputs.period }}
+          name: result-${{ inputs.period || 'dev' }}
           path: |
-            futures-ai/result_${{ inputs.period }}.json
+            futures-ai/result_${{ inputs.period || 'dev' }}.json
