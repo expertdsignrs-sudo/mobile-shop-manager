@@ -1,0 +1,50 @@
+name: futures-ai-v2
+# Strategy V2 (swing + BTC relative strength) staged evaluation. Pre-registered in futures-ai/docs/STRATEGY_V2_PREREGISTRATION.md.
+# Runs only when a commit message contains [run v2 dev], [run v2 val] or [run v2 final]. Reuses cached data. Never trades, never touches the website.
+on:
+  push:
+    branches: [futures-ai-research]
+permissions:
+  contents: read
+  actions: read
+env:
+  DATA_RUN_ID: '52062631971'
+jobs:
+  v2:
+    if: contains(github.event.head_commit.message, '[run v2 ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+        working-directory: futures-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: data-shard-*
+          merge-multiple: true
+          path: futures-ai/data
+          run-id: ${{ env.DATA_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Evaluate V2
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$MSG" == *"[run v2 final]"* ]]; then P=final; elif [[ "$MSG" == *"[run v2 val]"* ]]; then P=val; else P=dev; fi
+          mkdir -p results/v2
+          python scripts/research_v2.py data $P v2_$P.json | tee v2_$P.txt
+          echo "=====FULL-JSON-BEGIN====="
+          python -c "import json;print(json.dumps(json.load(open('v2_$P.json'))))"
+          echo "=====FULL-JSON-END====="
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-result
+          path: futures-ai/v2_*.json
