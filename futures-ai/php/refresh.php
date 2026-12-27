@@ -87,6 +87,21 @@ function ema_last(array $x, int $n): float {
     for ($i = $n; $i < $len; $i++) $o = $x[$i] * $k + $o * (1 - $k);
     return $o;
 }
+function ema_series(array $x, int $n): array {
+    $len = count($x); $out = array_fill(0, $len, NAN);
+    if ($n < 1 || $len < $n) return $out;
+    $k = 2.0 / ($n + 1); $out[$n - 1] = array_sum(array_slice($x, 0, $n)) / $n;
+    for ($i = $n; $i < $len; $i++) $out[$i] = $x[$i] * $k + $out[$i - 1] * (1 - $k);
+    return $out;
+}
+function macd_hist_last(array $c): float {   // MACD(12,26,9) histogram, last value
+    $f = ema_series($c, 12); $s = ema_series($c, 26); $line = [];
+    foreach ($f as $i => $v) $line[] = $v - $s[$i];
+    $first = null; foreach ($line as $i => $v) if (!is_nan($v)) { $first = $i; break; }
+    if ($first === null || count($line) - $first < 9) return NAN;
+    $sig = ema_series(array_slice($line, $first), 9);
+    return $line[count($line) - 1] - $sig[count($sig) - 1];
+}
 function rma(array $x, int $n): array {   // returns array with NAN for warm-up
     $len = count($x); $out = array_fill(0, $len, NAN);
     if ($len < $n) return $out;
@@ -156,7 +171,7 @@ function features(array $c): array {
     $ev = $events ? [$n - 1 - end($events)[0], end($events)[1], end($events)[2]] : null;
     $atr = atr_last($c['h'], $c['l'], $c['c']);
     return ['close' => $c['c'][$n - 1], 'ema20' => ema_last($c['c'], 20), 'ema50' => ema_last($c['c'], 50), 'rsi' => rsi_last($c['c']),
-        'adx' => adx_last($c['h'], $c['l'], $c['c']), 'atr' => $atr, 'rvol' => rvol_last($c['v']), 'structure' => strtolower($trend),
+        'adx' => adx_last($c['h'], $c['l'], $c['c']), 'atr' => $atr, 'rvol' => rvol_last($c['v']), 'macd_hist' => macd_hist_last($c['c']), 'structure' => strtolower($trend),
         'last_event' => $ev, 'n' => $n, 'high' => $c['h'], 'low' => $c['l'], 'closes' => $c['c']];
 }
 function trend_of(array $f): string {
@@ -215,7 +230,15 @@ function pick_symbols(array $tickers, int $top_n, int $movers): array {
     return $out;
 }
 
+function pct_change(array $c, int $bars): ?float {
+    $n = count($c);
+    return ($n > $bars && $c[$n - 1 - $bars] > 0) ? round(($c[$n - 1] / $c[$n - 1 - $bars] - 1) * 100, 2) : null;
+}
+$KX_CANDLES = [];   // symbol => tf => candle arrays (written next to scanner.json for the charts)
+
 function build(int $now, int $top_n = 60): array {
+    global $KX_CANDLES;
+    $KX_CANDLES = [];
     $tickers = [];
     foreach (http_json('/api/v5/market/tickers', ['instType' => 'SWAP']) as $r) {
         if (!str_ends_with($r['instId'], '-USDT-SWAP')) continue;
@@ -232,6 +255,7 @@ function build(int $now, int $top_n = 60): array {
                 $c = parse_candles(http_json('/api/v5/market/candles', ['bar' => BAR[$tf], 'instId' => $t['id'], 'limit' => '300']));
                 validate_candles($c, $tf, $now, 210);
                 $f[$tf] = features($c);
+                $KX_CANDLES[$sym][$tf] = $c;
             }
             $book = http_json('/api/v5/market/books', ['instId' => $t['id'], 'sz' => '5']);
             $ask = (float)$book[0]['asks'][0][0]; $bid = (float)$book[0]['bids'][0][0];
@@ -247,7 +271,10 @@ function build(int $now, int $top_n = 60): array {
             'atr_pct' => round($f['1h']['atr'] / $f['1h']['close'] * 100, 2),
             'trend_1h' => trend_of($f['1h']), 'trend_4h' => trend_of($f['4h']), 'structure_1h' => $f['1h']['structure'],
             'funding_pct' => $funding !== null ? round($funding * 100, 4) : null, 'spread_pct' => round($spread, 4),
-            'flags' => array_column($hits, 0), 'flag_notes' => (object)array_column($hits, 1, 0)];
+            'flags' => array_column($hits, 0), 'flag_notes' => (object)array_column($hits, 1, 0),
+            'chg_1h' => pct_change($f['15m']['closes'], 4), 'chg_4h' => pct_change($f['1h']['closes'], 4), 'chg_7d' => pct_change($f['4h']['closes'], 42),
+            'trend_15m' => trend_of($f['15m']), 'macd_1h' => is_nan($f['1h']['macd_hist']) ? null : ($f['1h']['macd_hist'] > 0 ? 'bullish' : 'bearish'),
+            'macd_hist_pct' => is_nan($f['1h']['macd_hist']) ? null : round($f['1h']['macd_hist'] / $f['1h']['close'] * 100, 4)];
     }
     $tr = array_column($rows, 'trend_4h'); $cnt = array_count_values($tr);
     return ['generated_at' => $now, 'exchange' => 'okx', 'coins' => count($rows), 'skipped' => $skipped, 'notice' => NOTICE,
@@ -255,6 +282,21 @@ function build(int $now, int $top_n = 60): array {
             'advancers_24h' => count(array_filter($rows, fn($r) => ($r['change24h'] ?? 0) > 0)),
             'decliners_24h' => count(array_filter($rows, fn($r) => ($r['change24h'] ?? 0) < 0))],
         'rows' => $rows];
+}
+
+function write_candles(string $dir, int $now): int {
+    global $KX_CANDLES;
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new DataError('cannot create candle folder');
+    $n = 0;
+    foreach ($KX_CANDLES as $sym => $tfs) foreach ($tfs as $tf => $c) {
+        $rows = [];
+        foreach ($c['ts'] as $i => $t) $rows[] = [$t, $c['o'][$i], $c['h'][$i], $c['l'][$i], $c['c'][$i], round($c['v'][$i], 4)];
+        $json = json_encode(['symbol' => $sym, 'tf' => $tf, 'generated_at' => $now, 'candles' => $rows], JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
+        $f = "$dir/$sym-$tf.json";
+        if (file_put_contents("$f.tmp", $json) === false || !rename("$f.tmp", $f)) throw new DataError("cannot write $f");
+        $n++;
+    }
+    return $n;
 }
 
 // ---------------- main ----------------
@@ -280,9 +322,10 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
             if ($p['coins'] < MIN_COINS_TO_PUBLISH) throw new DataError("only {$p['coins']} coins usable (need " . MIN_COINS_TO_PUBLISH . "); old file kept");
             $json = json_encode($p, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
             if (json_decode($json) === null) throw new DataError('invalid json');
+            $nc = write_candles(dirname($out) . '/candles', $now);   // charts first, so scanner.json never points at missing data
             $tmp = $out . '.tmp';
             if (file_put_contents($tmp, $json) === false || !rename($tmp, $out)) throw new DataError('could not write output; old file kept');
-            logline($log, "OK try=$try coins={$p['coins']} skipped={$p['skipped']} generated_at={$p['generated_at']}");
+            logline($log, "OK try=$try candle_files=$nc coins={$p['coins']} skipped={$p['skipped']} generated_at={$p['generated_at']}");
             if ($state_file) file_put_contents($state_file, json_encode(['last_success_ms' => $now, 'consecutive_failures' => 0]));
             exit(0);
         } catch (Throwable $e) {

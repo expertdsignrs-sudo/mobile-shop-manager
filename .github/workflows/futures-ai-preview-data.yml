@@ -1,0 +1,36 @@
+name: futures-ai-preview-data
+# Captures one real OKX snapshot (scanner.json + candle files) with the same PHP script that runs on the website cron,
+# and stores it on the data branch `preview-data` so the upgraded page can be previewed with real market data.
+# Runs only when a commit message contains [preview data]. Public OKX data, no keys, no trading.
+on:
+  push:
+    branches: [futures-ai-platform-data]
+permissions:
+  contents: write
+jobs:
+  capture:
+    if: contains(github.event.head_commit.message, '[preview data]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, json
+      - name: Refresh (same script as the website cron)
+        run: |
+          mkdir -p out
+          php futures-ai/php/refresh.php out/scanner.json out/refresh.log
+          cat out/refresh.log
+          ls out/candles | wc -l
+          du -sh out
+      - name: Publish to preview-data
+        run: |
+          cd out
+          git init -q -b preview-data
+          git config user.name "futures-ai-preview"
+          git config user.email "noreply@github.com"
+          git add -A
+          git commit -q -m "Real OKX snapshot for preview"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" preview-data

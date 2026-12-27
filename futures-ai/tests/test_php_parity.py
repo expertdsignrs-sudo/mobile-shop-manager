@@ -124,7 +124,7 @@ def test_php_snapshot_matches_python(tmp_path):
     assert ph["market"] == py["market"] and ph["notice"] == py["notice"] and ph["generated_at"] == py["generated_at"]
     assert any(r["flags"] for r in py["rows"]), "fixture should trigger some scanner flags"
     for a, b in zip(py["rows"], ph["rows"]):
-        assert a["symbol"] == b["symbol"] and set(a) == set(b)
+        assert a["symbol"] == b["symbol"] and set(a) <= set(b)
         for k in a:
             if k == "flag_notes":
                 assert set(a[k]) == set(b[k])
@@ -132,6 +132,25 @@ def test_php_snapshot_matches_python(tmp_path):
                 assert b[k] == pytest.approx(a[k], abs=1.5e-4 if k == "spread_pct" else 0.011), (a["symbol"], k)
             else:
                 assert a[k] == b[k], (a["symbol"], k, a[k], b[k])
+    # extra fields added for the Futures AI platform (the Python scanner has none of them): check against Python indicators
+    from kxfutures import features as F, indicators as I, okx as O
+    for b in ph["rows"]:
+        inst = b["symbol"][:-4] + "-USDT-SWAP"
+        def cd(tf):
+            key = "/api/v5/market/candles?" + urllib.parse.urlencode(sorted({"instId": inst, "bar": BAR[tf], "limit": "300"}.items()))
+            return O.parse_candles(b["symbol"], tf, fx[key]["data"])
+        c15, c1h, c4h = cd("15m"), cd("1h"), cd("4h")
+        ch = lambda c, k: round((c.close[-1] / c.close[-1 - k] - 1) * 100, 2)
+        assert b["chg_1h"] == pytest.approx(ch(c15, 4), abs=0.011) and b["chg_4h"] == pytest.approx(ch(c1h, 4), abs=0.011)
+        assert b["chg_7d"] == pytest.approx(ch(c4h, 42), abs=0.011)
+        hist = I.macd(c1h.close)[2][-1]
+        assert b["macd_1h"] == ("bullish" if hist > 0 else "bearish")
+        assert b["macd_hist_pct"] == pytest.approx(round(hist / c1h.close[-1] * 100, 4), abs=1.5e-4)
+        e20, e50, last = I.ema(c15.close, 20)[-1], I.ema(c15.close, 50)[-1], c15.close[-1]
+        assert b["trend_15m"] == ("up" if last > e50 and e20 > e50 else "down" if last < e50 and e20 < e50 else "mixed")
+        tf = out.parent / "candles" / f"{b['symbol']}-1h.json"
+        saved = json.loads(tf.read_text())
+        assert saved["generated_at"] == NOW and len(saved["candles"]) == len(c1h.close) and saved["candles"][-1][4] == c1h.close[-1]
     kinds = {f for r in ph["rows"] for f in r["flags"]}
     assert {"PUMP", "BREAKOUT", "VOLUME", "ALTCOIN"} <= kinds, kinds
 
