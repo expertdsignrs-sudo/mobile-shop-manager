@@ -134,7 +134,7 @@ def gates(period: str, rep: dict) -> dict:
         p = rep["v2"]["portfolio"]
         g["portfolio_return_positive_and_drawdown_under_10pct"] = p["return_pct"] > 0 and p["max_drawdown_pct"] < 10
         verdict = "PASS" if all(g.values()) else "FAIL"
-    return {"gates": g, "verdict": verdict}
+    return {"gates": {k: bool(v) for k, v in g.items()}, "verdict": verdict}
 
 
 def _stage_guard(period: str):

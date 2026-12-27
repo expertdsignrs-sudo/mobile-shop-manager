@@ -9,7 +9,16 @@ from kxfutures.research import runner_v2  # noqa: E402
 
 folder, period, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 rep = runner_v2.run(folder, period)
-out.write_text(json.dumps(rep, indent=1))
+
+
+def _js(o):
+    import numpy as np
+    if isinstance(o, np.generic):
+        return o.item()
+    raise TypeError(type(o))
+
+
+out.write_text(json.dumps(rep, indent=1, default=_js))
 slim = {k: v for k, v in rep.items() if k != "trades"}
-print(json.dumps(slim, indent=1))
+print(json.dumps(slim, indent=1, default=_js))
 print("VERDICT", rep["verdict"])
