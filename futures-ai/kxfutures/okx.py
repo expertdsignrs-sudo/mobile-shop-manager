@@ -119,6 +119,26 @@ class OkxExchange(Exchange):
         except (IndexError, KeyError, ValueError):
             return None
 
+    def funding_history(self, symbol: str, max_pages: int = 12) -> list[tuple[int, float]]:
+        """[(funding_time_ms, rate)] ascending. OKX keeps only a limited window, so older periods come back empty."""
+        out, after = {}, None
+        for _ in range(max_pages):
+            p = {"instId": self._id(symbol), "limit": "100"}
+            if after:
+                p["after"] = after
+            page = self._get("/api/v5/public/funding-rate-history", p)
+            if not page:
+                break
+            for r in page:
+                try:
+                    out[int(r["fundingTime"])] = float(r.get("realizedRate") or r["fundingRate"])
+                except (KeyError, ValueError):
+                    continue
+            after = page[-1]["fundingTime"]
+            if len(page) < 100:
+                break
+        return sorted(out.items())
+
     def open_interest(self, symbol: str) -> float | None:
         d = self._get("/api/v5/public/open-interest", {"instType": "SWAP", "instId": self._id(symbol)})
         try:

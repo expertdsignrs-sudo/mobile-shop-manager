@@ -1,0 +1,96 @@
+name: futures-ai-research
+# Strategy V1 research. Manual only. Uses free public OKX data. Never trades, never touches the website.
+on:
+  workflow_dispatch:
+    inputs:
+      download:
+        description: 'Download fresh history (about 45 minutes). Untick to reuse an earlier run.'
+        type: boolean
+        default: true
+      data_run_id:
+        description: 'Run id whose data artifacts to reuse when download is unticked'
+        type: string
+        default: ''
+      period:
+        description: 'Evaluation period (the sealed final period cannot be chosen here)'
+        type: choice
+        options: [dev, val]
+        default: dev
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    if: inputs.download
+    runs-on: ubuntu-latest
+    outputs:
+      symbols: ${{ steps.p.outputs.symbols }}
+    defaults:
+      run:
+        working-directory: futures-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - id: p
+        run: echo "symbols=$(python scripts/research_plan.py 60)" >> "$GITHUB_OUTPUT"
+  download:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: futures-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Download shard
+        run: python scripts/research_download.py '${{ needs.plan.outputs.symbols }}' ${{ matrix.shard }} 6 180 data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-shard-${{ matrix.shard }}
+          path: futures-ai/data
+          retention-days: 30
+  research:
+    needs: [plan, download]
+    if: always() && (needs.download.result == 'success' || needs.download.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: futures-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: data-shard-*
+          merge-multiple: true
+          path: futures-ai/data
+          run-id: ${{ inputs.download && github.run_id || inputs.data_run_id }}
+          github-token: ${{ github.token }}
+      - name: Data quality summary
+        run: |
+          ls data/*.npz | wc -l
+          cat data/status_*.json | python -c "import json,sys; t=sys.stdin.read().replace('][',','); rows=json.loads(t); print('ok',sum(r['ok'] for r in rows),'dropped',[(r['symbol'],r['reason']) for r in rows if not r['ok']])"
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Evaluate V1 and baselines
+        run: python scripts/research_run.py data ${{ inputs.period }} result_${{ inputs.period }}.json | tee result_${{ inputs.period }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ inputs.period }}
+          path: |
+            futures-ai/result_${{ inputs.period }}.json
