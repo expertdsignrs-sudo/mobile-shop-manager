@@ -1,6 +1,8 @@
 (function(){
-// The scanner job refreshes this file every 15 minutes (GitHub Actions, free). It is market facts only.
-var DATA_URL = (window.FX_DATA_URL) || 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
+// Market facts only. /futures-ai/scanner.json is refreshed about every 10 minutes by a free Hostinger cron job; the GitHub copy is a fallback.
+var DATA_URL = (window.FX_DATA_URL) || '/futures-ai/scanner.json';
+var FALLBACK_URL = 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
+function getData(){return fetch(DATA_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return fetch(FALLBACK_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})})}
 var rows = [], payload = null;
 var $ = function(id){return document.getElementById(id)};
 var esc = function(s){var d=document.createElement('div');d.textContent=String(s);return d.innerHTML};
@@ -27,13 +29,16 @@ function summary(p){
   el.hidden=false;
 }
 function load(){
-  fetch(DATA_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(p){
+  getData().then(function(p){
     payload=p; rows=p.rows||[];
-    var age=Math.round((Date.now()-p.generated_at)/60000), st=$('fx-status');
-    if(!rows.length){st.textContent='The scanner has no data right now. Please try again in a few minutes.';return}
-    st.textContent='Updated '+(age<1?'just now':age+' minute'+(age===1?'':'s')+' ago')+(age>45?'. This data is old: the scanner may be paused.':'')+'. Source: '+p.exchange.toUpperCase()+' public data.';
+    var age=Math.round((Date.now()-p.generated_at)/60000), st=$('fx-status'), stale=!(age>=-5&&age<=25);
+    if(!rows.length){st.textContent='The scanner has no data right now. Please try again in a few minutes.';st.className='fx-stale';return}
+    var when=new Date(p.generated_at).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
+    var ago=age<1?'just now':age<120?age+' minute'+(age===1?'':'s')+' ago':Math.round(age/60)+' hours ago';
+    st.textContent=(stale?'WARNING: this data is old and is not current. The automatic refresh may have failed. ':'')+'Last successful update: '+when+' ('+ago+'). Source: '+p.exchange.toUpperCase()+' public data.';
+    st.className=stale?'fx-stale':'';
     summary(p); render();
-  }).catch(function(){$('fx-status').textContent='Market data could not be loaded. Please try again later.'});
+  }).catch(function(){$('fx-status').textContent='Market data could not be loaded. Nothing shown here is current. Please try again later.';$('fx-status').className='fx-stale'});
 }
 ['fx-filter','fx-sort'].forEach(function(i){$(i).addEventListener('change',render)});$('fx-search').addEventListener('input',render);
 load(); setInterval(load,120000);

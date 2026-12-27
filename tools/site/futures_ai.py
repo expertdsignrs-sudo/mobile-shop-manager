@@ -10,8 +10,9 @@ BODY = """
 <div class="wrap fx">
  <p class="kicker">Market scanner</p>
  <h1>Crypto Futures Market Scanner</h1>
- <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. Updated every few minutes.</p>
- <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We research trading ideas, but none has passed our testing, so this page shows no signals. See Research status below.</p>
+ <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. The data refreshes about every 10 minutes. The time of the last successful update is shown below.</p>
+ <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
+ <p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p>
  <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
  <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
  <section class="fx-controls" aria-label="Filters">
@@ -23,15 +24,6 @@ BODY = """
   <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
   <tbody></tbody></table></div>
  <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
- <section class="fx-explain fx-research">
-  <h2>Research status</h2>
-  <p>We tested our own LONG/SHORT trading ideas on free OKX history, with fees, slippage and funding costs included. We set the pass rules in writing before running each test and kept a final block of data unseen until the end.</p>
-  <ul>
-   <li>Our first two versions did not make money after costs.</li>
-   <li>The third (swing trades in coins stronger or weaker than Bitcoin) looked good on two test periods, partly because the market was falling. On the final unseen period it lost money and failed our rules.</li>
-  </ul>
-  <p>So this page shows market information only. It gives no entries, stop-losses, targets or buy/sell signals, and we do not claim any strategy is profitable. We do not trade, connect to exchange accounts or place orders. Past results do not predict future results.</p>
- </section>
  <section class="fx-explain">
   <h2>How to read this page</h2>
   <ul>
@@ -61,15 +53,17 @@ CSS = """
 .fx-table th{position:sticky;top:0;background:var(--bg,#fff);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
 .fx-up{color:#12805c}.fx-down{color:#c0392b}.fx-mixed{opacity:.7}
 .fx-flag{display:inline-block;margin:0 4px 2px 0;padding:1px 7px;border-radius:999px;border:1px solid var(--gold,#b8923a);font-size:.72rem}
-.fx-empty{padding:16px;opacity:.8}.fx-explain{margin-top:32px;max-width:760px}.fx-explain li{margin:8px 0}
+.fx-stale{color:#c0392b;font-weight:600}.fx-empty{padding:16px;opacity:.8}.fx-explain{margin-top:32px;max-width:760px}.fx-explain li{margin:8px 0}
 @media (prefers-color-scheme:dark){.fx-table th{background:#09111F}.fx-up{color:#4cd6a0}.fx-down{color:#ff8b7e}}
 :root[data-theme=dark] .fx-table th{background:#09111F}:root[data-theme=dark] .fx-up{color:#4cd6a0}:root[data-theme=dark] .fx-down{color:#ff8b7e}
 :root[data-theme=light] .fx-table th{background:#fff}:root[data-theme=light] .fx-up{color:#12805c}:root[data-theme=light] .fx-down{color:#c0392b}
 """
 
 JS = r"""(function(){
-// The scanner job refreshes this file every 15 minutes (GitHub Actions, free). It is market facts only.
-var DATA_URL = (window.FX_DATA_URL) || 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
+// Market facts only. /futures-ai/scanner.json is refreshed about every 10 minutes by a free Hostinger cron job; the GitHub copy is a fallback.
+var DATA_URL = (window.FX_DATA_URL) || '/futures-ai/scanner.json';
+var FALLBACK_URL = 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
+function getData(){return fetch(DATA_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return fetch(FALLBACK_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})})}
 var rows = [], payload = null;
 var $ = function(id){return document.getElementById(id)};
 var esc = function(s){var d=document.createElement('div');d.textContent=String(s);return d.innerHTML};
@@ -96,13 +90,16 @@ function summary(p){
   el.hidden=false;
 }
 function load(){
-  fetch(DATA_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(p){
+  getData().then(function(p){
     payload=p; rows=p.rows||[];
-    var age=Math.round((Date.now()-p.generated_at)/60000), st=$('fx-status');
-    if(!rows.length){st.textContent='The scanner has no data right now. Please try again in a few minutes.';return}
-    st.textContent='Updated '+(age<1?'just now':age+' minute'+(age===1?'':'s')+' ago')+(age>45?'. This data is old: the scanner may be paused.':'')+'. Source: '+p.exchange.toUpperCase()+' public data.';
+    var age=Math.round((Date.now()-p.generated_at)/60000), st=$('fx-status'), stale=!(age>=-5&&age<=25);
+    if(!rows.length){st.textContent='The scanner has no data right now. Please try again in a few minutes.';st.className='fx-stale';return}
+    var when=new Date(p.generated_at).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
+    var ago=age<1?'just now':age<120?age+' minute'+(age===1?'':'s')+' ago':Math.round(age/60)+' hours ago';
+    st.textContent=(stale?'WARNING: this data is old and is not current. The automatic refresh may have failed. ':'')+'Last successful update: '+when+' ('+ago+'). Source: '+p.exchange.toUpperCase()+' public data.';
+    st.className=stale?'fx-stale':'';
     summary(p); render();
-  }).catch(function(){$('fx-status').textContent='Market data could not be loaded. Please try again later.'});
+  }).catch(function(){$('fx-status').textContent='Market data could not be loaded. Nothing shown here is current. Please try again later.';$('fx-status').className='fx-stale'});
 }
 ['fx-filter','fx-sort'].forEach(function(i){$(i).addEventListener('change',render)});$('fx-search').addEventListener('input',render);
 load(); setInterval(load,120000);
@@ -113,7 +110,7 @@ def build():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "scanner.css").write_text(CSS.strip() + "\n")
     (OUT / "scanner.js").write_text(JS)
-    desc = "A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."
+    desc = "A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."
     html = page("Crypto Futures Market Scanner | Knowlixa", desc, "https://knowlixa.com/futures-ai/", BODY,
                 extra_head='<link rel="stylesheet" href="/futures-ai/scanner.css">\n<meta name="robots" content="noindex">\n',
                 extra_scripts='<script src="/futures-ai/scanner.js" defer></script>\n')

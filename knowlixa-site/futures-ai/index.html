@@ -6,12 +6,12 @@
 <script>document.documentElement.className="js"</script>
 <script src="/theme.js"></script>
 <title>Crypto Futures Market Scanner | Knowlixa</title>
-<meta name="description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals.">
+<meta name="description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals.">
 <meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#09111F" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://knowlixa.com/futures-ai/">
 <link rel="alternate" type="text/markdown" href="/index.md">
 <link rel="describedby" type="text/plain" href="/llms.txt">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Crypto Futures Market Scanner | Knowlixa"><meta property="og:description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta property="og:url" content="https://knowlixa.com/futures-ai/"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Crypto Futures Market Scanner | Knowlixa"><meta name="twitter:description" content="A live crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Crypto Futures Market Scanner | Knowlixa"><meta property="og:description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta property="og:url" content="https://knowlixa.com/futures-ai/"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Crypto Futures Market Scanner | Knowlixa"><meta name="twitter:description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/futures-ai/scanner.css">
 <meta name="robots" content="noindex">
@@ -23,8 +23,9 @@
 <div class="wrap fx">
  <p class="kicker">Market scanner</p>
  <h1>Crypto Futures Market Scanner</h1>
- <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. Updated every few minutes.</p>
- <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We research trading ideas, but none has passed our testing, so this page shows no signals. See Research status below.</p>
+ <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. The data refreshes about every 10 minutes. The time of the last successful update is shown below.</p>
+ <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
+ <p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p>
  <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
  <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
  <section class="fx-controls" aria-label="Filters">
@@ -36,15 +37,6 @@
   <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
   <tbody></tbody></table></div>
  <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
- <section class="fx-explain fx-research">
-  <h2>Research status</h2>
-  <p>We tested our own LONG/SHORT trading ideas on free OKX history, with fees, slippage and funding costs included. We set the pass rules in writing before running each test and kept a final block of data unseen until the end.</p>
-  <ul>
-   <li>Our first two versions did not make money after costs.</li>
-   <li>The third (swing trades in coins stronger or weaker than Bitcoin) looked good on two test periods, partly because the market was falling. On the final unseen period it lost money and failed our rules.</li>
-  </ul>
-  <p>So this page shows market information only. It gives no entries, stop-losses, targets or buy/sell signals, and we do not claim any strategy is profitable. We do not trade, connect to exchange accounts or place orders. Past results do not predict future results.</p>
- </section>
  <section class="fx-explain">
   <h2>How to read this page</h2>
   <ul>
