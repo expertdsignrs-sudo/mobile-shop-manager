@@ -134,10 +134,12 @@ def summarize(trades: list[dict]) -> dict:
     return s
 
 
-def run(folder: Path, period: str, draws: int = 15, seed: int = 7, final_ok: bool = False) -> dict:
+def run(folder: Path, period: str, draws: int = 15, seed: int = 7, final_ok: bool = False, min_symbols: int = 20) -> dict:
     if period == "final" and not final_ok:
         raise SystemExit("The final period is sealed. It is run once, after V1 is frozen, with --final.")
     data, ranks = load_universe(folder)
+    if len(data) < min_symbols:
+        raise SystemExit(f"only {len(data)} symbols with usable data: refusing to report a result")
     t0, t1, wins = windows(data)
     lo, hi = wins[PERIODS[period]]
     rep = {"period": period, "window_days": round((hi - lo) / DAY, 1), "symbols": len(data), "window_ms": [lo, hi],

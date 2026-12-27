@@ -151,7 +151,9 @@ def test_runner_end_to_end_and_final_is_sealed(tmp_path):
     for k, seed in enumerate((11, 12, 13)):
         c = synth(n=288 * 110, drift=0.5, seed=seed, sym=f"S{k}USDT")
         rdata.save(c, [], tmp_path)
-    rep = runner.run(tmp_path, "dev", draws=3)
+    rep = runner.run(tmp_path, "dev", draws=3, min_symbols=1)
+    with pytest.raises(SystemExit):
+        runner.run(tmp_path, "dev", draws=3)   # too few symbols: refuses to report
     assert rep["symbols"] == 3 and set(rep["modes"]) == {"scalp", "swing"}
     for m in rep["modes"].values():
         assert "baselines" in m and "portfolio_weak_plus" in m

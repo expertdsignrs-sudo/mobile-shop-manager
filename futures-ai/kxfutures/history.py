@@ -12,7 +12,8 @@ def download_5m(ex: OkxExchange, symbol: str, days: int) -> Candles:
     inst = ex._id(symbol)
     want = days * 288
     rows, after, guard = [], None, 0
-    while len(rows) < want + 400 and guard < 400:
+    max_pages = want // 100 + 100
+    while len(rows) < want + 400 and guard < max_pages:
         guard += 1
         p = {"instId": inst, "bar": "5m", "limit": "100"}
         if after:
