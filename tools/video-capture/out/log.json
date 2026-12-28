@@ -1,0 +1,349 @@
+[
+ {
+  "shot": "00_signin_001_signin",
+  "note": null
+ },
+ {
+  "error": "00_signin: not found: Email"
+ },
+ {
+  "shot": "00_signin_002_ERROR",
+  "note": "not found: Email"
+ },
+ {
+  "shot": "01_setup_003_pin_setup",
+  "note": null
+ },
+ {
+  "shot": "01_setup_004_pin_filled",
+  "note": null
+ },
+ {
+  "shot": "01_setup_005_set_pin",
+  "note": {
+   "tap": [
+    540,
+    1513
+   ],
+   "bounds": {
+    "bottom": 1541,
+    "left": 475,
+    "right": 605,
+    "top": 1486
+   },
+   "label": "Set PIN"
+  }
+ },
+ {
+  "shot": "01_setup_006_recovery_code",
+  "note": null
+ },
+ {
+  "shot": "01_setup_007_dashboard_empty",
+  "note": null
+ },
+ {
+  "shot": "02_shopdetails_008_open_settings",
+  "note": {
+   "tap": [
+    970,
+    274
+   ],
+   "bounds": {
+    "bottom": 307,
+    "left": 937,
+    "right": 1003,
+    "top": 241
+   },
+   "label": "Settings and backup"
+  }
+ },
+ {
+  "shot": "02_shopdetails_009_settings_top",
+  "note": null
+ },
+ {
+  "shot": "02_shopdetails_010_edit_shop",
+  "note": {
+   "tap": [
+    540,
+    1590
+   ],
+   "bounds": {
+    "bottom": 1618,
+    "left": 397,
+    "right": 684,
+    "top": 1563
+   },
+   "label": "Edit shop details"
+  }
+ },
+ {
+  "shot": "02_shopdetails_011_shop_dialog",
+  "note": null
+ },
+ {
+  "shot": "02_shopdetails_012_shop_filled",
+  "note": null
+ },
+ {
+  "shot": "03_stock_013_stock_empty",
+  "note": null
+ },
+ {
+  "shot": "03_stock_014_add_phone_btn",
+  "note": {
+   "tap": [
+    893,
+    274
+   ],
+   "bounds": {
+    "bottom": 302,
+    "left": 801,
+    "right": 986,
+    "top": 247
+   },
+   "label": "Add phone"
+  }
+ },
+ {
+  "shot": "03_stock_015_add_phone_form",
+  "note": null
+ },
+ {
+  "shot": "03_stock_016_model_typed",
+  "note": null
+ },
+ {
+  "shot": "03_stock_017_imei_typed",
+  "note": null
+ },
+ {
+  "shot": "03_stock_018_price_typed",
+  "note": null
+ },
+ {
+  "shot": "03_stock_019_more_details",
+  "note": {
+   "tap": [
+    540,
+    1137
+   ],
+   "bounds": {
+    "bottom": 1192,
+    "left": 77,
+    "right": 1003,
+    "top": 1082
+   },
+   "label": "More details"
+  }
+ },
+ {
+  "shot": "03_stock_020_details_filled",
+  "note": null
+ },
+ {
+  "shot": "03_stock_021_sellprice_filled",
+  "note": null
+ },
+ {
+  "shot": "03_stock_022_stock_list",
+  "note": null
+ },
+ {
+  "error": "03_stock: not found: Search phone or IMEI"
+ },
+ {
+  "shot": "03_stock_023_ERROR",
+  "note": "not found: Search phone or IMEI"
+ },
+ {
+  "shot": "04_purchases_024_purchases_empty",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_025_new_purchase_btn",
+  "note": {
+   "tap": [
+    863,
+    274
+   ],
+   "bounds": {
+    "bottom": 302,
+    "left": 741,
+    "right": 986,
+    "top": 247
+   },
+   "label": "New purchase"
+  }
+ },
+ {
+  "shot": "04_purchases_026_purchase_form",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_027_purchase_phone",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_028_purchase_supplier",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_029_purchase_partial",
+  "note": {
+   "tap": [
+    332,
+    1705
+   ],
+   "bounds": {
+    "bottom": 1733,
+    "left": 275,
+    "right": 390,
+    "top": 1678
+   },
+   "label": "Partial"
+  }
+ },
+ {
+  "shot": "04_purchases_030_purchase_paid",
+  "note": null
+ },
+ {
+  "error": "04_purchases: (-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777217, 'childOrSibling': [], 'childOrSiblingSelector': [], 'text': 'Record purchase', 'instance': 0},))"
+ },
+ {
+  "shot": "04_purchases_031_ERROR",
+  "note": "(-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777217, 'childOrSibling': [], 'childOrSiblingSelector': [], 'text': 'Record purchase', 'instance': 0},))"
+ },
+ {
+  "shot": "05_accounts_032_open_accounts",
+  "note": {
+   "tap": [
+    198,
+    1146
+   ],
+   "bounds": {
+    "bottom": 1190,
+    "left": 66,
+    "right": 330,
+    "top": 1102
+   },
+   "label": "Accounts & ledgers"
+  }
+ },
+ {
+  "shot": "05_accounts_033_accounts_cash",
+  "note": null
+ },
+ {
+  "shot": "05_accounts_034_add_wallet_btn",
+  "note": {
+   "tap": [
+    540,
+    1282
+   ],
+   "bounds": {
+    "bottom": 1310,
+    "left": 306,
+    "right": 774,
+    "top": 1255
+   },
+   "label": "Add bank or wallet account"
+  }
+ },
+ {
+  "shot": "05_accounts_035_wallet_dialog",
+  "note": null
+ },
+ {
+  "shot": "05_accounts_036_wallet_filled",
+  "note": null
+ },
+ {
+  "shot": "05_accounts_037_accounts_two",
+  "note": null
+ },
+ {
+  "error": "05_accounts: not found: Suppliers"
+ },
+ {
+  "shot": "05_accounts_038_ERROR",
+  "note": "not found: Suppliers"
+ },
+ {
+  "error": "06_partners: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "06_partners_039_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "07_sales: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "07_sales_040_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "08_instalment: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "08_instalment_041_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "09_collect_042_lock_screen",
+  "note": null
+ },
+ {
+  "shot": "09_collect_043_lock_filled",
+  "note": null
+ },
+ {
+  "shot": "09_collect_044_needs_action",
+  "note": null
+ },
+ {
+  "error": "09_collect: not found: Bilal Demo"
+ },
+ {
+  "shot": "09_collect_045_ERROR",
+  "note": "not found: Bilal Demo"
+ },
+ {
+  "error": "10_customers: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "10_customers_046_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "11_profit: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "11_profit_047_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "12_purchase_ledger: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "12_purchase_ledger_048_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "13_reports: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "13_reports_049_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ },
+ {
+  "error": "14_settings: index -1 is out of range, 0 elements match"
+ },
+ {
+  "shot": "14_settings_050_ERROR",
+  "note": "index -1 is out of range, 0 elements match"
+ }
+]
