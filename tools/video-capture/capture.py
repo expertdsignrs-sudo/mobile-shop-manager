@@ -83,20 +83,42 @@ def home():
 def start():
     adb("shell", "am", "start", "-n", ACT); time.sleep(5)
 
+def relaunch():
+    adb("shell", "am", "force-stop", PKG); time.sleep(1); start()
+    if d(text="Unlock").exists:
+        fill("PIN", "2468", False); d(text="Unlock").click(); time.sleep(2)
+
+def submit(text, name=None, wait=2.5):
+    """Scroll to the bottom of a form and press its button (the screen title can carry the same words)."""
+    hidekb()
+    W, H = d.window_size()
+    for _ in range(4):
+        d.swipe(W - 15, int(H * .80), W - 15, int(H * .25), 0.25); time.sleep(0.5)
+    time.sleep(0.8)
+    s = d(text=text)
+    if not s.exists: raise RuntimeError("no button: " + text)
+    e = max((s[i] for i in range(s.count)), key=lambda x: x.info["bounds"]["top"])
+    x, y = center(e)
+    if name: shot(name, {"tap": [x, y], "bounds": e.info["bounds"], "label": text})
+    d.click(x, y); time.sleep(wait)
+
 def chapter(cid, fn):
     CH[0] = cid
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "8000000", "--time-limit", "180", f"/sdcard/{cid}.mp4"])
     try:
+        if cid[3:] not in ("signin", "setup", "collect"): relaunch()
         fn()
     except Exception as ex:
         traceback.print_exc(); LOG.append({"error": f"{cid}: {ex}"}); shot("ERROR", str(ex))
-        d.press("back"); d.press("back")
     finally:
         adb("shell", "pkill", "-2", "screenrecord"); time.sleep(3); rec.wait(timeout=30)
         adb("pull", f"/sdcard/{cid}.mp4", f"{OUT}/{cid}.mp4")
 
 def signin():
     adb("install", "-r", "-g", "signin.apk"); start()
+    if d(text="Skip for now").exists: d(text="Skip for now").click(); time.sleep(2)
+    shot("signin_gate")
+    if d(text="Sign in").exists and not d(text="Email").exists: d(text="Sign in").click(); time.sleep(2)
     shot("signin"); fill("Email", "demo@example.com"); fill("Password", "password123"); shot("signin_filled")
     adb("uninstall", PKG)
 
@@ -110,7 +132,7 @@ def setup():
 def shopdetails():
     home(); tap("Settings and backup", name="open_settings"); shot("settings_top")
     tap("Edit shop details", name="edit_shop"); shot("shop_dialog")
-    for lab, v in (("Shop name", "Demo Mobile Zone"), ("Address", "Main Bazar Demo City"), ("Phone", "03000000000")):
+    for lab, v in (("Shop name", "Demo Mobile Zone"), ("Address", "Main Bazar Demo City"), ("Contact number", "03000000000")):
         try: fill(lab, v)
         except Exception as ex: print(ex)
     shot("shop_filled")
@@ -127,11 +149,10 @@ def stock():
     tap("More details", True, name="more_details")
     fill("Brand", "Samsung"); fill("RAM (GB)", "8"); fill("Storage (GB)", "256"); fill("Colour", "Navy"); shot("details_filled")
     fill("IMEI 2", "352099001761481"); fill("Selling price", "110000"); shot("sellprice_filled")
-    e = find("Add phone"); 
-    btn = d(text="Add phone"); d.click(*center(btn[btn.count - 1])); time.sleep(2.5); shot("stock_list")
+    submit("Add phone", "submit_phone"); shot("stock_list")
     fill("Search phone or IMEI", "35693803"); shot("stock_search")
     tap("Galaxy A55", True, name="open_phone"); shot("edit_phone")
-    fill("Selling price", "110000"); find("Save changes"); shot("save_changes"); tap("Save changes"); time.sleep(1); shot("stock_after")
+    fill("Selling price", "110000"); submit("Save changes", "save_changes"); shot("stock_after")
 
 def purchases():
     home(); tab("Purchases"); shot("purchases_empty")
@@ -139,9 +160,9 @@ def purchases():
     fill("Model / name", "Vivo V40"); fill("IMEI 1", "490154203237518"); fill("Purchase price", "105000"); shot("purchase_phone")
     fill("Supplier name", "Demo Traders"); fill("Supplier phone", "03001112233"); shot("purchase_supplier")
     tap("Partial", name="purchase_partial"); fill("Amount paid so far", "60000"); shot("purchase_paid")
-    find("Record purchase"); shot("record_purchase"); tap("Record purchase"); time.sleep(2); shot("purchases_list")
+    submit("Record purchase", "record_purchase"); shot("purchases_list")
     tap("New purchase"); fill("Model / name", "Charger 25W"); fill("Purchase price", "800"); fill("Quantity", "10"); shot("purchase_accessory")
-    tap("Record purchase"); time.sleep(2)
+    submit("Record purchase")
     tap("New purchase"); tap("Restock", name="restock_chip"); shot("restock_form"); back()
 
 def accounts():
@@ -174,7 +195,7 @@ def sales():
     fill("Sale price", "110000"); shot("sale_price")
     fill("Customer name", "Ahmed Demo"); fill("Customer phone", "03001234567"); shot("sale_customer")
     tap("Partial", name="sale_partial"); fill("Amount received", "80000"); shot("sale_received")
-    find("Mark as sold"); shot("mark_sold"); tap("Mark as sold"); time.sleep(2.5); shot("sales_list")
+    submit("Mark as sold", "mark_sold"); shot("sales_list")
     tap("Receive payment", name="receive_payment_btn"); shot("receive_payment_dialog"); back()
     tap("Return", name="return_btn"); shot("return_dialog"); tap("Back")
     tap("Cancel sale", name="cancel_sale_btn"); shot("cancel_sale_dialog"); d.press("back"); time.sleep(1)
@@ -196,7 +217,7 @@ def instalment():
     find("Each month", True); shot("inst_preview")
     fill("Customer name", "Bilal Demo"); fill("Customer phone", "03007654321"); shot("inst_customer")
     fill("CNIC", "3510112345671"); fill("Guarantor name", "Hamza Demo"); fill("Guarantor phone", "03009998877"); shot("inst_guarantor")
-    find("Save instalment sale"); shot("inst_save"); tap("Save instalment sale"); time.sleep(2.5); shot("inst_saved")
+    submit("Save instalment sale", "inst_save"); shot("inst_saved")
     tap("All active", name="all_active"); shot("inst_active")
     tap("Bilal Demo", name="open_plan"); shot("plan_detail")
     find("Instalment 6"); shot("plan_schedule")
@@ -214,6 +235,8 @@ def collect():
     tap("Receive instalment", name="receive_inst_btn"); shot("collect_dialog")
     fill("Amount received", "10000"); shot("collect_filled"); tap("Save"); time.sleep(1.5); shot("receipt_dialog")
     tap("Not now"); shot("plan_after"); find("Part paid", True); shot("part_paid")
+    home(); tap("Accounts & ledgers"); tap("Payments"); shot("payments_after")
+    tap("Customers"); tap("Bilal Demo"); shot("statement_after")
 
 def customers():
     home(); tap("Accounts & ledgers"); tap("Customers", name="tab_customers"); shot("customers")
@@ -263,7 +286,7 @@ def main():
     d = u2.connect(); d.implicitly_wait(3)
     try:
         for i, fn in enumerate([signin, setup, shopdetails, stock, purchases, accounts, partners, sales,
-                                instalment, collect, customers, profit, purchase_ledger, reports, settings]):
+                                instalment, customers, profit, purchase_ledger, reports, settings, collect]):
             chapter(f"{i:02d}_{fn.__name__}", fn)
     finally:
         json.dump(LOG, open(f"{OUT}/log.json", "w"), indent=1)
