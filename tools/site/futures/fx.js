@@ -290,7 +290,7 @@ function bind() {
 var chartLoading;
 function openPanel(sym) {
   if (window.FXPanel) return FXPanel.open(sym);
-  if (!chartLoading) chartLoading = new Promise(function (res, rej) { var n = 0, done = function () { if (++n === 3) res(); }; ['vendor/lightweight-charts.standalone.production.js', 'fx-ind.js', 'fx-chart.js'].forEach(function (f) { var s = document.createElement('script'); s.src = BASE + f + (window.FX_V ? '?v=' + window.FX_V : ''); s.onload = done; s.onerror = rej; document.head.appendChild(s); }); });
+  if (!chartLoading) chartLoading = new Promise(function (res, rej) { var n = 0, done = function () { if (++n === 3) res(); }; ['vendor/lightweight-charts.standalone.production.js', 'fx-ind.js', 'fx-chart.js'].forEach(function (f) { var s = document.createElement('script'); s.src = BASE + f + '?v=' + (window.FX_V || 'lw540'); s.onload = done; s.onerror = rej; document.head.appendChild(s); }); });
   chartLoading.then(function () { FXPanel.init(S, { price: price, pct: pct, cls: cls, name: name, esc: esc, FLAGS: FLAGS, FLAGHELP: FLAGHELP, TREND: TREND, toggleWatch: toggleWatch, money: money }); FXPanel.open(sym); }).catch(function () { alert('The chart could not be loaded. Please try again.'); chartLoading = null; });
 }
 window.FX_STATE = S;
