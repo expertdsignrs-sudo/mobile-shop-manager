@@ -161,9 +161,9 @@ def purchases():
     fill("Supplier name", "Demo Traders"); fill("Supplier phone", "03001112233"); shot("purchase_supplier")
     tap("Partial", name="purchase_partial"); fill("Amount paid so far", "60000"); shot("purchase_paid")
     submit("Record purchase", "record_purchase"); shot("purchases_list")
-    tap("New purchase"); fill("Model / name", "Charger 25W"); fill("Purchase price", "800"); fill("Quantity", "10"); shot("purchase_accessory")
-    submit("Record purchase")
-    tap("New purchase"); tap("Restock", name="restock_chip"); shot("restock_form"); back()
+    relaunch(); tab("Purchases"); tap("New purchase"); fill("Model / name", "Charger 25W"); fill("Purchase price", "800"); fill("Quantity", "10"); shot("purchase_accessory")
+    submit("Record purchase"); shot("accessory_saved")
+    relaunch(); tab("Purchases"); tap("New purchase"); tap("Restock", name="restock_chip"); shot("restock_form"); tap("Tap to choose an item"); shot("restock_picker"); tap("Charger", True); shot("restock_chosen"); back()
 
 def accounts():
     home(); tap("Accounts & ledgers", name="open_accounts"); shot("accounts_cash")
@@ -235,8 +235,8 @@ def collect():
     tap("Receive instalment", name="receive_inst_btn"); shot("collect_dialog")
     fill("Amount received", "10000"); shot("collect_filled"); tap("Save"); time.sleep(1.5); shot("receipt_dialog")
     tap("Not now"); shot("plan_after"); find("Part paid", True); shot("part_paid")
-    home(); tap("Accounts & ledgers"); tap("Payments"); shot("payments_after")
-    tap("Customers"); tap("Bilal Demo"); shot("statement_after")
+    home(); tap("Accounts & ledgers"); tap("Customers"); tap("Bilal Demo"); shot("statement_after")
+    home(); shot("dashboard_after")
 
 def customers():
     home(); tap("Accounts & ledgers"); tap("Customers", name="tab_customers"); shot("customers")
@@ -251,7 +251,9 @@ def profit():
     fill("Category", "Shop rent", False); fill("Amount", "15000", False); shot("expense_filled"); tap("Save"); shot("profit_after")
     find("Shop rent", True); shot("expense_list")
     home(); tap("Day close", name="open_dayclose"); shot("dayclose")
-    find("Cash you counted", True); shot("count_drawer")
+    W, H = d.window_size()
+    for _ in range(4): d.swipe(W - 15, int(H * .8), W - 15, int(H * .25), 0.25)
+    time.sleep(1); shot("count_drawer")
     home(); shot("dashboard_full")
     W, H = d.window_size(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), 0.4); shot("dashboard_mid")
     d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), 0.4); shot("dashboard_bottom")
@@ -271,15 +273,21 @@ def reports():
 
 def settings():
     home(); tap("Settings and backup"); shot("settings_appearance")
-    tap("Larger text", name="larger_text"); shot("larger_text_on"); tap("Larger text")
+    switch("Larger text", "right", "larger_text"); shot("larger_text_on"); switch("Larger text", "right", "larger_off")
     find("Back up and share"); shot("backup_section")
-    tap("Protect the backup file", True, name="pw_toggle"); shot("pw_on")
+    switch("Protect the backup file", "left", "pw_toggle"); shot("pw_on")
     tap("Back up and share", name="backup_btn"); shot("pw_dialog"); d.press("back"); time.sleep(1); hidekb()
     find("Back up every day"); shot("auto_backup")
-    tap("Back up every day", name="auto_toggle"); shot("auto_on")
+    switch("Back up every day", "right", "auto_toggle"); shot("auto_on")
     find("Restore from a backup file"); shot("restore_section")
     find("Change PIN", True); shot("app_lock")
     find("About"); shot("about")
+
+def switch(label, side, name):
+    """Tap the checkbox (left of its text) or the switch (right edge) that belongs to a label."""
+    e = find(label, True); x, y = center(e); W, H = d.window_size()
+    x = max(40, e.info["bounds"]["left"] - 55) if side == "left" else W - 130
+    shot(name, {"tap": [x, y], "bounds": e.info["bounds"], "label": label}); d.click(x, y); time.sleep(1.2)
 
 def main():
     global d
