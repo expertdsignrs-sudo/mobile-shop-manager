@@ -4,55 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>document.documentElement.className="js"</script>
-<script src="/theme.js"></script>
-<title>Crypto Futures Market Scanner | Knowlixa</title>
-<meta name="description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals.">
+<script src="/theme.js?v=a98aaf6f"></script>
+<title>Futures AI: Crypto Futures Market Intelligence | Knowlixa</title>
+<meta name="description" content="Crypto futures market intelligence: heatmap, strength against Bitcoin, momentum, volume and volatility with real candlestick charts. Information only, no trade signals.">
 <meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#09111F" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://knowlixa.com/futures-ai/">
 <link rel="alternate" type="text/markdown" href="/index.md">
 <link rel="describedby" type="text/plain" href="/llms.txt">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Crypto Futures Market Scanner | Knowlixa"><meta property="og:description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta property="og:url" content="https://knowlixa.com/futures-ai/"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Crypto Futures Market Scanner | Knowlixa"><meta name="twitter:description" content="A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/futures-ai/scanner.css">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Knowlixa"><meta property="og:title" content="Futures AI: Crypto Futures Market Intelligence | Knowlixa"><meta property="og:description" content="Crypto futures market intelligence: heatmap, strength against Bitcoin, momentum, volume and volatility with real candlestick charts. Information only, no trade signals."><meta property="og:url" content="https://knowlixa.com/futures-ai/"><meta property="og:image" content="https://knowlixa.com/img/home.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Futures AI: Crypto Futures Market Intelligence | Knowlixa"><meta name="twitter:description" content="Crypto futures market intelligence: heatmap, strength against Bitcoin, momentum, volume and volatility with real candlestick charts. Information only, no trade signals."><meta name="twitter:image" content="https://knowlixa.com/img/home.webp">
+<link rel="stylesheet" href="/site.css?v=92f3014a">
+<link rel="stylesheet" href="/futures-ai/fx.css?v=054dd667">
 <meta name="robots" content="noindex">
 </head>
 <body>
-<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript><div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">K</span>Knowlixa</a><button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button><div class="nv-panel" id="nv-panel" role="navigation" aria-label="Main"><ul class="nv-links"><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-tools">Tools<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-tools"><li><a href="/tools/imei-checker/"><strong>IMEI Checker</strong><span>Validate an IMEI, then check PTA status</span></a></li><li><a href="/tools/pta-tax-guide/"><strong>PTA Tax Guide</strong><span>Reported duty changes, with sources</span></a></li><li><a href="/tools/profit-margin-calculator/"><strong>Profit Calculator</strong><span>Profit, margin and partner share</span></a></li><li><a href="/tools/" class="nv-all"><strong>All tools</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-apps">Apps<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-apps"><li><a href="/apps/mobile-shop-manager/"><strong>Mobile Shop Manager</strong><span>Stock, sales and ledgers for phone shops</span></a></li><li><a href="/apps/" class="nv-all"><strong>All apps</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-market">Marketplace<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-market"><li><a href="/phones/"><strong>Knowlixa Phones</strong><span>Buy and sell mobile phones</span></a></li><li><a href="/phones/browse/"><strong>Browse Phones</strong><span>Search by brand, price and city</span></a></li><li><a href="/phones/sell/"><strong>Sell Your Phone</strong><span>List your phone for free</span></a></li><li><a href="/phones/my/"><strong>My Listings</strong><span>Manage your listings</span></a></li><li><a href="/sell/"><strong>Sell to our shop</strong><span>Get an offer from Mobile Zone</span></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-insights">Insights<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-insights"><li><a href="/blog/"><strong>Blog</strong><span>Articles for phone buyers and shop owners</span></a></li><li><a href="/questions.html"><strong>FAQs</strong><span>Plain answers about the app</span></a></li></ul></li><li class="nv-item"><a class="nv-link" href="/about.html">About</a></li><li class="nv-item"><a class="nv-link" href="/contact.html">Contact</a></li></ul><div class="nv-cta-wrap"><button type="button" class="nv-theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg class="t-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><a class="nv-cta" href="/apps/mobile-shop-manager/#download"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download App</a></div></div></div><script src="/nav.js" defer></script></div>
+<div class="nv"><link rel="stylesheet" href="/nav.css?v=c934a879"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript><div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">K</span>Knowlixa</a><button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button><div class="nv-panel" id="nv-panel" role="navigation" aria-label="Main"><ul class="nv-links"><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-tools">Tools<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-tools"><li><a href="/tools/imei-checker/"><strong>IMEI Checker</strong><span>Validate an IMEI, then check PTA status</span></a></li><li><a href="/tools/pta-tax-guide/"><strong>PTA Tax Guide</strong><span>Reported duty changes, with sources</span></a></li><li><a href="/tools/profit-margin-calculator/"><strong>Profit Calculator</strong><span>Profit, margin and partner share</span></a></li><li><a href="/tools/" class="nv-all"><strong>All tools</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-apps">Apps<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-apps"><li><a href="/apps/mobile-shop-manager/"><strong>Mobile Shop Manager</strong><span>Stock, sales and ledgers for phone shops</span></a></li><li><a href="/apps/" class="nv-all"><strong>All apps</strong></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-market">Marketplace<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-market"><li><a href="/phones/"><strong>Knowlixa Phones</strong><span>Buy and sell mobile phones</span></a></li><li><a href="/phones/browse/"><strong>Browse Phones</strong><span>Search by brand, price and city</span></a></li><li><a href="/phones/sell/"><strong>Sell Your Phone</strong><span>List your phone for free</span></a></li><li><a href="/phones/my/"><strong>My Listings</strong><span>Manage your listings</span></a></li><li><a href="/sell/"><strong>Sell to our shop</strong><span>Get an offer from Mobile Zone</span></a></li></ul></li><li class="nv-item has-menu"><button type="button" class="nv-link" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-insights">Insights<svg class="nv-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="nv-menu" id="nv-m-insights"><li><a href="/blog/"><strong>Blog</strong><span>Articles for phone buyers and shop owners</span></a></li><li><a href="/questions.html"><strong>FAQs</strong><span>Plain answers about the app</span></a></li></ul></li><li class="nv-item"><a class="nv-link" href="/futures-ai/" aria-current="page">Futures AI</a></li><li class="nv-item"><a class="nv-link" href="/about.html">About</a></li><li class="nv-item"><a class="nv-link" href="/contact.html">Contact</a></li></ul><div class="nv-cta-wrap"><button type="button" class="nv-theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg class="t-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><a class="nv-cta" href="/apps/mobile-shop-manager/#download"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download App</a></div></div></div><script src="/nav.js?v=7defd946" defer></script></div>
 <main>
 
-<div class="wrap fx">
- <p class="kicker">Market scanner</p>
- <h1>Crypto Futures Market Scanner</h1>
- <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. The data refreshes about every 10 minutes. The time of the last successful update is shown below.</p>
- <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
- <p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p>
+<div class="fxp" id="fx-top">
+<section class="fx-hero"><div class="wrap">
+ <div class="fx-hero-grid">
+  <div>
+   <span class="fx-pill">Live market data from OKX</span>
+   <p class="fx-kick">Knowlixa Futures AI</p>
+   <h1>Crypto futures <em>market intelligence</em></h1>
+   <p class="fx-lead">See what is moving across the biggest USDT perpetual markets: strength against Bitcoin, momentum, unusual volume and volatility, with real charts for every coin. Market information, not trading advice.</p>
+   <div class="fx-cta"><a class="fx-btn gold" href="#fx-heatmap">Explore the market</a><a class="fx-btn" href="#fx-scanner">Open the scanner</a></div>
+  </div>
+  <div class="fx-live-card" aria-label="Bitcoin and market mood">
+   <div class="fx-btc"><div><small>Bitcoin (BTC-USDT perpetual)</small><span class="fx-btc-price" id="fx-btc-price">-</span></div><span class="fx-btc-chg" id="fx-btc-chg"></span></div>
+   <svg id="fx-spark" class="fx-spark" viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Bitcoin hourly price, last 4 days"></svg>
+   <p class="fx-cap" id="fx-spark-cap">Loading chart...</p>
+   <div class="fx-mood"><div class="fx-gauge" aria-hidden="true"><i id="fx-gauge-needle"></i></div><div><div class="fx-mood-label" id="fx-mood-label">-</div><small id="fx-mood-note">Based on the 4h and 1h trend of every coin tracked.</small></div></div>
+  </div>
+ </div>
  <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
- <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
- <section class="fx-controls" aria-label="Filters">
-  <label>Show <select id="fx-filter"><option value="all">All coins</option><option value="flagged">Flagged by a scanner</option><option value="PUMP">Pumping</option><option value="DUMP">Dumping</option><option value="BREAKOUT">Breaking out</option><option value="BREAKDOWN">Breaking down</option><option value="REVERSAL">Possible reversal</option><option value="VOLUME">Volume surge</option><option value="ALTCOIN">Altcoin movers</option></select></label>
-  <label>Sort by <select id="fx-sort"><option value="volume24h">24h volume</option><option value="change24h">24h change (high first)</option><option value="change24h-asc">24h change (low first)</option><option value="rvol">Relative volume</option><option value="adx">Trend strength (ADX)</option><option value="rsi">RSI</option><option value="funding_pct">Funding rate</option></select></label>
+ <div class="fx-notes"><p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p><p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p></div>
+</div></section>
+
+<div class="fx-ticker" aria-label="Market ticker, largest markets by 24h volume"><div class="fx-ticker-track" id="fx-ticker-track"></div></div>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Market at a glance</h2><p class="fx-sub2">Counts from the latest snapshot of every coin tracked.</p>
+ <div class="fx-stats">
+  <div class="fx-stat"><b id="fx-s-coins">0</b><span>Coins tracked</span></div>
+  <div class="fx-stat"><b class="up" id="fx-s-up">0</b><span>Up in 24h</span></div>
+  <div class="fx-stat"><b class="down" id="fx-s-down">0</b><span>Down in 24h</span></div>
+  <div class="fx-stat"><b id="fx-s-flag">0</b><span>Flagged by a scanner</span></div>
+  <div class="fx-stat"><b id="fx-s-vol">0</b><span>Unusual volume (2x or more)</span></div>
+  <div class="fx-stat"><b id="fx-s-hi">0</b><span>High volatility</span></div>
+ </div>
+ <div class="fx-card" style="margin-top:14px"><h3>Bullish, neutral and bearish<small>Share of coins by trend on each timeframe. Trend = price and the 20 and 50 period averages lined up.</small></h3><div id="fx-dist"></div></div>
+</div></section>
+
+<section class="fx-sec fx-reveal" id="fx-heatmap"><div class="wrap">
+ <h2>Market heatmap</h2><p class="fx-sub2">Every tile is a coin. Bigger tile = more 24h volume. Tap a tile to open its charts.</p>
+ <div class="fx-chips" role="group" aria-label="Heatmap colour metric">
+  <button type="button" class="fx-chip" data-metric="change24h" aria-pressed="true">24h change</button>
+  <button type="button" class="fx-chip" data-metric="chg_4h" aria-pressed="false">4h change</button>
+  <button type="button" class="fx-chip" data-metric="chg_1h" aria-pressed="false">1h change</button>
+  <button type="button" class="fx-chip" data-metric="rs24" aria-pressed="false">Strength vs BTC (24h)</button>
+ </div>
+ <div class="fx-heat" id="fx-heat" role="group" aria-label="Market heatmap"></div>
+ <p class="fx-heat-note" id="fx-heat-scale"></p>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Top movers</h2><p class="fx-sub2">Biggest 24h moves among the coins tracked.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Top gainers</h3><ul class="fx-list" id="fx-gainers"></ul></div>
+  <div class="fx-card"><h3>Top losers</h3><ul class="fx-list" id="fx-losers"></ul></div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Strength against Bitcoin</h2><p class="fx-sub2">Relative strength compares each coin's move with Bitcoin over 4h, 24h and 7 days. A coin can fall and still be strong if Bitcoin falls more. This is a ranking of what happened, not a forecast.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Strongest altcoins<small>Best 24h performance against BTC</small></h3><ul class="fx-list" id="fx-strong"></ul></div>
+  <div class="fx-card"><h3>Weakest altcoins<small>Worst 24h performance against BTC</small></h3><ul class="fx-list" id="fx-weak"></ul></div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Momentum</h2><p class="fx-sub2">Score from 0 to 100: where each coin ranks among all coins on 1h, 4h and 24h change, RSI and MACD histogram. High means recent momentum is strong. It says nothing about what comes next.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Strongest momentum</h3><ul class="fx-list" id="fx-mom-top"></ul></div>
+  <div class="fx-card"><h3>Weakest momentum</h3><ul class="fx-list" id="fx-mom-bot"></ul></div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Volume and volatility</h2><p class="fx-sub2">Unusual volume compares the latest 15 minutes with the average of the 20 before. Volatility is the hourly average true range as a share of price.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Unusual volume<small>Relative volume, latest 15 minutes</small></h3><ul class="fx-list" id="fx-unusual"></ul></div>
+  <div class="fx-card"><h3>Volatility classes<small>Calm under 0.5%, Normal under 1.2%, High under 2.5%, Extreme above</small></h3><div class="fx-vcs" id="fx-volat"></div><ul class="fx-list" id="fx-volat-list"></ul></div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Your watchlist</h2><p class="fx-sub2">Star coins in the scanner to follow them here. The list is saved only in this browser and never sent to us.</p>
+ <div class="fx-card">
+  <p id="fx-watch-empty" class="fx-none">No coins yet. Tap the star next to a coin below.</p>
+  <div class="fx-wcs" id="fx-watch-cards"></div>
+  <div class="fx-tools"><button type="button" class="fx-btn" id="fx-notify" aria-pressed="false">Turn on alerts for my watchlist</button></div>
+  <p class="fx-tool-note" id="fx-notify-note">Alerts are optional and ask your permission. They work only while this page is open in your browser, and only report new scanner flags on your starred coins. They are not buy or sell alerts.</p>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal" id="fx-scanner"><div class="wrap">
+ <h2>Scanner</h2><p class="fx-sub2">Search, filter and sort every coin. Tap a coin for candlestick charts with EMA, RSI, MACD, ADX and strength against BTC.</p>
+ <div class="fx-controls">
   <label>Search <input id="fx-search" type="search" placeholder="BTC, SOL..." autocomplete="off"></label>
- </section>
- <div class="fx-tablewrap"><table class="fx-table" id="fx-table" aria-live="polite">
-  <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
-  <tbody></tbody></table></div>
+  <label>Show <select id="fx-filter"><option value="all">All coins</option><option value="watch">My watchlist</option><option value="flagged">Flagged by a scanner</option><option value="bull">Bullish 4h trend</option><option value="bear">Bearish 4h trend</option><option value="neutral">Neutral 4h trend</option><option value="vol_hi">High volatility</option><option value="PUMP">Pumping</option><option value="DUMP">Dumping</option><option value="BREAKOUT">Breaking out</option><option value="BREAKDOWN">Breaking down</option><option value="REVERSAL">Possible reversal</option><option value="VOLUME">Volume surge</option><option value="ALTCOIN">Altcoin movers</option></select></label>
+  <label>Sort by <select id="fx-sort"><option value="volume24h">24h volume</option><option value="change24h">24h change (high first)</option><option value="change24h-asc">24h change (low first)</option><option value="chg_4h">4h change</option><option value="rs24">Strength vs BTC (24h)</option><option value="rsScore">BTC strength rank score</option><option value="momScore">Momentum score</option><option value="rvol">Relative volume</option><option value="atr_pct">Volatility</option><option value="adx">Trend strength (ADX)</option><option value="rsi">RSI</option><option value="funding_pct">Funding rate</option></select></label>
+  <button type="button" class="fx-btn" id="fx-csv">Export CSV</button>
+ </div>
+ <div class="fx-meta"><span id="fx-count"></span><span>Scroll sideways on small screens</span></div>
+ <div class="fx-tablewrap"><table class="fx-table"><thead><tr><th scope="col">Coin</th><th scope="col">Price</th><th scope="col">24h</th><th scope="col">4h</th><th scope="col">vs BTC</th><th scope="col">RSI</th><th scope="col">ADX</th><th scope="col">Vol x</th><th scope="col">Volatility</th><th scope="col">Trend 15m/1h/4h</th><th scope="col">MACD 1h</th><th scope="col">Funding</th><th scope="col">Flags</th></tr></thead><tbody id="fx-rows"></tbody></table></div>
  <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
- <section class="fx-explain">
-  <h2>How to read this page</h2>
-  <ul>
-   <li><strong>Relative volume</strong> compares the latest 15 minutes with the average of the 20 before. 3x means three times the usual trading.</li>
-   <li><strong>Trend 1h / 4h</strong> is up when price and the 20 and 50 period averages are lined up above, down when lined up below, mixed otherwise.</li>
-   <li><strong>RSI</strong> above 70 or below 30 means a move has been stretched. It does not say the move will reverse.</li>
-   <li><strong>ADX</strong> above 25 means the trend is strong, in either direction.</li>
-   <li><strong>Funding</strong> is paid between longs and shorts every few hours. A high positive number means many traders are long.</li>
-   <li><strong>Flags</strong> mark unusual activity, such as a 24h move of 8% or more, a close above the last 20-candle high, or a volume surge. A flag is something to look at, not a reason to trade.</li>
-  </ul>
-  <p>Data comes from OKX public market data. Prices can change within seconds, so numbers here may already be out of date. Nothing on this page is advice.</p>
- </section>
+ <div class="fx-tools"><button type="button" class="fx-btn" id="fx-live" aria-pressed="false">Live prices (optional)</button></div>
+ <p class="fx-tool-note" id="fx-live-note">Optional. Connects your browser straight to the OKX public price feed so prices tick between refreshes. Indicators and flags still update with each snapshot.</p>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>How to read this page</h2>
+ <div class="fx-how">
+  <div class="fx-card"><h3>Where the data comes from</h3><p>OKX public market data, no account needed. A free scheduled job on our own hosting refreshes it about every 10 minutes. The time of the last successful update is shown at the top. If a refresh fails, the page shows a red warning and never presents old data as current.</p></div>
+  <div class="fx-card"><h3>What the numbers mean</h3><ul><li><strong>RSI</strong> over 70 or under 30 means a stretched move, not a reversal.</li><li><strong>ADX</strong> over 25 means a strong trend in either direction.</li><li><strong>MACD</strong> compares two moving averages of price.</li><li><strong>Strength vs BTC</strong> is the coin's move minus Bitcoin's.</li><li><strong>Funding</strong> is paid between longs and shorts. High positive means many traders are long.</li></ul></div>
+  <div class="fx-card"><h3>What this page is not</h3><p>It is not a signal service. Rankings and scores describe the past few hours and days using public data and fixed formulas. They do not predict price. Charts are drawn from real OKX candles; indicators are calculated in your browser.</p></div>
+ </div>
+ <p class="fx-fine">Prices can change within seconds, so figures may already be out of date. Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts</a> (Apache-2.0 licence, self-hosted, see <a href="/futures-ai/vendor/LICENSE">licence</a>).</p>
+</div></section>
+</div>
+
+<div class="fxp fx-panel" id="fx-panel" role="dialog" aria-modal="true" aria-labelledby="fxp-title" hidden>
+ <div class="fx-sheet">
+  <div class="fx-sheet-h"><div><h2 id="fxp-title">-</h2><div class="fxp-px"><span id="fxp-price">-</span><span id="fxp-chg"></span></div></div>
+   <div style="display:flex;gap:8px"><button type="button" class="fx-star" id="fxp-star" aria-label="Add to watchlist">&#9734;</button><button type="button" class="fx-x" id="fxp-close" aria-label="Close">&times;</button></div></div>
+  <div class="fx-tfs" role="group" aria-label="Timeframe"><button type="button" class="fx-chip" data-tf="15m" aria-pressed="false">15m</button><button type="button" class="fx-chip" data-tf="1h" aria-pressed="true">1h</button><button type="button" class="fx-chip" data-tf="4h" aria-pressed="false">4h</button></div>
+  <div class="fx-wrapc loading" id="fxp-wrap">
+   <div class="fx-sub-h"><b>Price, EMA 20 and EMA 50, volume</b><span id="fxp-ind-ema"></span></div><div class="fx-ch" id="fxp-main"></div>
+   <div class="fx-sub-h"><b>RSI (14)</b><span id="fxp-ind-rsi"></span></div><div class="fx-ch s" id="fxp-rsi"></div>
+   <div class="fx-sub-h"><b>MACD (12, 26, 9)</b><span id="fxp-ind-macd"></span></div><div class="fx-ch m" id="fxp-macd"></div>
+   <div class="fx-sub-h"><b>ADX (14) with +DI and -DI</b><span id="fxp-ind-adx"></span></div><div class="fx-ch m" id="fxp-adx"></div>
+   <div id="fxp-rs-wrap"><div class="fx-sub-h"><b>Strength vs BTC (ratio, start = 100)</b><span id="fxp-rs-note"></span></div><div class="fx-ch m" id="fxp-rs"></div></div>
+  </div>
+  <p class="fx-err" id="fxp-err" hidden>Candle data for this coin could not be loaded. Nothing is shown rather than guessing.</p>
+  <p class="fx-cap" id="fxp-asof"></p>
+  <div class="fx-facts" id="fxp-facts"></div>
+  <h3 style="font-size:1rem">Scanner flags</h3><ul class="fx-flaglist" id="fxp-flags"></ul>
+  <p class="fx-fine">Information only. Not financial advice.</p>
+ </div>
 </div>
 
 </main>
 <footer class="site-footer"><div class="wrap foot"><div><strong class="foot-brand">Knowlixa</strong><br>Smart tools. Powerful apps. One platform. Made by Ghulam Fareed in Arifwala, Pakistan.<br><a href="tel:+923151053057">0315 1053057</a> &middot; <a href="https://wa.me/923151053057?text=Hello%2C%20I%20would%20like%20to%20know%20about%20Mobile%20Shop%20Manager.">WhatsApp</a> &middot; <a href="mailto:expertdsignrs@gmail.com">expertdsignrs@gmail.com</a></div><nav aria-label="Footer"><a href="/tools/">Tools</a><a href="/apps/">Apps</a><a href="/apps/mobile-shop-manager/">Mobile Shop Manager</a><a href="/apps/mobile-shop-manager/#download">Download</a><a href="/phones/">Marketplace</a><a href="/phones/browse/">Browse Phones</a><a href="/phones/sell/">Sell Phone</a><a href="/blog/">Blog</a><a href="/questions.html">FAQs</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/llms.txt">llms.txt</a></nav></div></footer>
-<script src="/futures-ai/scanner.js" defer></script>
+<script src="/futures-ai/fx.js?v=86457d86" defer></script>
 </body>
 </html>

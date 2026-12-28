@@ -42,7 +42,7 @@ def header(current=""):
         lis = "".join('<li><a href="%s"%s><strong>%s</strong>%s</a></li>' % (u, ' class="nv-all"' if t.startswith("All") else "", t, "<span>%s</span>" % d if d else "") for u, t, d in entries)
         return ('<li class="nv-item has-menu"><button type="button" class="nv-link%s" aria-expanded="false" aria-haspopup="true" aria-controls="nv-m-%s">%s%s</button>'
                 '<ul class="nv-menu" id="nv-m-%s">%s</ul></li>') % (" is-active" if on(match) else "", key, name, CHEV, key, lis)
-    items = "".join(menu(*m) for m in MENUS) + plain("About", "/about.html") + plain("Contact", "/contact.html")
+    items = "".join(menu(*m) for m in MENUS) + plain("Futures AI", "/futures-ai/") + plain("About", "/about.html") + plain("Contact", "/contact.html")
     return ('<div class="nv"><link rel="stylesheet" href="/nav.css"><noscript><style>.nv-burger{display:none}.nv-panel{position:static!important;max-height:none!important;visibility:visible!important}.nv-menu{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;max-height:none!important;box-shadow:none!important;border:0!important}</style></noscript>'
             '<div class="nv-bar"><a class="nv-brand" href="/"><span class="nv-mark" aria-hidden="true">K</span>Knowlixa</a>'
             '<button type="button" class="nv-burger" aria-expanded="false" aria-controls="nv-panel" aria-label="Menu"><span></span></button>'

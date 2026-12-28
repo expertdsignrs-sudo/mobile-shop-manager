@@ -172,3 +172,8 @@ html:not(.js) .hc-bar,html:not(.js) .hc-prog{display:none}
 @media(prefers-reduced-motion:reduce){.tc,.tc::before,.tc-go .ic,.ct-h>.ic{transition:none}.tc:hover{transform:none}}
 .hc-dot{flex:none}
 @media(max-width:620px){.hc-dots{flex:1 1 100%;order:3;justify-content:center}.hc-bar{gap:8px 14px}}
+.kx-fxai{padding:96px 0;background:radial-gradient(90% 120% at 0 0,rgba(212,166,58,.16),transparent 60%),#0B1F3A;color:#F3EFE4}
+.kx-fxai .kfx{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.kx-fxai .kx-h2,.kx-fxai .km-list strong{color:#F3EFE4}.kx-fxai .kx-h2 em{color:#E3B847;font-style:normal}.kx-fxai .kx-sub,.kx-fxai .km-list span{color:#C3CEE2}
+.kx-fxai .kx-kicker{color:#E3B847}.kx-fxai .km-list li{background:rgba(255,255,255,.05);border:1px solid rgba(160,185,225,.18)}
+@media (max-width:820px){.kx-fxai{padding:64px 0}.kx-fxai .kfx{grid-template-columns:1fr;gap:24px}}

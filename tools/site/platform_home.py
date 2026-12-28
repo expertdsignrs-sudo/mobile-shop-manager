@@ -74,6 +74,20 @@ def home():
   </div>
 </section>
 
+<section class="kx-fxai" id="futures-ai"><div class="wrap kfx">
+    <div>
+      <p class="kx-kicker">New: Finance &amp; Trading</p>
+      <h2 class="kx-h2">Futures AI: crypto futures <em>market intelligence</em></h2>
+      <p class="kx-sub">A live view of the biggest crypto futures markets: heatmap, strength against Bitcoin, momentum, unusual volume and volatility, with real candlestick charts. Free, no sign-up, and information only. It does not give buy or sell signals.</p>
+      <div class="actions"><a class="btn main" href="/futures-ai/">Open Futures AI</a><a class="btn alt" href="/tools/category/finance/">Finance &amp; Trading tools</a></div>
+    </div>
+    <ul class="km-list">
+      <li><strong>Real data only</strong><span>OKX public market data, refreshed about every 10 minutes, with the exact update time shown.</span></li>
+      <li><strong>Honest about the research</strong><span>Our own trading-signal experiments did not pass testing, so we show market information, not signals.</span></li>
+      <li><strong>Charts for every coin</strong><span>Candlesticks with EMA, RSI, MACD, ADX and strength against BTC.</span></li>
+    </ul>
+  </div></section>
+
 <section class="kx-how" id="how"><div class="wrap">
   <p class="kx-kicker">How it works</p>
   <h2 class="kx-h2">Three steps. No sign-up.</h2>
@@ -100,7 +114,7 @@ def home():
   <p>Start with a free tool, or put the app on your shop phone. Built in Arifwala by Ghulam Fareed, co-owner of Mobile Zone.</p>
   <div class="actions"><a class="btn main" href="/tools/">Explore all tools</a><a class="btn glass" href="/apps/mobile-shop-manager/">Get the app</a><a class="btn glass" href="/contact.html">Contact us</a></div>
 </div></div></section>
-""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest())
+""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS + T.EXTRA, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest())
     ld = (PARTS / "ld.html").read_text().replace('"dateModified": "2026-12-12"', '"dateModified": "2026-12-20"')
     head = '<link rel="stylesheet" href="/home.css?v=20261220c">\n' + ld + "\n"
     scripts = '<script src="/home.js?v=20261220c" defer></script>\n'

@@ -5,6 +5,7 @@ import html, random
 # ---------- icon sprite (24x24, stroke icons, currentColor) ----------
 ICONS = {
  "qr": '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5M18 14h2.5M14 19v1.5"/>',
+ "trend": '<path d="M3.5 17.5 9 12l3.5 3.5L20.5 7"/><path d="M15 7h5.5v5.5"/>',
  "pdf": '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 13h5M9.5 16.5h5M9.5 9.5H11"/>',
  "img": '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m4 17 5-4.5 3.5 3L16 12l4 4.5"/>',
  "profit": '<path d="M4 19V9m6 10V5m6 14v-7m4 7H3"/><path d="m14 5 3 0 0 3"/>',
@@ -169,7 +170,7 @@ TICON = {"imei-checker": "imei", "pta-tax-guide": "guide", "profit-margin-calcul
          "image-compressor": "compress", "image-resizer": "resize", "qr-code-generator": "qr", "word-counter": "words", "age-calculator": "age", "percentage-calculator": "percent",
          "pakistan-salary-tax-calculator": "tax"}
 POPULAR = ["imei-checker", "profit-margin-calculator", "pdf-merger", "image-compressor", "qr-code-generator", "pakistan-salary-tax-calculator", "image-to-pdf", "word-counter"]
-CATICON = {"phone": "imei", "pdf": "pdf", "image": "img", "text": "words", "calculators": "percent", "utilities": "qr", "developer": "code"}
+CATICON = {"phone": "imei", "pdf": "pdf", "image": "img", "text": "words", "calculators": "percent", "utilities": "qr", "developer": "code", "finance": "trend"}
 
 def popular_cards(T, CAT, CATEGORIES):
     names = {c[0]: c[1] for c in CATEGORIES}
@@ -184,7 +185,7 @@ def category_tiles(TOOLS, CAT, CATEGORIES):
     out = []
     for slug, name, desc in CATEGORIES:
         ts = [t for t in TOOLS if CAT[t[0]] == slug]
-        chips = "".join('<a href="/tools/%s/">%s</a>' % (t[0], html.escape(t[1])) for t in ts)
+        chips = "".join('<a href="%s">%s</a>' % ("/futures-ai/" if t[0] == "futures-ai" else "/tools/%s/" % t[0], html.escape(t[1])) for t in ts)
         out.append('<div class="ct rise"><a class="ct-h" href="/tools/category/%s/"><span class="tc-ic">%s</span><span><strong>%s</strong><small>%d tool%s</small></span>%s</a><p>%s</p><div class="ct-l">%s</div></div>' % (
             slug, icon(CATICON[slug]), html.escape(name), len(ts), "" if len(ts) == 1 else "s", icon("arrow"), html.escape(desc), chips))
     return "".join(out)

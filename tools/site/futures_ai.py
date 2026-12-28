@@ -1,119 +1,183 @@
-"""Futures market scanner page. Output: knowlixa-site/futures-ai/ (index.html, scanner.css, scanner.js).
-Run: python3 tools/site/futures_ai.py   (not linked from the nav or sitemap until the owner approves going live)"""
-import pathlib, sys
+"""Futures AI market intelligence page. Output: knowlixa-site/futures-ai/ (index.html, fx.css, fx.js, fx-ind.js, fx-chart.js, vendor/).
+Run: python3 tools/site/futures_ai.py
+Market facts only. No buy/sell signals (research status: V0, V1, V2 failed validation)."""
+import pathlib, shutil, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from build import page, ROOT
 
 OUT = ROOT / "knowlixa-site/futures-ai"
+SRC = pathlib.Path(__file__).parent / "futures"
+LW = SRC / "vendor"
+
+INFO_NOTE = ('<p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. '
+             'Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>')
+RESEARCH = ('<p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. '
+            'They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p>')
+
+def lst(i, cls="fx-list"):
+    return '<ul class="%s" id="%s"></ul>' % (cls, i)
 
 BODY = """
-<div class="wrap fx">
- <p class="kicker">Market scanner</p>
- <h1>Crypto Futures Market Scanner</h1>
- <p class="lead">What is moving on the biggest USDT perpetual futures markets right now: price change, volume, trend, momentum and funding. The data refreshes about every 10 minutes. The time of the last successful update is shown below.</p>
- <p class="fx-note"><strong>Information only.</strong> This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit. We tested our own trade-signal ideas on real history and they did not beat trading costs, so we do not show signals.</p>
- <p class="fx-note"><strong>Research status.</strong> Our experimental trading strategies were tested on free OKX data, including a final test on data they had never seen. They did not produce reliable results, so this page shows market information only. It does not give buy or sell signals, and nothing here is financial advice.</p>
+<div class="fxp" id="fx-top">
+<section class="fx-hero"><div class="wrap">
+ <div class="fx-hero-grid">
+  <div>
+   <span class="fx-pill">Live market data from OKX</span>
+   <p class="fx-kick">Knowlixa Futures AI</p>
+   <h1>Crypto futures <em>market intelligence</em></h1>
+   <p class="fx-lead">See what is moving across the biggest USDT perpetual markets: strength against Bitcoin, momentum, unusual volume and volatility, with real charts for every coin. Market information, not trading advice.</p>
+   <div class="fx-cta"><a class="fx-btn gold" href="#fx-heatmap">Explore the market</a><a class="fx-btn" href="#fx-scanner">Open the scanner</a></div>
+  </div>
+  <div class="fx-live-card" aria-label="Bitcoin and market mood">
+   <div class="fx-btc"><div><small>Bitcoin (BTC-USDT perpetual)</small><span class="fx-btc-price" id="fx-btc-price">-</span></div><span class="fx-btc-chg" id="fx-btc-chg"></span></div>
+   <svg id="fx-spark" class="fx-spark" viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Bitcoin hourly price, last 4 days"></svg>
+   <p class="fx-cap" id="fx-spark-cap">Loading chart...</p>
+   <div class="fx-mood"><div class="fx-gauge" aria-hidden="true"><i id="fx-gauge-needle"></i></div><div><div class="fx-mood-label" id="fx-mood-label">-</div><small id="fx-mood-note">Based on the 4h and 1h trend of every coin tracked.</small></div></div>
+  </div>
+ </div>
  <div id="fx-status" class="fx-status" role="status">Loading market data...</div>
- <section id="fx-summary" class="fx-cards" hidden aria-label="Market summary"></section>
- <section class="fx-controls" aria-label="Filters">
-  <label>Show <select id="fx-filter"><option value="all">All coins</option><option value="flagged">Flagged by a scanner</option><option value="PUMP">Pumping</option><option value="DUMP">Dumping</option><option value="BREAKOUT">Breaking out</option><option value="BREAKDOWN">Breaking down</option><option value="REVERSAL">Possible reversal</option><option value="VOLUME">Volume surge</option><option value="ALTCOIN">Altcoin movers</option></select></label>
-  <label>Sort by <select id="fx-sort"><option value="volume24h">24h volume</option><option value="change24h">24h change (high first)</option><option value="change24h-asc">24h change (low first)</option><option value="rvol">Relative volume</option><option value="adx">Trend strength (ADX)</option><option value="rsi">RSI</option><option value="funding_pct">Funding rate</option></select></label>
+ <div class="fx-notes">__INFO____RESEARCH__</div>
+</div></section>
+
+<div class="fx-ticker" aria-label="Market ticker, largest markets by 24h volume"><div class="fx-ticker-track" id="fx-ticker-track"></div></div>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Market at a glance</h2><p class="fx-sub2">Counts from the latest snapshot of every coin tracked.</p>
+ <div class="fx-stats">
+  <div class="fx-stat"><b id="fx-s-coins">0</b><span>Coins tracked</span></div>
+  <div class="fx-stat"><b class="up" id="fx-s-up">0</b><span>Up in 24h</span></div>
+  <div class="fx-stat"><b class="down" id="fx-s-down">0</b><span>Down in 24h</span></div>
+  <div class="fx-stat"><b id="fx-s-flag">0</b><span>Flagged by a scanner</span></div>
+  <div class="fx-stat"><b id="fx-s-vol">0</b><span>Unusual volume (2x or more)</span></div>
+  <div class="fx-stat"><b id="fx-s-hi">0</b><span>High volatility</span></div>
+ </div>
+ <div class="fx-card" style="margin-top:14px"><h3>Bullish, neutral and bearish<small>Share of coins by trend on each timeframe. Trend = price and the 20 and 50 period averages lined up.</small></h3><div id="fx-dist"></div></div>
+</div></section>
+
+<section class="fx-sec fx-reveal" id="fx-heatmap"><div class="wrap">
+ <h2>Market heatmap</h2><p class="fx-sub2">Every tile is a coin. Bigger tile = more 24h volume. Tap a tile to open its charts.</p>
+ <div class="fx-chips" role="group" aria-label="Heatmap colour metric">
+  <button type="button" class="fx-chip" data-metric="change24h" aria-pressed="true">24h change</button>
+  <button type="button" class="fx-chip" data-metric="chg_4h" aria-pressed="false">4h change</button>
+  <button type="button" class="fx-chip" data-metric="chg_1h" aria-pressed="false">1h change</button>
+  <button type="button" class="fx-chip" data-metric="rs24" aria-pressed="false">Strength vs BTC (24h)</button>
+ </div>
+ <div class="fx-heat" id="fx-heat" role="group" aria-label="Market heatmap"></div>
+ <p class="fx-heat-note" id="fx-heat-scale"></p>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Top movers</h2><p class="fx-sub2">Biggest 24h moves among the coins tracked.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Top gainers</h3>__GAINERS__</div>
+  <div class="fx-card"><h3>Top losers</h3>__LOSERS__</div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Strength against Bitcoin</h2><p class="fx-sub2">Relative strength compares each coin's move with Bitcoin over 4h, 24h and 7 days. A coin can fall and still be strong if Bitcoin falls more. This is a ranking of what happened, not a forecast.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Strongest altcoins<small>Best 24h performance against BTC</small></h3>__STRONG__</div>
+  <div class="fx-card"><h3>Weakest altcoins<small>Worst 24h performance against BTC</small></h3>__WEAK__</div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Momentum</h2><p class="fx-sub2">Score from 0 to 100: where each coin ranks among all coins on 1h, 4h and 24h change, RSI and MACD histogram. High means recent momentum is strong. It says nothing about what comes next.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Strongest momentum</h3>__MT__</div>
+  <div class="fx-card"><h3>Weakest momentum</h3>__MB__</div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Volume and volatility</h2><p class="fx-sub2">Unusual volume compares the latest 15 minutes with the average of the 20 before. Volatility is the hourly average true range as a share of price.</p>
+ <div class="fx-grid2">
+  <div class="fx-card"><h3>Unusual volume<small>Relative volume, latest 15 minutes</small></h3>__UNUSUAL__</div>
+  <div class="fx-card"><h3>Volatility classes<small>Calm under 0.5%, Normal under 1.2%, High under 2.5%, Extreme above</small></h3><div class="fx-vcs" id="fx-volat"></div>__VOLATL__</div>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>Your watchlist</h2><p class="fx-sub2">Star coins in the scanner to follow them here. The list is saved only in this browser and never sent to us.</p>
+ <div class="fx-card">
+  <p id="fx-watch-empty" class="fx-none">No coins yet. Tap the star next to a coin below.</p>
+  <div class="fx-wcs" id="fx-watch-cards"></div>
+  <div class="fx-tools"><button type="button" class="fx-btn" id="fx-notify" aria-pressed="false">Turn on alerts for my watchlist</button></div>
+  <p class="fx-tool-note" id="fx-notify-note">Alerts are optional and ask your permission. They work only while this page is open in your browser, and only report new scanner flags on your starred coins. They are not buy or sell alerts.</p>
+ </div>
+</div></section>
+
+<section class="fx-sec fx-reveal" id="fx-scanner"><div class="wrap">
+ <h2>Scanner</h2><p class="fx-sub2">Search, filter and sort every coin. Tap a coin for candlestick charts with EMA, RSI, MACD, ADX and strength against BTC.</p>
+ <div class="fx-controls">
   <label>Search <input id="fx-search" type="search" placeholder="BTC, SOL..." autocomplete="off"></label>
- </section>
- <div class="fx-tablewrap"><table class="fx-table" id="fx-table" aria-live="polite">
-  <thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>24h volume</th><th>Rel. volume</th><th>Trend 1h</th><th>Trend 4h</th><th>RSI</th><th>ADX</th><th>Funding</th><th>Flags</th></tr></thead>
-  <tbody></tbody></table></div>
+  <label>Show <select id="fx-filter"><option value="all">All coins</option><option value="watch">My watchlist</option><option value="flagged">Flagged by a scanner</option><option value="bull">Bullish 4h trend</option><option value="bear">Bearish 4h trend</option><option value="neutral">Neutral 4h trend</option><option value="vol_hi">High volatility</option><option value="PUMP">Pumping</option><option value="DUMP">Dumping</option><option value="BREAKOUT">Breaking out</option><option value="BREAKDOWN">Breaking down</option><option value="REVERSAL">Possible reversal</option><option value="VOLUME">Volume surge</option><option value="ALTCOIN">Altcoin movers</option></select></label>
+  <label>Sort by <select id="fx-sort"><option value="volume24h">24h volume</option><option value="change24h">24h change (high first)</option><option value="change24h-asc">24h change (low first)</option><option value="chg_4h">4h change</option><option value="rs24">Strength vs BTC (24h)</option><option value="rsScore">BTC strength rank score</option><option value="momScore">Momentum score</option><option value="rvol">Relative volume</option><option value="atr_pct">Volatility</option><option value="adx">Trend strength (ADX)</option><option value="rsi">RSI</option><option value="funding_pct">Funding rate</option></select></label>
+  <button type="button" class="fx-btn" id="fx-csv">Export CSV</button>
+ </div>
+ <div class="fx-meta"><span id="fx-count"></span><span>Scroll sideways on small screens</span></div>
+ <div class="fx-tablewrap"><table class="fx-table"><thead><tr><th scope="col">Coin</th><th scope="col">Price</th><th scope="col">24h</th><th scope="col">4h</th><th scope="col">vs BTC</th><th scope="col">RSI</th><th scope="col">ADX</th><th scope="col">Vol x</th><th scope="col">Volatility</th><th scope="col">Trend 15m/1h/4h</th><th scope="col">MACD 1h</th><th scope="col">Funding</th><th scope="col">Flags</th></tr></thead><tbody id="fx-rows"></tbody></table></div>
  <p id="fx-empty" class="fx-empty" hidden>No coins match this filter right now.</p>
- <section class="fx-explain">
-  <h2>How to read this page</h2>
-  <ul>
-   <li><strong>Relative volume</strong> compares the latest 15 minutes with the average of the 20 before. 3x means three times the usual trading.</li>
-   <li><strong>Trend 1h / 4h</strong> is up when price and the 20 and 50 period averages are lined up above, down when lined up below, mixed otherwise.</li>
-   <li><strong>RSI</strong> above 70 or below 30 means a move has been stretched. It does not say the move will reverse.</li>
-   <li><strong>ADX</strong> above 25 means the trend is strong, in either direction.</li>
-   <li><strong>Funding</strong> is paid between longs and shorts every few hours. A high positive number means many traders are long.</li>
-   <li><strong>Flags</strong> mark unusual activity, such as a 24h move of 8% or more, a close above the last 20-candle high, or a volume surge. A flag is something to look at, not a reason to trade.</li>
-  </ul>
-  <p>Data comes from OKX public market data. Prices can change within seconds, so numbers here may already be out of date. Nothing on this page is advice.</p>
- </section>
+ <div class="fx-tools"><button type="button" class="fx-btn" id="fx-live" aria-pressed="false">Live prices (optional)</button></div>
+ <p class="fx-tool-note" id="fx-live-note">Optional. Connects your browser straight to the OKX public price feed so prices tick between refreshes. Indicators and flags still update with each snapshot.</p>
+</div></section>
+
+<section class="fx-sec fx-reveal"><div class="wrap">
+ <h2>How to read this page</h2>
+ <div class="fx-how">
+  <div class="fx-card"><h3>Where the data comes from</h3><p>OKX public market data, no account needed. A free scheduled job on our own hosting refreshes it about every 10 minutes. The time of the last successful update is shown at the top. If a refresh fails, the page shows a red warning and never presents old data as current.</p></div>
+  <div class="fx-card"><h3>What the numbers mean</h3><ul><li><strong>RSI</strong> over 70 or under 30 means a stretched move, not a reversal.</li><li><strong>ADX</strong> over 25 means a strong trend in either direction.</li><li><strong>MACD</strong> compares two moving averages of price.</li><li><strong>Strength vs BTC</strong> is the coin's move minus Bitcoin's.</li><li><strong>Funding</strong> is paid between longs and shorts. High positive means many traders are long.</li></ul></div>
+  <div class="fx-card"><h3>What this page is not</h3><p>It is not a signal service. Rankings and scores describe the past few hours and days using public data and fixed formulas. They do not predict price. Charts are drawn from real OKX candles; indicators are calculated in your browser.</p></div>
+ </div>
+ <p class="fx-fine">Prices can change within seconds, so figures may already be out of date. Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts</a> (Apache-2.0 licence, self-hosted, see <a href="/futures-ai/vendor/LICENSE">licence</a>).</p>
+</div></section>
+</div>
+
+<div class="fxp fx-panel" id="fx-panel" role="dialog" aria-modal="true" aria-labelledby="fxp-title" hidden>
+ <div class="fx-sheet">
+  <div class="fx-sheet-h"><div><h2 id="fxp-title">-</h2><div class="fxp-px"><span id="fxp-price">-</span><span id="fxp-chg"></span></div></div>
+   <div style="display:flex;gap:8px"><button type="button" class="fx-star" id="fxp-star" aria-label="Add to watchlist">&#9734;</button><button type="button" class="fx-x" id="fxp-close" aria-label="Close">&times;</button></div></div>
+  <div class="fx-tfs" role="group" aria-label="Timeframe"><button type="button" class="fx-chip" data-tf="15m" aria-pressed="false">15m</button><button type="button" class="fx-chip" data-tf="1h" aria-pressed="true">1h</button><button type="button" class="fx-chip" data-tf="4h" aria-pressed="false">4h</button></div>
+  <div class="fx-wrapc loading" id="fxp-wrap">
+   <div class="fx-sub-h"><b>Price, EMA 20 and EMA 50, volume</b><span id="fxp-ind-ema"></span></div><div class="fx-ch" id="fxp-main"></div>
+   <div class="fx-sub-h"><b>RSI (14)</b><span id="fxp-ind-rsi"></span></div><div class="fx-ch s" id="fxp-rsi"></div>
+   <div class="fx-sub-h"><b>MACD (12, 26, 9)</b><span id="fxp-ind-macd"></span></div><div class="fx-ch m" id="fxp-macd"></div>
+   <div class="fx-sub-h"><b>ADX (14) with +DI and -DI</b><span id="fxp-ind-adx"></span></div><div class="fx-ch m" id="fxp-adx"></div>
+   <div id="fxp-rs-wrap"><div class="fx-sub-h"><b>Strength vs BTC (ratio, start = 100)</b><span id="fxp-rs-note"></span></div><div class="fx-ch m" id="fxp-rs"></div></div>
+  </div>
+  <p class="fx-err" id="fxp-err" hidden>Candle data for this coin could not be loaded. Nothing is shown rather than guessing.</p>
+  <p class="fx-cap" id="fxp-asof"></p>
+  <div class="fx-facts" id="fxp-facts"></div>
+  <h3 style="font-size:1rem">Scanner flags</h3><ul class="fx-flaglist" id="fxp-flags"></ul>
+  <p class="fx-fine">Information only. Not financial advice.</p>
+ </div>
 </div>
 """
 
-CSS = """
-.fx{padding-top:32px;padding-bottom:56px}.fx .kicker{color:var(--gold,#b8923a);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;margin:0}
-.fx-note{border-left:4px solid var(--gold,#b8923a);background:rgba(184,146,58,.1);padding:12px 14px;border-radius:6px;margin:16px 0}
-.fx section{padding:0;min-height:0}.fx-status{margin:12px 0;font-size:.95rem;opacity:.85}
-.fx-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
-.fx-card{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:12px}.fx-card b{display:block;font-size:1.4rem}.fx-card span{font-size:.82rem;opacity:.8}
-.fx-controls{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.fx-controls label{display:flex;flex-direction:column;font-size:.85rem;gap:4px}
-.fx-controls select,.fx-controls input{min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit;font:inherit}
-.fx-tablewrap{overflow-x:auto;border:1px solid rgba(128,128,128,.3);border-radius:10px}
-.fx-table{border-collapse:collapse;width:100%;min-width:860px;font-size:.9rem}.fx-table th,.fx-table td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.2)}
-.fx-table th:first-child,.fx-table td:first-child,.fx-table th:last-child,.fx-table td:last-child{text-align:left}
-.fx-table th{position:sticky;top:0;background:var(--bg,#fff);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
-.fx-up{color:#12805c}.fx-down{color:#c0392b}.fx-mixed{opacity:.7}
-.fx-flag{display:inline-block;margin:0 4px 2px 0;padding:1px 7px;border-radius:999px;border:1px solid var(--gold,#b8923a);font-size:.72rem}
-.fx-stale{color:#c0392b;font-weight:600}.fx-empty{padding:16px;opacity:.8}.fx-explain{margin-top:32px;max-width:760px}.fx-explain li{margin:8px 0}
-@media (prefers-color-scheme:dark){.fx-table th{background:#09111F}.fx-up{color:#4cd6a0}.fx-down{color:#ff8b7e}}
-:root[data-theme=dark] .fx-table th{background:#09111F}:root[data-theme=dark] .fx-up{color:#4cd6a0}:root[data-theme=dark] .fx-down{color:#ff8b7e}
-:root[data-theme=light] .fx-table th{background:#fff}:root[data-theme=light] .fx-up{color:#12805c}:root[data-theme=light] .fx-down{color:#c0392b}
-"""
-
-JS = r"""(function(){
-// Market facts only. /futures-ai/scanner.json is refreshed about every 10 minutes by a free Hostinger cron job; the GitHub copy is a fallback.
-var DATA_URL = (window.FX_DATA_URL) || '/futures-ai/scanner.json';
-var FALLBACK_URL = 'https://raw.githubusercontent.com/expertdsignrs-sudo/mobile-shop-manager/scanner-data/scanner.json';
-function getData(){return fetch(DATA_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return fetch(FALLBACK_URL+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})})}
-var rows = [], payload = null;
-var $ = function(id){return document.getElementById(id)};
-var esc = function(s){var d=document.createElement('div');d.textContent=String(s);return d.innerHTML};
-function money(v){if(v>=1e9)return '$'+(v/1e9).toFixed(2)+'B';if(v>=1e6)return '$'+(v/1e6).toFixed(1)+'M';return '$'+Math.round(v/1e3)+'K'}
-function price(v){return v>=100?v.toFixed(2):v>=1?v.toFixed(3):v>=0.01?v.toFixed(5):v.toPrecision(3)}
-function pct(v){return v==null?'-':(v>0?'+':'')+v.toFixed(2)+'%'}
-function tr(t){return '<span class="fx-'+t+'">'+(t==='up'?'Up':t==='down'?'Down':'Mixed')+'</span>'}
-function label(n){return {PUMP:'Pump',DUMP:'Dump',BREAKOUT:'Breakout',BREAKDOWN:'Breakdown',REVERSAL:'Reversal',VOLUME:'Volume',ALTCOIN:'Altcoin'}[n]||n}
-function render(){
-  var f=$('fx-filter').value, q=$('fx-search').value.trim().toUpperCase(), s=$('fx-sort').value;
-  var list=rows.filter(function(r){
-    if(q && r.symbol.indexOf(q)<0) return false;
-    if(f==='all') return true; if(f==='flagged') return r.flags.length>0; return r.flags.indexOf(f)>=0;});
-  var key=s.replace('-asc',''), dir=s.indexOf('-asc')>0?1:-1;
-  list.sort(function(a,b){var x=a[key],y=b[key];if(x==null)x=-1e18;if(y==null)y=-1e18;return (x-y)*dir});
-  $('fx-table').querySelector('tbody').innerHTML=list.map(function(r){
-    var fl=r.flags.map(function(n){return '<span class="fx-flag" title="'+esc(r.flag_notes[n]||'')+'">'+label(n)+'</span>'}).join('');
-    return '<tr><td><strong>'+esc(r.symbol.replace('USDT',''))+'</strong><small>/USDT</small></td><td>'+price(r.price)+'</td><td class="'+(r.change24h>0?'fx-up':r.change24h<0?'fx-down':'')+'">'+pct(r.change24h)+'</td><td>'+money(r.volume24h)+'</td><td>'+r.rvol.toFixed(1)+'x</td><td>'+tr(r.trend_1h)+'</td><td>'+tr(r.trend_4h)+'</td><td>'+r.rsi.toFixed(0)+'</td><td>'+r.adx.toFixed(0)+'</td><td>'+(r.funding_pct==null?'-':r.funding_pct.toFixed(4)+'%')+'</td><td>'+fl+'</td></tr>'}).join('');
-  $('fx-empty').hidden=list.length>0;
-}
-function summary(p){
-  var m=p.market, el=$('fx-summary'), flagged=rows.filter(function(r){return r.flags.length}).length;
-  el.innerHTML=[['Coins tracked',p.coins],['Up on 24h',m.advancers_24h],['Down on 24h',m.decliners_24h],['4h trend up',m.up_4h],['4h trend down',m.down_4h],['Flagged now',flagged]].map(function(c){return '<div class="fx-card"><b>'+c[1]+'</b><span>'+c[0]+'</span></div>'}).join('');
-  el.hidden=false;
-}
-function load(){
-  getData().then(function(p){
-    payload=p; rows=p.rows||[];
-    var age=Math.round((Date.now()-p.generated_at)/60000), st=$('fx-status'), stale=!(age>=-5&&age<=25);
-    if(!rows.length){st.textContent='The scanner has no data right now. Please try again in a few minutes.';st.className='fx-stale';return}
-    var when=new Date(p.generated_at).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
-    var ago=age<1?'just now':age<120?age+' minute'+(age===1?'':'s')+' ago':Math.round(age/60)+' hours ago';
-    st.textContent=(stale?'WARNING: this data is old and is not current. The automatic refresh may have failed. ':'')+'Last successful update: '+when+' ('+ago+'). Source: '+p.exchange.toUpperCase()+' public data.';
-    st.className=stale?'fx-stale':'';
-    summary(p); render();
-  }).catch(function(){$('fx-status').textContent='Market data could not be loaded. Nothing shown here is current. Please try again later.';$('fx-status').className='fx-stale'});
-}
-['fx-filter','fx-sort'].forEach(function(i){$(i).addEventListener('change',render)});$('fx-search').addEventListener('input',render);
-load(); setInterval(load,120000);
-})();
-"""
+def body():
+    b = BODY
+    reps = {"__INFO__": INFO_NOTE, "__RESEARCH__": RESEARCH,
+            "__GAINERS__": lst("fx-gainers"), "__LOSERS__": lst("fx-losers"), "__STRONG__": lst("fx-strong"), "__WEAK__": lst("fx-weak"),
+            "__MT__": lst("fx-mom-top"), "__MB__": lst("fx-mom-bot"), "__UNUSUAL__": lst("fx-unusual"), "__VOLATL__": lst("fx-volat-list")}
+    for k, v in reps.items():
+        b = b.replace(k, v)
+    return b
 
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "scanner.css").write_text(CSS.strip() + "\n")
-    (OUT / "scanner.js").write_text(JS)
-    desc = "A crypto futures market scanner: price change, volume, trend, RSI, ADX and funding for the largest USDT perpetual markets. Information only, no trade signals."
-    html = page("Crypto Futures Market Scanner | Knowlixa", desc, "https://knowlixa.com/futures-ai/", BODY,
-                extra_head='<link rel="stylesheet" href="/futures-ai/scanner.css">\n<meta name="robots" content="noindex">\n',
-                extra_scripts='<script src="/futures-ai/scanner.js" defer></script>\n')
+    for old in ("scanner.css", "scanner.js"):
+        p = OUT / old
+        if p.exists(): p.unlink()
+    for f in ("fx.css", "fx.js", "fx-ind.js", "fx-chart.js"):
+        shutil.copyfile(SRC / f, OUT / f)
+    (OUT / "vendor").mkdir(exist_ok=True)
+    for f in LW.iterdir():
+        shutil.copyfile(f, OUT / "vendor" / f.name)
+    desc = "Crypto futures market intelligence: heatmap, strength against Bitcoin, momentum, volume and volatility with real candlestick charts. Information only, no trade signals."
+    html = page("Futures AI: Crypto Futures Market Intelligence | Knowlixa", desc, "https://knowlixa.com/futures-ai/", body(),
+                extra_head='<link rel="stylesheet" href="/futures-ai/fx.css">\n<meta name="robots" content="noindex">\n',
+                extra_scripts='<script src="/futures-ai/fx.js" defer></script>\n')
     (OUT / "index.html").write_text(html)
 
 if __name__ == "__main__":

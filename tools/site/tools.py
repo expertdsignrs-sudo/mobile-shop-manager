@@ -41,6 +41,10 @@ import tools_batch2 as B2, tools_batch3 as B3, tools_batch4 as B4
 TOOLS += B2.TOOLS + B3.TOOLS + B4.TOOLS; CAT.update(B2.CAT); CAT.update(B3.CAT); CAT.update(B4.CAT); KEYWORDS.update(B2.KEYWORDS); KEYWORDS.update(B3.KEYWORDS); KEYWORDS.update(B4.KEYWORDS)
 CATEGORIES[3] = ("text", "Text", "Count, clean, sort and convert your writing.")
 CATEGORIES.insert(5, ("developer", "Developer", "JSON, Base64 and UUID helpers that run in your browser."))
+# Futures AI is a full page at /futures-ai/, not a /tools/<slug>/ page. It is listed in the directory under its own category.
+CATEGORIES.append(("finance", "Finance & Trading", "Market data and research pages. Information only, no trading advice."))
+EXTRA = [("futures-ai", "Futures AI: Market Intelligence", "Heatmap, strength against Bitcoin, momentum, volume and volatility for the biggest crypto futures markets, with real candlestick charts. Information only, no trade signals.", "Futures AI")]
+CAT["futures-ai"] = "finance"; KEYWORDS["futures-ai"] = "crypto futures bitcoin okx market heatmap rsi macd trading scanner"
 T = {t[0]: t for t in TOOLS}
 
 def crumbs(name):
@@ -212,16 +216,18 @@ def related(slug):
 
 CATNAME = {c[0]: c[1] for c in CATEGORIES}
 
+HREF = lambda s: "/futures-ai/" if s == "futures-ai" else "/tools/%s/" % s
+
 def card(t):
     text = " ".join([t[1], t[2], CATNAME[CAT[t[0]]], KEYWORDS.get(t[0], "")]).lower()
-    return ('<article class="post-card kx-tcard" data-cat="%s" data-text="%s"><div class="pc-body"><p class="kx-cat">%s</p><h2><a href="/tools/%s/">%s</a></h2><p>%s</p><p class="pc-foot"><a class="more" href="/tools/%s/">Open &rarr;</a></p></div></article>'
-            % (CAT[t[0]], html.escape(text, quote=True), html.escape(CATNAME[CAT[t[0]]]), t[0], html.escape(t[1]), html.escape(t[2]), t[0]))
+    return ('<article class="post-card kx-tcard" data-cat="%s" data-text="%s"><div class="pc-body"><p class="kx-cat">%s</p><h2><a href="%s">%s</a></h2><p>%s</p><p class="pc-foot"><a class="more" href="%s">Open &rarr;</a></p></div></article>'
+            % (CAT[t[0]], html.escape(text, quote=True), html.escape(CATNAME[CAT[t[0]]]), HREF(t[0]), html.escape(t[1]), html.escape(t[2]), HREF(t[0])))
 
 def directory(cat=None):
-    used = [c for c in CATEGORIES if any(CAT[t[0]] == c[0] for t in TOOLS)]
+    used = [c for c in CATEGORIES if any(CAT[t[0]] == c[0] for t in TOOLS + EXTRA)]
     chips = '<a href="/tools/" data-cat="all"%s>All tools</a>' % (' aria-current="true"' if cat is None else "") + "".join(
         '<a href="/tools/category/%s/" data-cat="%s"%s>%s</a>' % (c[0], c[0], ' aria-current="true"' if cat == c[0] else "", html.escape(c[1])) for c in used)
-    shown = [t for t in TOOLS if cat is None or CAT[t[0]] == cat]
+    shown = [t for t in TOOLS + EXTRA if cat is None or CAT[t[0]] == cat]
     title = "Tools for phone buyers, shops and everyday work" if cat is None else CATNAME[cat] + " tools"
     sub = "Free utilities that run in your browser. Files and numbers stay on your device, and nothing claims to be PTA or the government." if cat is None else dict((c[0], c[2]) for c in CATEGORIES)[cat]
     body = ('<div class="wrap tool kx-tool" data-tool="directory"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / %s</nav>'
@@ -240,9 +246,9 @@ def index():
     (D / "index.html").write_text(og(page("Free Online Tools: PDF, Image, QR, Calculators | Knowlixa", "Free browser tools: PDF merger and compressor, image tools, QR codes, calculators, Pakistan salary tax, IMEI checker. Search and filter. No sign-up.", SITE + "/tools/", directory(), "/tools/", head, scripts), "index", "Free online tools"))
     (D / "index.md").write_text("# Knowlixa tools\n\n" + "".join("- [%s](%s/tools/%s/): %s\n" % (t[1], SITE, t[0], t[2]) for t in TOOLS))
     for c in CATEGORIES:
-        if not any(CAT[t[0]] == c[0] for t in TOOLS): continue
+        if not any(CAT[t[0]] == c[0] for t in TOOLS + EXTRA): continue
         d = D / "category" / c[0]; d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page("%s Tools: Free Online | Knowlixa" % c[1], c[2] + " Free, in your browser, no sign-up.", "%s/tools/category/%s/" % (SITE, c[0]), directory(c[0]), "/tools/", head, scripts))
+        (d / "index.html").write_text(page("%s Tools: Free Online | Knowlixa" % html.escape(c[1]), c[2] + " Free, in your browser, no sign-up.", "%s/tools/category/%s/" % (SITE, c[0]), directory(c[0]), "/tools/", head, scripts))
 
 # ---------- batch 1 tools ----------
 def batch1():
