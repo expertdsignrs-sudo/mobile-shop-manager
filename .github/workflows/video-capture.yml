@@ -8,6 +8,8 @@ jobs:
   capture:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,3 +52,11 @@ jobs:
         with:
           name: capture
           path: capture/
+      - name: Put the captures on this branch (the artifact host is not reachable from the editing machine)
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "video-capture"; git config user.email "video-capture@users.noreply.github.com"
+          git pull -q --rebase origin video-capture
+          rm -rf tools/video-capture/out; mkdir -p tools/video-capture/out; cp capture/* tools/video-capture/out/
+          git add tools/video-capture/out && git commit -qm "Capture output (fictional demo data) [skip ci]" && git push -q origin HEAD:video-capture
