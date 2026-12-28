@@ -1,196 +1,250 @@
 [
  {
-  "shot": "00_signin_001_signin",
+  "shot": "00_signin_001_signin_gate",
   "note": null
  },
  {
-  "error": "00_signin: not found: Email"
- },
- {
-  "shot": "00_signin_002_ERROR",
-  "note": "not found: Email"
- },
- {
-  "shot": "01_setup_003_pin_setup",
+  "shot": "00_signin_002_signin",
   "note": null
  },
  {
-  "shot": "01_setup_004_pin_filled",
+  "shot": "00_signin_003_signin_filled",
   "note": null
  },
  {
-  "shot": "01_setup_005_set_pin",
+  "shot": "01_setup_004_pin_setup",
+  "note": null
+ },
+ {
+  "shot": "01_setup_005_pin_filled",
+  "note": null
+ },
+ {
+  "shot": "01_setup_006_set_pin",
   "note": {
    "tap": [
     540,
-    1513
+    1478
    ],
    "bounds": {
-    "bottom": 1541,
+    "bottom": 1506,
     "left": 475,
     "right": 605,
-    "top": 1486
+    "top": 1451
    },
    "label": "Set PIN"
   }
  },
  {
-  "shot": "01_setup_006_recovery_code",
+  "shot": "01_setup_007_recovery_code",
   "note": null
  },
  {
-  "shot": "01_setup_007_dashboard_empty",
+  "shot": "01_setup_008_dashboard_empty",
   "note": null
  },
  {
-  "shot": "02_shopdetails_008_open_settings",
+  "shot": "02_shopdetails_009_open_settings",
   "note": {
    "tap": [
     970,
-    274
+    204
    ],
    "bounds": {
-    "bottom": 307,
+    "bottom": 237,
     "left": 937,
     "right": 1003,
-    "top": 241
+    "top": 171
    },
    "label": "Settings and backup"
   }
  },
  {
-  "shot": "02_shopdetails_009_settings_top",
+  "shot": "02_shopdetails_010_settings_top",
   "note": null
  },
  {
-  "shot": "02_shopdetails_010_edit_shop",
+  "shot": "02_shopdetails_011_edit_shop",
   "note": {
    "tap": [
     540,
-    1590
+    1520
    ],
    "bounds": {
-    "bottom": 1618,
+    "bottom": 1548,
     "left": 397,
     "right": 684,
-    "top": 1563
+    "top": 1493
    },
    "label": "Edit shop details"
   }
  },
  {
-  "shot": "02_shopdetails_011_shop_dialog",
+  "shot": "02_shopdetails_012_shop_dialog",
   "note": null
  },
  {
-  "shot": "02_shopdetails_012_shop_filled",
+  "shot": "02_shopdetails_013_shop_filled",
   "note": null
  },
  {
-  "shot": "03_stock_013_stock_empty",
+  "shot": "03_stock_014_stock_empty",
   "note": null
  },
  {
-  "shot": "03_stock_014_add_phone_btn",
+  "shot": "03_stock_015_add_phone_btn",
   "note": {
    "tap": [
     893,
-    274
+    204
    ],
    "bounds": {
-    "bottom": 302,
+    "bottom": 232,
     "left": 801,
     "right": 986,
-    "top": 247
+    "top": 177
    },
    "label": "Add phone"
   }
  },
  {
-  "shot": "03_stock_015_add_phone_form",
+  "shot": "03_stock_016_add_phone_form",
   "note": null
  },
  {
-  "shot": "03_stock_016_model_typed",
+  "shot": "03_stock_017_model_typed",
   "note": null
  },
  {
-  "shot": "03_stock_017_imei_typed",
+  "shot": "03_stock_018_imei_typed",
   "note": null
  },
  {
-  "shot": "03_stock_018_price_typed",
+  "shot": "03_stock_019_price_typed",
   "note": null
  },
  {
-  "shot": "03_stock_019_more_details",
+  "shot": "03_stock_020_more_details",
   "note": {
    "tap": [
     540,
-    1137
+    1067
    ],
    "bounds": {
-    "bottom": 1192,
+    "bottom": 1122,
     "left": 77,
     "right": 1003,
-    "top": 1082
+    "top": 1012
    },
    "label": "More details"
   }
  },
  {
-  "shot": "03_stock_020_details_filled",
+  "shot": "03_stock_021_details_filled",
   "note": null
  },
  {
-  "shot": "03_stock_021_sellprice_filled",
+  "shot": "03_stock_022_sellprice_filled",
   "note": null
  },
  {
-  "shot": "03_stock_022_stock_list",
+  "shot": "03_stock_023_submit_phone",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 448,
+    "right": 633,
+    "top": 2043
+   },
+   "label": "Add phone"
+  }
+ },
+ {
+  "shot": "03_stock_024_stock_list",
   "note": null
  },
  {
-  "error": "03_stock: not found: Search phone or IMEI"
- },
- {
-  "shot": "03_stock_023_ERROR",
-  "note": "not found: Search phone or IMEI"
- },
- {
-  "shot": "04_purchases_024_purchases_empty",
+  "shot": "03_stock_025_stock_search",
   "note": null
  },
  {
-  "shot": "04_purchases_025_new_purchase_btn",
+  "shot": "03_stock_026_open_phone",
+  "note": {
+   "tap": [
+    299,
+    739
+   ],
+   "bounds": {
+    "bottom": 772,
+    "left": 83,
+    "right": 515,
+    "top": 706
+   },
+   "label": "Galaxy A55"
+  }
+ },
+ {
+  "shot": "03_stock_027_edit_phone",
+  "note": null
+ },
+ {
+  "shot": "03_stock_028_save_changes",
+  "note": {
+   "tap": [
+    540,
+    1905
+   ],
+   "bounds": {
+    "bottom": 1933,
+    "left": 421,
+    "right": 660,
+    "top": 1878
+   },
+   "label": "Save changes"
+  }
+ },
+ {
+  "shot": "03_stock_029_stock_after",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_030_purchases_empty",
+  "note": null
+ },
+ {
+  "shot": "04_purchases_031_new_purchase_btn",
   "note": {
    "tap": [
     863,
-    274
+    204
    ],
    "bounds": {
-    "bottom": 302,
+    "bottom": 232,
     "left": 741,
     "right": 986,
-    "top": 247
+    "top": 177
    },
    "label": "New purchase"
   }
  },
  {
-  "shot": "04_purchases_026_purchase_form",
+  "shot": "04_purchases_032_purchase_form",
   "note": null
  },
  {
-  "shot": "04_purchases_027_purchase_phone",
+  "shot": "04_purchases_033_purchase_phone",
   "note": null
  },
  {
-  "shot": "04_purchases_028_purchase_supplier",
+  "shot": "04_purchases_034_purchase_supplier",
   "note": null
  },
  {
-  "shot": "04_purchases_029_purchase_partial",
+  "shot": "04_purchases_035_purchase_partial",
   "note": {
    "tap": [
     332,
@@ -206,144 +260,908 @@
   }
  },
  {
-  "shot": "04_purchases_030_purchase_paid",
+  "shot": "04_purchases_036_purchase_paid",
   "note": null
  },
  {
-  "error": "04_purchases: (-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777217, 'childOrSibling': [], 'childOrSiblingSelector': [], 'text': 'Record purchase', 'instance': 0},))"
+  "shot": "04_purchases_037_record_purchase",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 394,
+    "right": 686,
+    "top": 2043
+   },
+   "label": "Record purchase"
+  }
  },
  {
-  "shot": "04_purchases_031_ERROR",
-  "note": "(-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777217, 'childOrSibling': [], 'childOrSiblingSelector': [], 'text': 'Record purchase', 'instance': 0},))"
+  "shot": "04_purchases_038_purchases_list",
+  "note": null
  },
  {
-  "shot": "05_accounts_032_open_accounts",
+  "error": "04_purchases: (-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777218, 'childOrSibling': [], 'childOrSiblingSelector': [], 'textContains': 'Model / name', 'instance': 0},))"
+ },
+ {
+  "shot": "04_purchases_039_ERROR",
+  "note": "(-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777218, 'childOrSibling': [], 'childOrSiblingSelector': [], 'textContains': 'Model / name', 'instance': 0},))"
+ },
+ {
+  "shot": "05_accounts_040_open_accounts",
   "note": {
    "tap": [
     198,
-    1146
+    1950
    ],
    "bounds": {
-    "bottom": 1190,
+    "bottom": 1994,
     "left": 66,
     "right": 330,
-    "top": 1102
+    "top": 1906
    },
    "label": "Accounts & ledgers"
   }
  },
  {
-  "shot": "05_accounts_033_accounts_cash",
+  "shot": "05_accounts_041_accounts_cash",
   "note": null
  },
  {
-  "shot": "05_accounts_034_add_wallet_btn",
+  "shot": "05_accounts_042_add_wallet_btn",
   "note": {
    "tap": [
     540,
-    1282
+    1020
    ],
    "bounds": {
-    "bottom": 1310,
+    "bottom": 1048,
     "left": 306,
     "right": 774,
-    "top": 1255
+    "top": 993
    },
    "label": "Add bank or wallet account"
   }
  },
  {
-  "shot": "05_accounts_035_wallet_dialog",
+  "shot": "05_accounts_043_wallet_dialog",
   "note": null
  },
  {
-  "shot": "05_accounts_036_wallet_filled",
+  "shot": "05_accounts_044_wallet_filled",
   "note": null
  },
  {
-  "shot": "05_accounts_037_accounts_two",
+  "shot": "05_accounts_045_accounts_two",
   "note": null
  },
  {
-  "error": "05_accounts: not found: Suppliers"
- },
- {
-  "shot": "05_accounts_038_ERROR",
-  "note": "not found: Suppliers"
- },
- {
-  "error": "06_partners: index -1 is out of range, 0 elements match"
- },
- {
-  "shot": "06_partners_039_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
- },
- {
-  "error": "07_sales: index -1 is out of range, 0 elements match"
- },
- {
-  "shot": "07_sales_040_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
- },
- {
-  "error": "08_instalment: index -1 is out of range, 0 elements match"
- },
- {
-  "shot": "08_instalment_041_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
- },
- {
-  "shot": "09_collect_042_lock_screen",
+  "shot": "05_accounts_046_cash_edit_dialog",
   "note": null
  },
  {
-  "shot": "09_collect_043_lock_filled",
+  "shot": "05_accounts_047_cash_opening",
   "note": null
  },
  {
-  "shot": "09_collect_044_needs_action",
+  "shot": "05_accounts_048_accounts_balances",
   "note": null
  },
  {
-  "error": "09_collect: not found: Bilal Demo"
+  "shot": "05_accounts_049_tab_suppliers",
+  "note": {
+   "tap": [
+    796,
+    352
+   ],
+   "bounds": {
+    "bottom": 380,
+    "left": 714,
+    "right": 878,
+    "top": 325
+   },
+   "label": "Suppliers"
+  }
  },
  {
-  "shot": "09_collect_045_ERROR",
-  "note": "not found: Bilal Demo"
+  "shot": "05_accounts_050_suppliers",
+  "note": null
  },
  {
-  "error": "10_customers: index -1 is out of range, 0 elements match"
+  "shot": "05_accounts_051_supplier_statement",
+  "note": null
  },
  {
-  "shot": "10_customers_046_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "06_partners_052_open_partners",
+  "note": {
+   "tap": [
+    540,
+    1691
+   ],
+   "bounds": {
+    "bottom": 1719,
+    "left": 347,
+    "right": 734,
+    "top": 1664
+   },
+   "label": "Partners & investment"
+  }
  },
  {
-  "error": "11_profit: index -1 is out of range, 0 elements match"
+  "shot": "06_partners_053_partners_empty",
+  "note": null
  },
  {
-  "shot": "11_profit_047_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "06_partners_054_partner_dialog",
+  "note": null
  },
  {
-  "error": "12_purchase_ledger: index -1 is out of range, 0 elements match"
+  "shot": "06_partners_055_partner_filled",
+  "note": null
  },
  {
-  "shot": "12_purchase_ledger_048_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "06_partners_056_partner_dialog",
+  "note": null
  },
  {
-  "error": "13_reports: index -1 is out of range, 0 elements match"
+  "shot": "06_partners_057_partner_filled",
+  "note": null
  },
  {
-  "shot": "13_reports_049_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "06_partners_058_partners_list",
+  "note": null
  },
  {
-  "error": "14_settings: index -1 is out of range, 0 elements match"
+  "shot": "07_sales_059_sales_empty",
+  "note": null
  },
  {
-  "shot": "14_settings_050_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "07_sales_060_new_sale_btn",
+  "note": {
+   "tap": [
+    907,
+    204
+   ],
+   "bounds": {
+    "bottom": 232,
+    "left": 828,
+    "right": 986,
+    "top": 177
+   },
+   "label": "New sale"
+  }
+ },
+ {
+  "shot": "07_sales_061_sale_form",
+  "note": null
+ },
+ {
+  "shot": "07_sales_062_choose_phone",
+  "note": {
+   "tap": [
+    414,
+    501
+   ],
+   "bounds": {
+    "bottom": 534,
+    "left": 88,
+    "right": 740,
+    "top": 468
+   },
+   "label": "Tap to choose an unsold phone"
+  }
+ },
+ {
+  "shot": "07_sales_063_phone_picker",
+  "note": null
+ },
+ {
+  "shot": "07_sales_064_pick_phone",
+  "note": {
+   "tap": [
+    349,
+    1280
+   ],
+   "bounds": {
+    "bottom": 1308,
+    "left": 166,
+    "right": 533,
+    "top": 1253
+   },
+   "label": "Galaxy A55"
+  }
+ },
+ {
+  "shot": "07_sales_065_sale_price",
+  "note": null
+ },
+ {
+  "shot": "07_sales_066_sale_customer",
+  "note": null
+ },
+ {
+  "shot": "07_sales_067_sale_partial",
+  "note": {
+   "tap": [
+    332,
+    1826
+   ],
+   "bounds": {
+    "bottom": 1854,
+    "left": 275,
+    "right": 390,
+    "top": 1799
+   },
+   "label": "Partial"
+  }
+ },
+ {
+  "shot": "07_sales_068_sale_received",
+  "note": null
+ },
+ {
+  "shot": "07_sales_069_mark_sold",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 429,
+    "right": 652,
+    "top": 2043
+   },
+   "label": "Mark as sold"
+  }
+ },
+ {
+  "shot": "07_sales_070_sales_list",
+  "note": null
+ },
+ {
+  "shot": "07_sales_071_receive_payment_btn",
+  "note": {
+   "tap": [
+    455,
+    1146
+   ],
+   "bounds": {
+    "bottom": 1174,
+    "left": 308,
+    "right": 602,
+    "top": 1119
+   },
+   "label": "Receive payment"
+  }
+ },
+ {
+  "shot": "07_sales_072_receive_payment_dialog",
+  "note": null
+ },
+ {
+  "shot": "07_sales_073_return_btn",
+  "note": {
+   "tap": [
+    726,
+    1146
+   ],
+   "bounds": {
+    "bottom": 1174,
+    "left": 668,
+    "right": 784,
+    "top": 1119
+   },
+   "label": "Return"
+  }
+ },
+ {
+  "shot": "07_sales_074_return_dialog",
+  "note": null
+ },
+ {
+  "shot": "07_sales_075_cancel_sale_btn",
+  "note": {
+   "tap": [
+    907,
+    1157
+   ],
+   "bounds": {
+    "bottom": 1212,
+    "left": 850,
+    "right": 964,
+    "top": 1102
+   },
+   "label": "Cancel sale"
+  }
+ },
+ {
+  "shot": "07_sales_076_cancel_sale_dialog",
+  "note": null
+ },
+ {
+  "shot": "07_sales_077_invoice_btn",
+  "note": {
+   "tap": [
+    179,
+    1146
+   ],
+   "bounds": {
+    "bottom": 1174,
+    "left": 116,
+    "right": 242,
+    "top": 1119
+   },
+   "label": "Invoice"
+  }
+ },
+ {
+  "shot": "07_sales_078_invoice_share",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_079_open_instalments",
+  "note": {
+   "tap": [
+    204,
+    1005
+   ],
+   "bounds": {
+    "bottom": 1027,
+    "left": 109,
+    "right": 300,
+    "top": 983
+   },
+   "label": "Instalments"
+  }
+ },
+ {
+  "shot": "08_instalment_080_inst_empty",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_081_new_inst_btn",
+  "note": {
+   "tap": [
+    540,
+    357
+   ],
+   "bounds": {
+    "bottom": 385,
+    "left": 365,
+    "right": 716,
+    "top": 330
+   },
+   "label": "New instalment sale"
+  }
+ },
+ {
+  "shot": "08_instalment_082_inst_form",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_083_inst_choose",
+  "note": {
+   "tap": [
+    414,
+    501
+   ],
+   "bounds": {
+    "bottom": 534,
+    "left": 88,
+    "right": 740,
+    "top": 468
+   },
+   "label": "Tap to choose an unsold phone"
+  }
+ },
+ {
+  "shot": "08_instalment_084_inst_picker",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_085_inst_price",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_086_inst_down",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_087_inst_months",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_088_inst_date",
+  "note": {
+   "tap": [
+    259,
+    1448
+   ],
+   "bounds": {
+    "bottom": 1470,
+    "left": 88,
+    "right": 430,
+    "top": 1426
+   },
+   "label": "First instalment due on"
+  }
+ },
+ {
+  "shot": "08_instalment_089_inst_datepicker",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_090_inst_preview",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_091_inst_customer",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_092_inst_guarantor",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_093_inst_save",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 362,
+    "right": 719,
+    "top": 2043
+   },
+   "label": "Save instalment sale"
+  }
+ },
+ {
+  "shot": "08_instalment_094_inst_saved",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_095_all_active",
+  "note": {
+   "tap": [
+    506,
+    1075
+   ],
+   "bounds": {
+    "bottom": 1103,
+    "left": 426,
+    "right": 586,
+    "top": 1048
+   },
+   "label": "All active"
+  }
+ },
+ {
+  "shot": "08_instalment_096_inst_active",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_097_open_plan",
+  "note": {
+   "tap": [
+    454,
+    1241
+   ],
+   "bounds": {
+    "bottom": 1274,
+    "left": 83,
+    "right": 825,
+    "top": 1208
+   },
+   "label": "Bilal Demo"
+  }
+ },
+ {
+  "shot": "08_instalment_098_plan_detail",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_099_plan_schedule",
+  "note": null
+ },
+ {
+  "shot": "08_instalment_100_plan_details_section",
+  "note": null
+ },
+ {
+  "shot": "09_customers_101_tab_customers",
+  "note": {
+   "tap": [
+    508,
+    352
+   ],
+   "bounds": {
+    "bottom": 380,
+    "left": 413,
+    "right": 604,
+    "top": 325
+   },
+   "label": "Customers"
+  }
+ },
+ {
+  "shot": "09_customers_102_customers",
+  "note": null
+ },
+ {
+  "shot": "09_customers_103_open_customer",
+  "note": {
+   "tap": [
+    199,
+    766
+   ],
+   "bounds": {
+    "bottom": 794,
+    "left": 83,
+    "right": 316,
+    "top": 739
+   },
+   "label": "Ahmed Demo"
+  }
+ },
+ {
+  "shot": "09_customers_104_customer_statement",
+  "note": null
+ },
+ {
+  "shot": "09_customers_105_customer_statement_inst",
+  "note": null
+ },
+ {
+  "shot": "09_customers_106_tab_payments",
+  "note": {
+   "tap": [
+    1012,
+    352
+   ],
+   "bounds": {
+    "bottom": 380,
+    "left": 988,
+    "right": 1036,
+    "top": 325
+   },
+   "label": "Payments"
+  }
+ },
+ {
+  "shot": "09_customers_107_payments",
+  "note": null
+ },
+ {
+  "shot": "10_profit_108_open_profit",
+  "note": {
+   "tap": [
+    539,
+    1950
+   ],
+   "bounds": {
+    "bottom": 1994,
+    "left": 407,
+    "right": 672,
+    "top": 1906
+   },
+   "label": "Profit & expenses"
+  }
+ },
+ {
+  "shot": "10_profit_109_profit_before",
+  "note": null
+ },
+ {
+  "shot": "10_profit_110_add_expense_btn",
+  "note": {
+   "tap": [
+    540,
+    1180
+   ],
+   "bounds": {
+    "bottom": 1208,
+    "left": 430,
+    "right": 651,
+    "top": 1153
+   },
+   "label": "Add expense"
+  }
+ },
+ {
+  "shot": "10_profit_111_expense_dialog",
+  "note": null
+ },
+ {
+  "shot": "10_profit_112_expense_filled",
+  "note": null
+ },
+ {
+  "shot": "10_profit_113_profit_after",
+  "note": null
+ },
+ {
+  "shot": "10_profit_114_expense_list",
+  "note": null
+ },
+ {
+  "shot": "10_profit_115_open_dayclose",
+  "note": {
+   "tap": [
+    881,
+    1942
+   ],
+   "bounds": {
+    "bottom": 1964,
+    "left": 803,
+    "right": 960,
+    "top": 1920
+   },
+   "label": "Day close"
+  }
+ },
+ {
+  "shot": "10_profit_116_dayclose",
+  "note": null
+ },
+ {
+  "error": "10_profit: (-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777218, 'childOrSibling': [], 'childOrSiblingSelector': [], 'textContains': 'Cash you counted', 'instance': 0},))"
+ },
+ {
+  "shot": "10_profit_117_ERROR",
+  "note": "(-32001, 'androidx.test.uiautomator.UiObjectNotFoundException', ({'mask': 16777218, 'childOrSibling': [], 'childOrSiblingSelector': [], 'textContains': 'Cash you counted', 'instance': 0},))"
+ },
+ {
+  "shot": "11_purchase_ledger_118_purchases_full",
+  "note": null
+ },
+ {
+  "shot": "11_purchase_ledger_119_pay_supplier_btn",
+  "note": {
+   "tap": [
+    504,
+    876
+   ],
+   "bounds": {
+    "bottom": 904,
+    "left": 398,
+    "right": 611,
+    "top": 849
+   },
+   "label": "Pay supplier"
+  }
+ },
+ {
+  "shot": "11_purchase_ledger_120_pay_supplier_dialog",
+  "note": null
+ },
+ {
+  "shot": "11_purchase_ledger_121_cancel_purchase_btn",
+  "note": {
+   "tap": [
+    820,
+    876
+   ],
+   "bounds": {
+    "bottom": 904,
+    "left": 677,
+    "right": 964,
+    "top": 849
+   },
+   "label": "Cancel purchase"
+  }
+ },
+ {
+  "shot": "11_purchase_ledger_122_cancel_purchase_dialog",
+  "note": null
+ },
+ {
+  "shot": "12_reports_123_reports_top",
+  "note": null
+ },
+ {
+  "shot": "12_reports_124_reports_0",
+  "note": null
+ },
+ {
+  "shot": "12_reports_125_reports_1",
+  "note": null
+ },
+ {
+  "shot": "12_reports_126_reports_2",
+  "note": null
+ },
+ {
+  "shot": "12_reports_127_open_export",
+  "note": {
+   "tap": [
+    540,
+    1862
+   ],
+   "bounds": {
+    "bottom": 1890,
+    "left": 300,
+    "right": 780,
+    "top": 1835
+   },
+   "label": "Export reports"
+  }
+ },
+ {
+  "shot": "12_reports_128_export",
+  "note": null
+ },
+ {
+  "shot": "12_reports_129_export_buttons",
+  "note": null
+ },
+ {
+  "shot": "13_settings_130_settings_appearance",
+  "note": null
+ },
+ {
+  "shot": "13_settings_131_larger_text",
+  "note": {
+   "tap": [
+    201,
+    876
+   ],
+   "bounds": {
+    "bottom": 909,
+    "left": 88,
+    "right": 314,
+    "top": 843
+   },
+   "label": "Larger text"
+  }
+ },
+ {
+  "shot": "13_settings_132_larger_text_on",
+  "note": null
+ },
+ {
+  "shot": "13_settings_133_backup_section",
+  "note": null
+ },
+ {
+  "shot": "13_settings_134_pw_toggle",
+  "note": {
+   "tap": [
+    583,
+    558
+   ],
+   "bounds": {
+    "bottom": 586,
+    "left": 242,
+    "right": 925,
+    "top": 531
+   },
+   "label": "Protect the backup file"
+  }
+ },
+ {
+  "shot": "13_settings_135_pw_on",
+  "note": null
+ },
+ {
+  "shot": "13_settings_136_backup_btn",
+  "note": {
+   "tap": [
+    540,
+    723
+   ],
+   "bounds": {
+    "bottom": 751,
+    "left": 382,
+    "right": 698,
+    "top": 696
+   },
+   "label": "Back up and share"
+  }
+ },
+ {
+  "shot": "13_settings_137_pw_dialog",
+  "note": null
+ },
+ {
+  "shot": "13_settings_138_auto_backup",
+  "note": null
+ },
+ {
+  "shot": "13_settings_139_auto_toggle",
+  "note": {
+   "tap": [
+    275,
+    1214
+   ],
+   "bounds": {
+    "bottom": 1247,
+    "left": 88,
+    "right": 463,
+    "top": 1181
+   },
+   "label": "Back up every day"
+  }
+ },
+ {
+  "shot": "13_settings_140_auto_on",
+  "note": null
+ },
+ {
+  "shot": "13_settings_141_restore_section",
+  "note": null
+ },
+ {
+  "shot": "13_settings_142_app_lock",
+  "note": null
+ },
+ {
+  "shot": "13_settings_143_about",
+  "note": null
+ },
+ {
+  "shot": "14_collect_144_lock_screen",
+  "note": null
+ },
+ {
+  "shot": "14_collect_145_lock_filled",
+  "note": null
+ },
+ {
+  "shot": "14_collect_146_needs_action",
+  "note": null
+ },
+ {
+  "shot": "14_collect_147_plan_late",
+  "note": null
+ },
+ {
+  "shot": "14_collect_148_receive_inst_btn",
+  "note": {
+   "tap": [
+    540,
+    1041
+   ],
+   "bounds": {
+    "bottom": 1069,
+    "left": 376,
+    "right": 705,
+    "top": 1014
+   },
+   "label": "Receive instalment"
+  }
+ },
+ {
+  "shot": "14_collect_149_collect_dialog",
+  "note": null
+ },
+ {
+  "shot": "14_collect_150_collect_filled",
+  "note": null
+ },
+ {
+  "shot": "14_collect_151_receipt_dialog",
+  "note": null
+ },
+ {
+  "shot": "14_collect_152_plan_after",
+  "note": null
+ },
+ {
+  "shot": "14_collect_153_part_paid",
+  "note": null
+ },
+ {
+  "error": "14_collect: not found: Payments"
+ },
+ {
+  "shot": "14_collect_154_ERROR",
+  "note": "not found: Payments"
  }
 ]
