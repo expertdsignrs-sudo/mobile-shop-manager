@@ -1,0 +1,2 @@
+GSAP 3.12.7 and ScrollTrigger, Copyright GreenSock. Used under the GSAP Standard "no charge" license: https://gsap.com/standard-license
+Self-hosted, unmodified. Loaded only on the Knowlixa home page, only when the visitor has not asked for reduced motion.

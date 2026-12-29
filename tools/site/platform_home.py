@@ -1,5 +1,6 @@
 """The Knowlixa platform home page: tools, apps, marketplace and insights. Only real features are described."""
 import html
+import home_xm as X
 from build import page, shot, home_tools, home_latest, PARTS, REVEAL
 
 def eco_row(n, title, text, href, cta):
@@ -28,11 +29,11 @@ def home():
         ("free", "Free, no account", "Every tool on the site is free to use without signing up."),
         ("shop", "Built in a real shop", "Made by the co-owner of Mobile Zone in Arifwala, for problems a phone shop actually has."),
         ("check", "Honest results", "We show sources and assumptions, and we say plainly what a tool cannot do.")])
-    body = V.sprite() + V.carousel() + """
+    body = V.sprite() + '<div class="xm">' + X.hero(len(T.TOOLS)) + V.carousel(h1=False) + """
 <section class="kx-pop" id="popular"><div class="wrap">
   <p class="kx-kicker">Popular tools</p>
   <h2 class="kx-h2">Free tools that do one job well</h2>
-  <div class="tcs">%(pop)s</div>
+  <div class="tcs xm-bento">%(pop)s</div>
   <p class="more-row"><a href="/tools/">See all %(n)d tools &rarr;</a></p>
 </div></section>
 
@@ -42,11 +43,14 @@ def home():
   <div class="cts">%(cats)s</div>
 </div></section>
 
+%(clip)s
+
 <section class="kx-feature" id="apps">
   <div class="wrap">
     <p class="kx-kicker">Featured application</p>
     <h2 class="kx-h2">Mobile Shop Manager</h2>
     <p class="kx-sub">Accounts for a mobile phone shop, on the owner&rsquo;s own phone. Your shop records stay on your device.</p>
+    %(wf)s
     <div class="kf">
       <div class="kf-pin"><div class="kf-device">%(stack)s</div></div>
       <div class="kf-steps">%(steps)s
@@ -65,12 +69,12 @@ def home():
       <p class="kx-sub">A simple marketplace for used and new phones in Pakistan. Search by brand, price and city, then contact the seller on WhatsApp.</p>
       <div class="actions"><a class="btn main" href="/phones/browse/">Browse phones</a><a class="btn alt" href="/phones/sell/">Sell your phone</a></div>
     </div>
-    <ul class="km-list">
+    <div class="km-r">%(phones_art)s<ul class="km-list">
       <li><strong>Free to list</strong><span>Sellers add a phone with photos, price and city at no charge.</span></li>
       <li><strong>Checked before it shows</strong><span>Each listing is reviewed by us, and listings that get reports are hidden.</span></li>
       <li><strong>PTA status is stated by the seller</strong><span>Always verify the IMEI yourself. Our <a href="/tools/imei-checker/">IMEI checker</a> shows how.</span></li>
       <li><strong>Listings expire after 45 days</strong><span>So old, sold phones do not clutter the search.</span></li>
-    </ul>
+    </ul></div>
   </div>
 </section>
 
@@ -81,11 +85,11 @@ def home():
       <p class="kx-sub">A live view of the biggest crypto futures markets: heatmap, strength against Bitcoin, momentum, unusual volume and volatility, with real candlestick charts. Free, no sign-up, and information only. It does not give buy or sell signals.</p>
       <div class="actions"><a class="btn main" href="/futures-ai/">Open Futures AI</a><a class="btn alt" href="/tools/category/finance/">Finance &amp; Trading tools</a></div>
     </div>
-    <ul class="km-list">
+    <div class="km-r">%(futures_art)s<ul class="km-list">
       <li><strong>Real data only</strong><span>OKX public market data, refreshed about every 10 minutes, with the exact update time shown.</span></li>
       <li><strong>Honest about the research</strong><span>Our own trading-signal experiments did not pass testing, so we show market information, not signals.</span></li>
       <li><strong>Charts for every coin</strong><span>Candlesticks with EMA, RSI, MACD, ADX and strength against BTC.</span></li>
-    </ul>
+    </ul></div>
   </div></section>
 
 <section class="kx-how" id="how"><div class="wrap">
@@ -114,10 +118,11 @@ def home():
   <p>Start with a free tool, or put the app on your shop phone. Built in Arifwala by Ghulam Fareed, co-owner of Mobile Zone.</p>
   <div class="actions"><a class="btn main" href="/tools/">Explore all tools</a><a class="btn glass" href="/apps/mobile-shop-manager/">Get the app</a><a class="btn glass" href="/contact.html">Contact us</a></div>
 </div></div></section>
-""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS + T.EXTRA, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest())
+</div>
+""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS + T.EXTRA, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest(), clip=X.clip_panel(len(T.TOOLS), len(T.CATEGORIES)), wf=X.workflow(), phones_art=X.phones_art(), futures_art=X.futures_art())
     ld = (PARTS / "ld.html").read_text().replace('"dateModified": "2026-12-12"', '"dateModified": "2026-12-20"')
-    head = '<link rel="stylesheet" href="/home.css?v=20261220c">\n' + ld + "\n"
-    scripts = '<script src="/home.js?v=20261220c" defer></script>\n'
+    head = '<link rel="stylesheet" href="/home.css?v=20261220c">\n<link rel="stylesheet" href="/xm.css">\n<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("xm-anim")</script>\n' + ld + "\n"
+    scripts = '<script src="/home.js?v=20261220c" defer></script>\n<script src="/xm.js" defer></script>\n'
     desc = "Knowlixa is a Pakistani platform of free phone tools, the Mobile Shop Manager Android app, a phone marketplace and practical guides. Smart tools. Powerful apps. One platform."
     return page("Knowlixa: Smart Tools. Powerful Apps. One Platform.", desc, "https://knowlixa.com/", body, "/index.md", head, scripts + REVEAL + "\n")
 

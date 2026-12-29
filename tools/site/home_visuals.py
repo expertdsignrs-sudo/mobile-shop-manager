@@ -135,7 +135,7 @@ SLIDES = [
  ("app", "#E3B847", "Mobile Shop Manager", "app", "Run your phone shop from your phone.", "IMEI stock, sales, udhaar ledgers and reports. A free Android app; your shop records stay on your device.", "See the app", "/apps/mobile-shop-manager/", art_app),
 ]
 
-def carousel():
+def carousel(h1=True):
     sl = []
     for i, (sid, ac, label, ic, h, sub, cta, href, art) in enumerate(SLIDES):
         sl.append('<article class="hc-slide%s" id="hc-%s" role="group" aria-roledescription="slide" aria-label="%d of %d: %s" style="--ac:%s">'
@@ -145,7 +145,7 @@ def carousel():
     dots = "".join('<button type="button" class="hc-dot" data-go="%d" aria-label="Go to slide %d: %s"%s><i></i></button>' % (i, i + 1, html.escape(s[2]), ' aria-current="true"' if i == 0 else "") for i, s in enumerate(SLIDES))
     return ('<section class="hc" aria-roledescription="carousel" aria-label="Featured Knowlixa tools and apps" data-interval="500">'
             '<div class="hc-glow g1"></div><div class="hc-glow g2"></div>'
-            '<div class="wrap hc-in"><h1 class="vh">Knowlixa: smart tools, powerful apps, one platform</h1>'
+            '<div class="wrap hc-in"><%s class="vh">Knowlixa: smart tools, powerful apps, one platform</%s>' % (("h1","h1") if h1 else ("h2","h2")) +
             '<div class="hc-track" aria-live="off">%s</div>'
             '<div class="hc-bar"><div class="hc-dots">%s</div></div>'
             '<div class="hc-prog" aria-hidden="true"><i></i></div></div></section>') % ("".join(sl), dots)
