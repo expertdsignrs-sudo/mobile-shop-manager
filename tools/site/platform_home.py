@@ -50,7 +50,7 @@ def home():
     <div class="kf">
       <div class="kf-pin"><div class="kf-device">%(stack)s</div></div>
       <div class="kf-steps">%(steps)s
-        <div class="actions"><a class="btn main" href="/apps/mobile-shop-manager/#download">Download for Android</a><a class="btn alt" href="/apps/mobile-shop-manager/">See the full app page</a></div>
+        <div class="actions"><a class="btn main" href="/apps/mobile-shop-manager/#download">Download for Android</a><a class="btn alt" href="/apps/mobile-shop-manager/">See the full app page</a><a class="btn alt" href="/apps/mobile-shop-manager/#video">Watch the video tutorial</a></div>
         <p class="fine">Free &middot; Android 7 and newer &middot; an approved account is needed to sign in</p>
       </div>
     </div>

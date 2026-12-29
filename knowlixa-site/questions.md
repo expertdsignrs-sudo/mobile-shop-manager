@@ -16,6 +16,10 @@ Yes, the app is free to download and use. You need an account that we approve by
 
 On your own phone. The app uses the internet only to sign in to your account, to keep that sign-in valid and to check for new versions. No shop records are sent.
 
+## Is there a video that shows how to use the app?
+
+Yes. A complete Urdu video tutorial is on the Mobile Shop Manager page and on YouTube. It covers stock and IMEI, sales, installments, ledgers, expenses, reports and backup.
+
 ## Is it on the Google Play Store?
 
 Not yet. For now it is downloaded from knowlixa.com.

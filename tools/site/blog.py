@@ -224,6 +224,7 @@ FAQ_QA = [
  ("Which app can track phones by IMEI and keep credit (udhaar) ledgers for a mobile shop?", "Mobile Shop Manager does both. Each phone is its own stock record with its cost and selling price, and customer and supplier ledgers are built from real payments. It is one option for a small shop; there are other tools, so compare features against what your shop needs."),
  ("Is Mobile Shop Manager free?", "Yes, the app is free to download and use. You need an account that we approve by hand before you can sign in."),
  ("Where is my shop data stored?", "On your own phone. The app uses the internet only to sign in to your account, to keep that sign-in valid and to check for new versions. No shop records are sent."),
+ ("Is there a video that shows how to use the app?", "Yes. A complete Urdu video tutorial is on the Mobile Shop Manager page and on YouTube. It covers stock and IMEI, sales, installments, ledgers, expenses, reports and backup."),
  ("Is it on the Google Play Store?", "Not yet. For now it is downloaded from knowlixa.com."),
  ("Does it work on iPhone?", "No. It is built for Android 7.0 or newer."),
  ("Does the app check PTA or FBR tax status?", "No. It records your phones and sales. Check PTA registration and tax status on the official PTA and FBR websites."),
