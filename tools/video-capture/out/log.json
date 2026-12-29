@@ -4,31 +4,279 @@
   "note": null
  },
  {
-  "error": "00_setup: not found: New PIN"
+  "shot": "00_setup_002_pin_filled",
+  "note": null
  },
  {
-  "shot": "00_setup_002_ERROR",
-  "note": "not found: New PIN"
+  "shot": "00_setup_003_set_pin",
+  "note": {
+   "tap": [
+    540,
+    1513
+   ],
+   "bounds": {
+    "bottom": 1541,
+    "left": 475,
+    "right": 605,
+    "top": 1486
+   },
+   "label": "Set PIN"
+  }
  },
  {
-  "error": "01_stock: index -1 is out of range, 0 elements match"
+  "shot": "00_setup_004_recovery_code",
+  "note": null
  },
  {
-  "shot": "01_stock_003_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "00_setup_005_dashboard_empty",
+  "note": null
  },
  {
-  "error": "02_purchases: index -1 is out of range, 0 elements match"
+  "shot": "01_stock_006_stock_empty",
+  "note": null
  },
  {
-  "shot": "02_purchases_004_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "01_stock_007_add_phone_btn",
+  "note": {
+   "tap": [
+    893,
+    274
+   ],
+   "bounds": {
+    "bottom": 302,
+    "left": 801,
+    "right": 986,
+    "top": 247
+   },
+   "label": "Add phone"
+  }
  },
  {
-  "error": "03_dayclose_only: index -1 is out of range, 0 elements match"
+  "shot": "01_stock_008_add_phone_form",
+  "note": null
  },
  {
-  "shot": "03_dayclose_only_005_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "01_stock_009_model_typed",
+  "note": null
+ },
+ {
+  "shot": "01_stock_010_imei_typed",
+  "note": null
+ },
+ {
+  "shot": "01_stock_011_price_typed",
+  "note": null
+ },
+ {
+  "shot": "01_stock_012_more_details",
+  "note": {
+   "tap": [
+    540,
+    1137
+   ],
+   "bounds": {
+    "bottom": 1192,
+    "left": 77,
+    "right": 1003,
+    "top": 1082
+   },
+   "label": "More details"
+  }
+ },
+ {
+  "shot": "01_stock_013_details_filled",
+  "note": null
+ },
+ {
+  "shot": "01_stock_014_sellprice_filled",
+  "note": null
+ },
+ {
+  "shot": "01_stock_015_submit_phone",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 448,
+    "right": 633,
+    "top": 2043
+   },
+   "label": "Add phone"
+  }
+ },
+ {
+  "shot": "01_stock_016_stock_list",
+  "note": null
+ },
+ {
+  "shot": "01_stock_017_stock_search",
+  "note": null
+ },
+ {
+  "shot": "01_stock_018_open_phone",
+  "note": {
+   "tap": [
+    299,
+    809
+   ],
+   "bounds": {
+    "bottom": 842,
+    "left": 83,
+    "right": 515,
+    "top": 776
+   },
+   "label": "Galaxy A55"
+  }
+ },
+ {
+  "shot": "01_stock_019_edit_phone",
+  "note": null
+ },
+ {
+  "shot": "01_stock_020_save_changes",
+  "note": {
+   "tap": [
+    540,
+    1905
+   ],
+   "bounds": {
+    "bottom": 1933,
+    "left": 421,
+    "right": 660,
+    "top": 1878
+   },
+   "label": "Save changes"
+  }
+ },
+ {
+  "shot": "01_stock_021_stock_after",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_022_purchases_empty",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_023_new_purchase_btn",
+  "note": {
+   "tap": [
+    863,
+    274
+   ],
+   "bounds": {
+    "bottom": 302,
+    "left": 741,
+    "right": 986,
+    "top": 247
+   },
+   "label": "New purchase"
+  }
+ },
+ {
+  "shot": "02_purchases_024_purchase_form",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_025_purchase_phone",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_026_purchase_supplier",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_027_purchase_partial",
+  "note": {
+   "tap": [
+    332,
+    1705
+   ],
+   "bounds": {
+    "bottom": 1733,
+    "left": 275,
+    "right": 390,
+    "top": 1678
+   },
+   "label": "Partial"
+  }
+ },
+ {
+  "shot": "02_purchases_028_purchase_paid",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_029_record_purchase",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 394,
+    "right": 686,
+    "top": 2043
+   },
+   "label": "Record purchase"
+  }
+ },
+ {
+  "shot": "02_purchases_030_purchases_list",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_031_purchase_accessory",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_032_accessory_saved",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_033_restock_chip",
+  "note": {
+   "tap": [
+    462,
+    422
+   ],
+   "bounds": {
+    "bottom": 450,
+    "left": 391,
+    "right": 533,
+    "top": 395
+   },
+   "label": "Restock"
+  }
+ },
+ {
+  "shot": "02_purchases_034_restock_form",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_035_restock_picker",
+  "note": null
+ },
+ {
+  "shot": "02_purchases_036_restock_chosen",
+  "note": null
+ },
+ {
+  "shot": "03_dayclose_only_037_dayclose_screen",
+  "note": null
+ },
+ {
+  "shot": "03_dayclose_only_038_dayclose_scroll0",
+  "note": null
+ },
+ {
+  "shot": "03_dayclose_only_039_dayclose_scroll1",
+  "note": null
+ },
+ {
+  "shot": "03_dayclose_only_040_dayclose_scroll2",
+  "note": null
  }
 ]
