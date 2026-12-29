@@ -295,12 +295,18 @@ def switch(label, side, name):
     x = max(40, e.info["bounds"]["left"] - 55) if side == "left" else W - 130
     shot(name, {"tap": [x, y], "bounds": e.info["bounds"], "label": label}); d.click(x, y); time.sleep(1.2)
 
+def dayclose_only():
+    relaunch(); home()
+    W, H = d.window_size(); d.swipe(W // 2, int(H * .75), W // 2, int(H * .45), 0.5); time.sleep(1.5)
+    tap("Day close"); shot("dayclose_screen")
+    for i in range(3):
+        d.swipe(W - 15, int(H * .80), W - 15, int(H * .35), 0.4); time.sleep(1); shot(f"dayclose_scroll{i}")
+
 def main():
     global d
     d = u2.connect(); d.implicitly_wait(3)
     try:
-        for i, fn in enumerate([signin, setup, shopdetails, stock, purchases, accounts, partners, sales,
-                                instalment, customers, profit, purchase_ledger, reports, settings, collect]):
+        for i, fn in enumerate([setup, stock, purchases, dayclose_only]):
             chapter(f"{i:02d}_{fn.__name__}", fn)
     finally:
         json.dump(LOG, open(f"{OUT}/log.json", "w"), indent=1)
