@@ -309,7 +309,7 @@ def main():
     global d
     d = u2.connect(); d.implicitly_wait(3)
     try:
-        for i, fn in enumerate([setup, stock, purchases, dayclose_only]):
+        for i, fn in enumerate([setup, stock, purchases, accounts, partners, sales, dayclose_only]):
             chapter(f"{i:02d}_{fn.__name__}", fn)
     finally:
         json.dump(LOG, open(f"{OUT}/log.json", "w"), indent=1)
