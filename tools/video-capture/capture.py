@@ -129,6 +129,9 @@ def signin():
 
 def setup():
     adb("install", "-r", "-g", "demo.apk"); start()
+    for _ in range(6):
+        if d(text="New PIN").wait(timeout=20): break
+        start()
     shot("pin_setup")
     fill("New PIN", "2468"); fill("Repeat PIN", "2468"); shot("pin_filled")
     tap("Set PIN", name="set_pin"); shot("recovery_code"); tap("I have written it down")
