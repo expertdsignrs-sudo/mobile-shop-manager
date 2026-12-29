@@ -83,8 +83,13 @@ def home():
 def start():
     adb("shell", "am", "start", "-n", ACT); time.sleep(5)
 
+def close_pickers():
+    for pkg in ("com.google.android.documentsui", "com.android.documentsui", PKG):
+        adb("shell", "am", "force-stop", pkg)
+    adb("shell", "input", "keyevent", "3"); time.sleep(1.5)
+
 def relaunch():
-    adb("shell", "am", "force-stop", PKG); time.sleep(1); start()
+    close_pickers(); start()
     if d(text="Unlock").exists:
         fill("PIN", "2468", False); d(text="Unlock").click(); time.sleep(2)
 
@@ -227,7 +232,7 @@ def collect():
     # move the emulator clock so the first instalment is late
     later = time.gmtime(time.time() + 34 * 86400)
     adb("shell", "date", time.strftime("%m%d%H%M%Y.%S", later)); adb("shell", "am", "broadcast", "-a", "android.intent.action.TIME_SET")
-    adb("shell", "am", "force-stop", PKG); time.sleep(2); start()
+    close_pickers(); start()
     if d(text="Unlock").exists:
         shot("lock_screen"); fill("PIN", "2468", False); shot("lock_filled"); tap("Unlock")
     home(); tap("Instalments"); shot("needs_action")
@@ -250,7 +255,8 @@ def profit():
     tap("Add expense", name="add_expense_btn"); shot("expense_dialog")
     fill("Category", "Shop rent", False); fill("Amount", "15000", False); shot("expense_filled"); tap("Save"); shot("profit_after")
     find("Shop rent", True); shot("expense_list")
-    home(); tap("Day close", name="open_dayclose"); shot("dayclose")
+    home(); W, H = d.window_size(); d.swipe(W // 2, int(H * .7), W // 2, int(H * .5), 0.4); time.sleep(1)
+    tap("Day close", name="open_dayclose"); shot("dayclose")
     W, H = d.window_size()
     for _ in range(4): d.swipe(W - 15, int(H * .8), W - 15, int(H * .25), 0.25)
     time.sleep(1); shot("count_drawer")
@@ -278,7 +284,7 @@ def settings():
     switch("Protect the backup file", "left", "pw_toggle"); shot("pw_on")
     tap("Back up and share", name="backup_btn"); shot("pw_dialog"); d.press("back"); time.sleep(1); hidekb()
     find("Back up every day"); shot("auto_backup")
-    switch("Back up every day", "right", "auto_toggle"); shot("auto_on")
+    switch("Back up every day", "right", "auto_toggle"); shot("auto_on"); relaunch(); home(); tap("Settings and backup")
     find("Restore from a backup file"); shot("restore_section")
     find("Change PIN", True); shot("app_lock")
     find("About"); shot("about")
