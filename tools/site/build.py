@@ -73,11 +73,12 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 </script>"""
 
 VIDEO = """<script>
-// The video section stays hidden until the file exists; the file itself loads only when the section is on screen.
-(function(){var s=document.getElementById('video');if(!s)return;
-fetch('/media/demo.mp4',{method:'HEAD'}).then(function(r){if(!r.ok)return;s.hidden=false;var v=s.querySelector('video');
-var go=function(){v.src='/media/demo.mp4';v.load()};
-if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){go();io.disconnect()}});io.observe(s)}else go()}).catch(function(){})})();
+// The YouTube player is created only after the visitor presses play (privacy-friendly embed).
+(function(){var b=document.getElementById('yt');if(!b)return;var btn=b.querySelector('.yt-play');if(!btn)return;
+btn.addEventListener('click',function(){var f=document.createElement('iframe');
+f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-id')+'?autoplay=1&rel=0';
+f.title='Knowlixa Mobile Shop Manager | Complete Urdu Tutorial';f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+f.setAttribute('allowfullscreen','');f.referrerPolicy='strict-origin-when-cross-origin';b.classList.add('on');b.innerHTML='';b.appendChild(f);f.focus()})})();
 </script>"""
 
 def shot(name, alt, big=False, lazy=True, w=360, h=612):
@@ -154,9 +155,14 @@ def msm_page():
   </div>
 </section>
 
-<section id="video" hidden>
-  <div class="wrap"><div class="kicker">30 seconds</div><h2>See it working</h2>
-    <div class="video-box"><video controls preload="none" playsinline muted aria-label="A 30-second tour of Mobile Shop Manager"></video></div></div>
+<section id="video">
+  <div class="wrap"><div class="kicker">Video tutorial</div><h2>How to use Mobile Shop Manager</h2>
+    <p class="vid-lead">A complete tutorial in Urdu: stock and IMEI, sales, installments, ledgers, expenses, reports and backup.</p>
+    <div class="video-box yt" id="yt" data-id="vMd5b3riONQ">
+      <button type="button" class="yt-play" aria-label="Play the video: Knowlixa Mobile Shop Manager, Complete Urdu Tutorial"><span class="yt-btn" aria-hidden="true"></span><span class="yt-title">Knowlixa Mobile Shop Manager<br><small>Complete Urdu Tutorial</small></span></button>
+      <noscript><a class="yt-link" href="https://youtu.be/vMd5b3riONQ" rel="noopener">Watch the tutorial on YouTube</a></noscript>
+    </div>
+    <p class="vid-note">The video plays from YouTube once you press play. Nothing is loaded from YouTube before that. <a href="https://youtu.be/vMd5b3riONQ" rel="noopener" target="_blank">Open it on YouTube</a></p></div>
 </section>
 
 <section class="tint" id="trust">

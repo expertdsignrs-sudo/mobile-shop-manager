@@ -257,3 +257,17 @@ html[data-theme=dark] .btn.alt:hover{color:#09111F}
 .tg-c ol{margin:0;padding-left:1.2em;color:var(--ink2)}
 .tg-c li{margin:.2em 0}
 @media(min-width:760px){.tg-grid{grid-template-columns:1fr 1fr}.tg-steps{grid-row:span 1}}
+
+.vid-lead{max-width:62ch}
+.video-box.yt{position:relative;background:radial-gradient(120% 120% at 20% 10%,#1a3263 0,var(--navy) 60%)}
+.yt-play{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:16px;color:#fff;text-align:center}
+.yt-play:focus-visible{outline:3px solid #E3B847;outline-offset:-6px}
+.yt-btn{width:72px;height:72px;border-radius:50%;background:#E3B847;position:relative;flex:none;transition:transform .15s}
+.yt-btn::after{content:"";position:absolute;left:29px;top:21px;border-style:solid;border-width:15px 0 15px 25px;border-color:transparent transparent transparent #0F2040}
+.yt-play:hover .yt-btn{transform:scale(1.07)}
+.yt-title{font-weight:700;font-size:clamp(16px,3.2vw,24px);line-height:1.3}
+.yt-title small{font-weight:500;font-size:.72em;color:#AAB2C0}
+.video-box.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-link{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.vid-note{margin-top:12px;font-size:.9rem;color:var(--muted,#5b6577)}
+@media (prefers-reduced-motion:reduce){.yt-btn{transition:none}}
