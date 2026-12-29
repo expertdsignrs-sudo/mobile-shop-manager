@@ -264,19 +264,331 @@
   "note": null
  },
  {
-  "shot": "03_dayclose_only_037_dayclose_screen",
+  "shot": "03_accounts_037_open_accounts",
+  "note": {
+   "tap": [
+    198,
+    842
+   ],
+   "bounds": {
+    "bottom": 886,
+    "left": 66,
+    "right": 330,
+    "top": 798
+   },
+   "label": "Accounts & ledgers"
+  }
+ },
+ {
+  "shot": "03_accounts_038_accounts_cash",
   "note": null
  },
  {
-  "shot": "03_dayclose_only_038_dayclose_scroll0",
+  "shot": "03_accounts_039_add_wallet_btn",
+  "note": {
+   "tap": [
+    540,
+    1090
+   ],
+   "bounds": {
+    "bottom": 1118,
+    "left": 306,
+    "right": 774,
+    "top": 1063
+   },
+   "label": "Add bank or wallet account"
+  }
+ },
+ {
+  "shot": "03_accounts_040_wallet_dialog",
   "note": null
  },
  {
-  "shot": "03_dayclose_only_039_dayclose_scroll1",
+  "shot": "03_accounts_041_wallet_filled",
   "note": null
  },
  {
-  "shot": "03_dayclose_only_040_dayclose_scroll2",
+  "shot": "03_accounts_042_accounts_two",
+  "note": null
+ },
+ {
+  "shot": "03_accounts_043_cash_edit_dialog",
+  "note": null
+ },
+ {
+  "shot": "03_accounts_044_cash_opening",
+  "note": null
+ },
+ {
+  "shot": "03_accounts_045_accounts_balances",
+  "note": null
+ },
+ {
+  "shot": "03_accounts_046_tab_suppliers",
+  "note": {
+   "tap": [
+    796,
+    422
+   ],
+   "bounds": {
+    "bottom": 450,
+    "left": 714,
+    "right": 878,
+    "top": 395
+   },
+   "label": "Suppliers"
+  }
+ },
+ {
+  "shot": "03_accounts_047_suppliers",
+  "note": null
+ },
+ {
+  "shot": "03_accounts_048_supplier_statement",
+  "note": null
+ },
+ {
+  "shot": "04_partners_049_open_partners",
+  "note": {
+   "tap": [
+    540,
+    1761
+   ],
+   "bounds": {
+    "bottom": 1789,
+    "left": 347,
+    "right": 734,
+    "top": 1734
+   },
+   "label": "Partners & investment"
+  }
+ },
+ {
+  "shot": "04_partners_050_partners_empty",
+  "note": null
+ },
+ {
+  "shot": "04_partners_051_partner_dialog",
+  "note": null
+ },
+ {
+  "shot": "04_partners_052_partner_filled",
+  "note": null
+ },
+ {
+  "shot": "04_partners_053_partner_dialog",
+  "note": null
+ },
+ {
+  "shot": "04_partners_054_partner_filled",
+  "note": null
+ },
+ {
+  "shot": "04_partners_055_partners_list",
+  "note": null
+ },
+ {
+  "shot": "05_sales_056_sales_empty",
+  "note": null
+ },
+ {
+  "shot": "05_sales_057_new_sale_btn",
+  "note": {
+   "tap": [
+    907,
+    274
+   ],
+   "bounds": {
+    "bottom": 302,
+    "left": 828,
+    "right": 986,
+    "top": 247
+   },
+   "label": "New sale"
+  }
+ },
+ {
+  "shot": "05_sales_058_sale_form",
+  "note": null
+ },
+ {
+  "shot": "05_sales_059_choose_phone",
+  "note": {
+   "tap": [
+    414,
+    571
+   ],
+   "bounds": {
+    "bottom": 604,
+    "left": 88,
+    "right": 740,
+    "top": 538
+   },
+   "label": "Tap to choose an unsold phone"
+  }
+ },
+ {
+  "shot": "05_sales_060_phone_picker",
+  "note": null
+ },
+ {
+  "shot": "05_sales_061_pick_phone",
+  "note": {
+   "tap": [
+    349,
+    1394
+   ],
+   "bounds": {
+    "bottom": 1422,
+    "left": 166,
+    "right": 533,
+    "top": 1367
+   },
+   "label": "Galaxy A55"
+  }
+ },
+ {
+  "shot": "05_sales_062_sale_price",
+  "note": null
+ },
+ {
+  "shot": "05_sales_063_sale_customer",
+  "note": null
+ },
+ {
+  "shot": "05_sales_064_sale_partial",
+  "note": {
+   "tap": [
+    332,
+    1826
+   ],
+   "bounds": {
+    "bottom": 1854,
+    "left": 275,
+    "right": 390,
+    "top": 1799
+   },
+   "label": "Partial"
+  }
+ },
+ {
+  "shot": "05_sales_065_sale_received",
+  "note": null
+ },
+ {
+  "shot": "05_sales_066_mark_sold",
+  "note": {
+   "tap": [
+    540,
+    2070
+   ],
+   "bounds": {
+    "bottom": 2098,
+    "left": 429,
+    "right": 652,
+    "top": 2043
+   },
+   "label": "Mark as sold"
+  }
+ },
+ {
+  "shot": "05_sales_067_sales_list",
+  "note": null
+ },
+ {
+  "shot": "05_sales_068_receive_payment_btn",
+  "note": {
+   "tap": [
+    455,
+    1216
+   ],
+   "bounds": {
+    "bottom": 1244,
+    "left": 308,
+    "right": 602,
+    "top": 1189
+   },
+   "label": "Receive payment"
+  }
+ },
+ {
+  "shot": "05_sales_069_receive_payment_dialog",
+  "note": null
+ },
+ {
+  "shot": "05_sales_070_return_btn",
+  "note": {
+   "tap": [
+    726,
+    1216
+   ],
+   "bounds": {
+    "bottom": 1244,
+    "left": 668,
+    "right": 784,
+    "top": 1189
+   },
+   "label": "Return"
+  }
+ },
+ {
+  "shot": "05_sales_071_return_dialog",
+  "note": null
+ },
+ {
+  "shot": "05_sales_072_cancel_sale_btn",
+  "note": {
+   "tap": [
+    907,
+    1227
+   ],
+   "bounds": {
+    "bottom": 1282,
+    "left": 850,
+    "right": 964,
+    "top": 1172
+   },
+   "label": "Cancel sale"
+  }
+ },
+ {
+  "shot": "05_sales_073_cancel_sale_dialog",
+  "note": null
+ },
+ {
+  "shot": "05_sales_074_invoice_btn",
+  "note": {
+   "tap": [
+    179,
+    1216
+   ],
+   "bounds": {
+    "bottom": 1244,
+    "left": 116,
+    "right": 242,
+    "top": 1189
+   },
+   "label": "Invoice"
+  }
+ },
+ {
+  "shot": "05_sales_075_invoice_share",
+  "note": null
+ },
+ {
+  "shot": "06_dayclose_only_076_dayclose_screen",
+  "note": null
+ },
+ {
+  "shot": "06_dayclose_only_077_dayclose_scroll0",
+  "note": null
+ },
+ {
+  "shot": "06_dayclose_only_078_dayclose_scroll1",
+  "note": null
+ },
+ {
+  "shot": "06_dayclose_only_079_dayclose_scroll2",
   "note": null
  }
 ]
