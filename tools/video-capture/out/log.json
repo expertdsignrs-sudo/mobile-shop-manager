@@ -1148,17 +1148,74 @@
   "note": null
  },
  {
-  "error": "13_settings: not found: Restore from a backup file"
+  "shot": "13_settings_150_restore_section",
+  "note": null
  },
  {
-  "shot": "13_settings_150_ERROR",
-  "note": "not found: Restore from a backup file"
+  "shot": "13_settings_151_app_lock",
+  "note": null
  },
  {
-  "error": "14_collect: index -1 is out of range, 0 elements match"
+  "shot": "13_settings_152_about",
+  "note": null
  },
  {
-  "shot": "14_collect_151_ERROR",
-  "note": "index -1 is out of range, 0 elements match"
+  "shot": "14_collect_153_lock_screen",
+  "note": null
+ },
+ {
+  "shot": "14_collect_154_lock_filled",
+  "note": null
+ },
+ {
+  "shot": "14_collect_155_needs_action",
+  "note": null
+ },
+ {
+  "shot": "14_collect_156_plan_late",
+  "note": null
+ },
+ {
+  "shot": "14_collect_157_receive_inst_btn",
+  "note": {
+   "tap": [
+    540,
+    1111
+   ],
+   "bounds": {
+    "bottom": 1139,
+    "left": 376,
+    "right": 705,
+    "top": 1084
+   },
+   "label": "Receive instalment"
+  }
+ },
+ {
+  "shot": "14_collect_158_collect_dialog",
+  "note": null
+ },
+ {
+  "shot": "14_collect_159_collect_filled",
+  "note": null
+ },
+ {
+  "shot": "14_collect_160_receipt_dialog",
+  "note": null
+ },
+ {
+  "shot": "14_collect_161_plan_after",
+  "note": null
+ },
+ {
+  "shot": "14_collect_162_part_paid",
+  "note": null
+ },
+ {
+  "error": "14_collect: not found: Customers"
+ },
+ {
+  "shot": "14_collect_163_ERROR",
+  "note": "not found: Customers"
  }
 ]
