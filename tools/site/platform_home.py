@@ -29,13 +29,15 @@ def home():
         ("free", "Free, no account", "Every tool on the site is free to use without signing up."),
         ("shop", "Built in a real shop", "Made by the co-owner of Mobile Zone in Arifwala, for problems a phone shop actually has."),
         ("check", "Honest results", "We show sources and assumptions, and we say plainly what a tool cannot do.")])
-    body = V.sprite() + '<div class="xm">' + X.hero(len(T.TOOLS)) + V.carousel(h1=False) + """
+    body = V.sprite() + '<div class="xm">' + X.hero(len(T.TOOLS)) + X.marquee() + V.carousel(h1=False) + """
 <section class="kx-pop" id="popular"><div class="wrap">
   <p class="kx-kicker">Popular tools</p>
   <h2 class="kx-h2">Free tools that do one job well</h2>
   <div class="tcs xm-bento">%(pop)s</div>
   <p class="more-row"><a href="/tools/">See all %(n)d tools &rarr;</a></p>
 </div></section>
+
+%(gallery)s
 
 <section class="kx-cats" id="categories"><div class="wrap">
   <p class="kx-kicker">Browse by category</p>
@@ -44,6 +46,7 @@ def home():
 </div></section>
 
 %(clip)s
+%(story)s
 
 <section class="kx-feature" id="apps">
   <div class="wrap">
@@ -51,6 +54,7 @@ def home():
     <h2 class="kx-h2">Mobile Shop Manager</h2>
     <p class="kx-sub">Accounts for a mobile phone shop, on the owner&rsquo;s own phone. Your shop records stay on your device.</p>
     %(wf)s
+    %(sim)s
     <div class="kf">
       <div class="kf-pin"><div class="kf-device">%(stack)s</div></div>
       <div class="kf-steps">%(steps)s
@@ -76,6 +80,7 @@ def home():
       <li><strong>Listings expire after 45 days</strong><span>So old, sold phones do not clutter the search.</span></li>
     </ul></div>
   </div>
+  <div class="wrap xm-flowrow"><p class="xm-kicker">How it flows</p>%(pflow)s</div>
 </section>
 
 <section class="kx-fxai" id="futures-ai"><div class="wrap kfx">
@@ -90,7 +95,7 @@ def home():
       <li><strong>Honest about the research</strong><span>Our own trading-signal experiments did not pass testing, so we show market information, not signals.</span></li>
       <li><strong>Charts for every coin</strong><span>Candlesticks with EMA, RSI, MACD, ADX and strength against BTC.</span></li>
     </ul></div>
-  </div></section>
+  <div class="wrap xm-flowrow"><p class="xm-kicker">How it flows</p>%(fxflow)s</div></section>
 
 <section class="kx-how" id="how"><div class="wrap">
   <p class="kx-kicker">How it works</p>
@@ -119,7 +124,7 @@ def home():
   <div class="actions"><a class="btn main" href="/tools/">Explore all tools</a><a class="btn glass" href="/apps/mobile-shop-manager/">Get the app</a><a class="btn glass" href="/contact.html">Contact us</a></div>
 </div></div></section>
 </div>
-""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS + T.EXTRA, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest(), clip=X.clip_panel(len(T.TOOLS), len(T.CATEGORIES)), wf=X.workflow(), phones_art=X.phones_art(), futures_art=X.futures_art())
+""" % dict(pop=V.popular_cards(T.T, T.CAT, T.CATEGORIES), n=len(T.TOOLS), cats=V.category_tiles(T.TOOLS + T.EXTRA, T.CAT, T.CATEGORIES), stack=stack, steps=steps, how=how, why=why, latest=home_latest(), clip=X.clip_panel(len(T.TOOLS), len(T.CATEGORIES)), story=X.story(), sim=X.sim(), gallery=X.gallery(T.TOOLS, T.CAT, T.CATEGORIES), fxflow=X.workflow2(X.FX_FLOW, 'How Futures AI turns public market data into charts'), pflow=X.workflow2(X.PHONE_FLOW, 'How a listing moves through the Knowlixa phones marketplace'), wf=X.workflow(), phones_art=X.phones_art(), futures_art=X.futures_art())
     ld = (PARTS / "ld.html").read_text().replace('"dateModified": "2026-12-12"', '"dateModified": "2026-12-20"')
     head = '<link rel="stylesheet" href="/home.css?v=20261220c">\n<link rel="stylesheet" href="/xm.css">\n<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("xm-anim")</script>\n' + ld + "\n"
     scripts = '<script src="/home.js?v=20261220c" defer></script>\n<script src="/xm.js" defer></script>\n'

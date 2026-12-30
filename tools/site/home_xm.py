@@ -1,6 +1,6 @@
 """Homepage motion layer: hero, ecosystem illustration, workflow and showcase illustrations. Original Knowlixa artwork.
 Only describes things that exist on the site. The Futures AI picture is an illustration and shows no market data."""
-import html
+import html, json
 from home_visuals import icon
 
 def words(text, cls="xm-w"):
@@ -14,6 +14,14 @@ NODES = [
     ("phones", "Phones", "/phones/browse/", "market", -90 + 144, "#168BFF"),
     ("fx", "Futures AI", "/futures-ai/", "trend", -90 + 216, "#A78BFA"),
     ("guides", "Guides", "/blog/", "book", -90 + 288, "#4ADE80"),
+]
+
+NODES3D = [
+    {"label": "Free tools", "sub": "33 tools, no sign-up", "href": "/tools/", "color": "#35D6FF"},
+    {"label": "Apps", "sub": "Mobile Shop Manager", "href": "/apps/", "color": "#E3B847"},
+    {"label": "Phones", "sub": "Marketplace", "href": "/phones/browse/", "color": "#168BFF"},
+    {"label": "Futures AI", "sub": "Market information", "href": "/futures-ai/", "color": "#A78BFA"},
+    {"label": "Guides", "sub": "Blog and how-tos", "href": "/blog/", "color": "#4ADE80"},
 ]
 
 def ecosystem(cls="xm-eco"):
@@ -51,7 +59,7 @@ def hero(n_tools):
             '<p class="xm-lede" data-xm="up">%d free online tools, an Android app for phone shops, a phones marketplace and a live crypto market view. Free to use, and built in a real shop in Arifwala.</p>'
             '<div class="actions" data-xm="up"><a class="btn main xm-mag" href="/tools/">Explore free tools</a><a class="btn glass xm-mag" href="/apps/mobile-shop-manager/">Get the app</a></div>'
             '<ul class="xm-trust" data-xm="up"><li>No sign-up for tools</li><li>Files stay in your browser</li><li>Shop data stays on your phone</li></ul></div>'
-            '<div class="xm-hero-art">%s</div></div></section>') % (words("Smart Tools."), words("Powerful Apps."), words("One Platform."), n_tools, ecosystem())
+            '<div class="xm-hero-art">%s<div class="xm-3d" data-nodes=\'%s\'></div></div></div></section>') % (words("Smart Tools."), words("Powerful Apps."), words("One Platform."), n_tools, ecosystem(), html.escape(json.dumps(NODES3D), quote=False).replace("'", "&#39;"))
 
 def stats(n_tools, n_cats):
     items = [(n_tools, "", "Free online tools"), (n_cats, "", "Tool categories"), (1, "", "Android app for phone shops"), (1, "", "Live crypto market view")]
@@ -64,10 +72,9 @@ def clip_panel(n_tools, n_cats):
         ("phones", "#168BFF", "market", "Knowlixa Phones", "A simple marketplace for used and new phones. Free to list, reviewed before it shows.", "/phones/browse/", "Browse phones"),
         ("fx", "#A78BFA", "trend", "Futures AI", "Crypto futures market information from public data. No signals, no advice.", "/futures-ai/", "Open Futures AI"),
     ]
-    c = "".join('<a class="xm-pc xm-tilt" href="%s" style="--c:%s" data-xm="up"><span class="xm-pc-ic">%s</span><strong>%s</strong><span class="xm-pc-d">%s</span><span class="xm-pc-go">%s%s</span></a>' % (h, col, icon(ic), t, d, cta, icon("arrow")) for _, col, ic, t, d, h, cta in cards)
     return ('<section class="xm-clip" id="platform"><div class="xm-clip-panel"><div class="wrap">'
-            '<p class="xm-kicker">One platform</p><h2 class="xm-h2" data-split>Everything starts from one useful idea: <em>make the work simpler.</em></h2>%s'
-            '<div class="xm-pcs">%s</div></div></div></section>') % (stats(n_tools, n_cats), c)
+            '<p class="xm-kicker">One platform</p><h2 class="xm-h2" data-split>One idea behind everything: <em>make the work simpler.</em></h2>%s'
+            '</div></div></section>') % stats(n_tools, n_cats)
 
 WF = [
     ("buy", "Buy", "Record the purchase from a supplier with the phone&rsquo;s IMEI.", "market"),
@@ -78,7 +85,7 @@ WF = [
 ]
 def workflow():
     li = "".join('<li class="xm-wf-s" data-xm="up"><span class="xm-wf-n">%s</span><span class="xm-wf-i">%s</span><strong>%s</strong><span>%s</span></li>' % (i + 1, icon(ic), t, d) for i, (_, t, d, ic) in enumerate(WF))
-    return '<div class="xm-wf" aria-label="How Mobile Shop Manager connects the day-to-day work of a phone shop"><div class="xm-wf-line" aria-hidden="true"><i></i></div><ol>%s</ol></div>' % li
+    return '<div class="xm-wf xm-wf1" aria-label="How Mobile Shop Manager connects the day-to-day work of a phone shop"><div class="xm-wf-line" aria-hidden="true"><i></i></div><ol>%s</ol></div>' % li
 
 def phones_art():
     chips = "".join('<rect x="%d" y="30" width="%d" height="26" rx="13" class="a-chip"/>' % (x, w) for x, w in ((30, 70), (110, 86), (206, 64)))
@@ -103,3 +110,91 @@ def futures_art():
             '<g class="a-grid"><path d="M30 80H430M30 130H430M30 180H430M30 230H430"/></g>'
             '%s<path class="a-ema" d="M40 190C90 180 120 160 170 150S260 120 300 112 380 90 426 84"/>'
             '<text x="30" y="276" class="a-cap">Illustration only. Not live data.</text></svg>') % bars
+
+
+# ---------------------------------------------------------------- round 2: advanced experiences
+def marquee():
+    w = ["Tools", "Apps", "Phones", "Futures AI", "Guides"]
+    row = "".join('<span>%s</span><i aria-hidden="true"></i>' % x for x in w) * 2
+    return '<div class="xm-marq" aria-hidden="true"><div class="xm-marq-t">%s</div></div>' % (row * 2)
+
+def _tools_art():
+    return ('<svg class="xm-sv" viewBox="0 0 480 360" role="img" aria-label="Illustration: a file goes into a tool and comes out converted, in the browser">'
+            '<rect class="sv-fr" x="8" y="8" width="464" height="344" rx="28"/>'
+            '<g class="sv-doc"><rect x="48" y="118" width="96" height="124" rx="12"/><path d="M68 156h56M68 178h56M68 200h36"/></g>'
+            '<path class="sv-flow" d="M156 180H318"/><circle class="sv-dot" r="6" cx="156" cy="180"/>'
+            '<g class="sv-tool"><rect x="196" y="140" width="88" height="80" rx="20"/><path d="M222 180l12 12 24-26"/></g>'
+            '<g class="sv-out"><rect x="332" y="86" width="96" height="62" rx="12"/><rect x="332" y="160" width="96" height="62" rx="12"/><rect x="332" y="234" width="96" height="62" rx="12"/>'
+            '<text x="380" y="124">PDF</text><text x="380" y="198">JPG</text><text x="380" y="272">QR</text></g>'
+            '<text class="sv-cap" x="240" y="334">Your files stay in your browser</text></svg>')
+
+def _guides_art():
+    return ('<svg class="xm-sv" viewBox="0 0 480 360" role="img" aria-label="Illustration: a stack of guide pages with a checklist">'
+            '<rect class="sv-fr" x="8" y="8" width="464" height="344" rx="28"/>'
+            '<g class="sv-pg"><rect x="150" y="70" width="200" height="236" rx="14" style="--r:-7deg"/><rect x="140" y="62" width="200" height="236" rx="14" style="--r:-2deg"/>'
+            '<rect x="130" y="54" width="200" height="236" rx="14" class="top"/><path d="M158 100h120M158 126h96M158 152h120M158 178h70"/>'
+            '<path class="chk" d="M158 218l10 10 18-22M158 250l10 10 18-22"/></g></svg>')
+
+def _app_art():
+    return ('<div class="xm-sv-phone"><img src="/img/stock.webp" width="360" height="612" alt="The Stock screen of Mobile Shop Manager listing phones with their IMEI and price" loading="lazy" decoding="async"></div>')
+
+CHAPTERS = [
+    ("01", "Tools", "#35D6FF", "33 free tools that finish the job", "PDF, images, text, calculators and phone buyer checks. They run in your browser, so your files are not uploaded, and there is nothing to sign up for.", "/tools/", "Browse the tools", _tools_art),
+    ("02", "Apps", "#E3B847", "A shop manager that lives on your phone", "Stock by IMEI, sales, udhaar ledgers, cash and profit. Your shop records stay on your own device.", "/apps/mobile-shop-manager/", "See Mobile Shop Manager", _app_art),
+    ("03", "Phones", "#168BFF", "Find a phone. Contact the seller.", "A simple marketplace for used and new phones. Free to list, each listing is reviewed, and you reach the seller on WhatsApp.", "/phones/browse/", "Browse phones", phones_art),
+    ("04", "Futures AI", "#A78BFA", "Crypto market information, not advice", "A live view of futures markets from public data, with real candlestick charts. No signals, no promises.", "/futures-ai/", "Open Futures AI", futures_art),
+    ("05", "Guides", "#4ADE80", "Plain answers for phone shops", "How PTA tax works, how to price a used phone, how to check an IMEI. Written for people who run shops.", "/blog/", "Read the guides", _guides_art),
+]
+def story():
+    pan = ""
+    for i, (n, name, col, h, p, href, cta, art) in enumerate(CHAPTERS):
+        pan += ('<article class="xm-pn" style="--c:%s" aria-labelledby="xmpn%d"><div class="xm-pn-in"><div class="xm-pn-t">'
+                '<span class="xm-pn-n" aria-hidden="true">%s</span><p class="xm-pn-k">%s</p><h3 id="xmpn%d" class="xm-pn-h">%s</h3><p class="xm-pn-p">%s</p>'
+                '<a class="btn main" href="%s">%s</a></div><div class="xm-pn-v"><div class="xm-pn-m">%s</div></div></div></article>') % (col, i, n, name, i, h, p, href, cta, art())
+    rail = "".join('<li style="--c:%s"><span></span>%s</li>' % (c[2], c[1]) for c in CHAPTERS)
+    bgs = "".join('<i style="--c:%s"></i>' % c[2] for c in CHAPTERS)
+    return ('<section class="xm-story" id="story" aria-label="The Knowlixa platform, chapter by chapter"><div class="xm-story-bg" aria-hidden="true">%s</div>'
+            '<div class="xm-story-pin"><div class="xm-story-head"><p class="xm-kicker">The platform</p><ol class="xm-rail">%s</ol><div class="xm-rail-bar" aria-hidden="true"><i></i></div></div>'
+            '<div class="xm-story-track">%s</div></div></section>') % (bgs, rail, pan)
+
+SIM = [
+    ("stock", "Stock by IMEI", "Every phone is its own record, from the day you buy it until it is sold.", "The Stock screen listing phones with their IMEI and price", "imei"),
+    ("sales", "Sell and invoice", "Pick the phone, set the price, take full or partial payment.", "The Sales screen listing recent sales", "profit"),
+    ("ledger", "Udhaar ledgers", "Customer and supplier balances update on their own. Send a WhatsApp reminder.", "A customer ledger with WhatsApp reminder buttons", "book"),
+    ("accounts", "Cash, bank, wallets", "See every account balance, and every move between them.", "The Accounts screen with cash, bank and wallet balances", "market"),
+    ("reports", "Reports and profit", "Profit for any period, PDF and Excel export, and the partner split.", "The Reports screen", "trend"),
+]
+def sim():
+    imgs = "".join('<img src="/img/%s.webp" width="360" height="612" alt="%s" loading="lazy" decoding="async"%s>' % (k, a, ' class="on"' if i == 0 else "") for i, (k, t, d, a, ic) in enumerate(SIM))
+    nodes = "".join('<li class="xm-sm-n%s" data-i="%d"><span class="xm-sm-i">%s</span><span><strong>%s</strong><span>%s</span></span></li>' % (" on" if i == 0 else "", i, icon(ic), t, d) for i, (k, t, d, a, ic) in enumerate(SIM))
+    return ('<div class="xm-sim" id="xm-sim"><div class="xm-sim-stage"><div class="xm-sim-l"><div class="xm-sim-ph"><div class="xm-sim-glare" aria-hidden="true"></div>'
+            '<div class="xm-sim-scr">%s</div></div></div>'
+            '<div class="xm-sim-r"><p class="xm-kicker">How a day in the shop flows</p><ol class="xm-sim-list">%s</ol>'
+            '<div class="xm-sim-ex" aria-live="polite"><span class="xm-sim-ex-t">Example from the app&rsquo;s Stock screen</span>'
+            '<dl><div><dt>Cost</dt><dd data-v="82000">Rs 82,000</dd></div><div><dt>Selling price</dt><dd data-v="91000">Rs 91,000</dd></div><div class="pf"><dt>Profit</dt><dd data-v="9000">Rs 9,000</dd></div></dl></div></div></div></div>') % (imgs, nodes)
+
+def workflow2(steps, label):
+    li = "".join('<li class="xm-wf-s" data-xm="up"><span class="xm-wf-n">%s</span><span class="xm-wf-i">%s</span><strong>%s</strong><span>%s</span></li>' % (i + 1, icon(ic), t, d) for i, (t, d, ic) in enumerate(steps))
+    return '<div class="xm-wf xm-wf2" aria-label="%s"><div class="xm-wf-line" aria-hidden="true"><i></i></div><ol>%s</ol></div>' % (html.escape(label), li)
+
+PHONE_FLOW = [("List", "A seller adds photos, price and city. Free.", "market"), ("Review", "We check each listing before it shows.", "imei"),
+              ("Browse", "Search by brand, price and city.", "grid"), ("Contact", "Message the seller on WhatsApp.", "app"), ("Report", "Listings that get reports are hidden.", "book")]
+FX_FLOW = [("Public data", "OKX public market data, no key and no account.", "market"), ("Refresh", "Updated about every 10 minutes, with the time shown.", "grid"),
+           ("Indicators", "EMA, RSI, MACD, ADX and strength against BTC.", "profit"), ("Charts", "Candlesticks and a heatmap for every coin.", "trend"),
+           ("You decide", "Information only. No buy or sell signals.", "book")]
+
+def gallery(TOOLS, CAT, CATEGORIES):
+    chips = '<button type="button" class="xm-chip" data-cat="all" aria-pressed="true">All <small>%d</small></button>' % len(TOOLS)
+    for slug, name, _ in CATEGORIES:
+        n = len([t for t in TOOLS if CAT[t[0]] == slug])
+        if n: chips += '<button type="button" class="xm-chip" data-cat="%s" aria-pressed="false">%s <small>%d</small></button>' % (slug, html.escape(name), n)
+    from home_visuals import CATICON
+    tiles = ""
+    for t in TOOLS:
+        href = "/futures-ai/" if t[0] == "futures-ai" else "/tools/%s/" % t[0]
+        tiles += ('<a class="xm-tile" data-cat="%s" data-d="%s" href="%s"><span class="xm-tile-i">%s</span><span class="xm-tile-n">%s</span></a>') % (CAT[t[0]], html.escape(t[2], quote=True), href, icon(CATICON[CAT[t[0]]]), html.escape(t[1]))
+    return ('<section class="xm-gal" id="all-tools"><div class="wrap"><p class="xm-kicker">All %d free tools</p><h2 class="xm-h2">Pick a category. <em>The grid rearranges.</em></h2>'
+            '<div class="xm-gal-bar"><div class="xm-chips" role="group" aria-label="Filter tools by category">%s</div>'
+            '<label class="xm-search"><span class="vh">Search tools</span><input type="search" id="xm-q" placeholder="Search tools" autocomplete="off"></label></div>'
+            '<div class="xm-gal-body"><div class="xm-tiles" id="xm-tiles">%s</div>'
+            '<aside class="xm-spot" aria-live="polite"><p class="xm-spot-k">Tool</p><h3 class="xm-spot-h">Hover a tool</h3><p class="xm-spot-d">Move over any tile to see what it does. Select a category to filter the grid.</p><a class="xm-spot-a btn alt" href="/tools/">All tools</a></aside></div></div></section>') % (len(TOOLS), chips, tiles)

@@ -79,12 +79,54 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; sync(); }).observe(cv); else sync();
   }
 
+  // ---- all-tools gallery: filter + search + spotlight. Uses GSAP Flip for the layout animation when it is available ----
+  (function () {
+    var g = document.getElementById('xm-tiles'); if (!g) return;
+    var tiles = [].slice.call(g.children), chips = [].slice.call(document.querySelectorAll('.xm-chip')), q = document.getElementById('xm-q');
+    var cat = 'all', term = '', spot = document.querySelector('.xm-spot');
+    var names = {}; chips.forEach(function (c) { names[c.getAttribute('data-cat')] = c.firstChild.textContent.trim(); });
+    function apply() {
+      var st = (window.Flip && window.gsap && !reduce) ? Flip.getState(tiles) : null;
+      tiles.forEach(function (t) {
+        var ok = (cat === 'all' || t.getAttribute('data-cat') === cat) && (!term || t.textContent.toLowerCase().indexOf(term) > -1 || t.getAttribute('data-d').toLowerCase().indexOf(term) > -1);
+        t.hidden = !ok;
+      });
+      if (st) Flip.from(st, { duration: .65, ease: 'power3.inOut', absolute: true, scale: true, stagger: .012,
+        onEnter: function (e) { return gsap.fromTo(e, { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .5 }); },
+        onLeave: function (e) { return gsap.to(e, { opacity: 0, scale: .6, duration: .3 }); } });
+    }
+    chips.forEach(function (c) { c.addEventListener('click', function () { cat = c.getAttribute('data-cat'); chips.forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); }); apply(); }); });
+    if (q) q.addEventListener('input', function () { term = q.value.trim().toLowerCase(); apply(); });
+    function show(t) {
+      if (!spot) return; spot.querySelector('.xm-spot-h').textContent = t.querySelector('.xm-tile-n').textContent;
+      spot.querySelector('.xm-spot-d').textContent = t.getAttribute('data-d'); spot.querySelector('.xm-spot-k').textContent = names[t.getAttribute('data-cat')] || 'Tool';
+      var a = spot.querySelector('.xm-spot-a'); a.href = t.getAttribute('href'); a.textContent = 'Open tool';
+    }
+    tiles.forEach(function (t) { t.addEventListener('pointerenter', function () { show(t); }); t.addEventListener('focus', function () { show(t); }); });
+  })();
+
+  // ---- WebGL ecosystem (Three.js, self-hosted, desktop only; the SVG version stays for everyone else) ----
+  (function () {
+    var art = document.querySelector('.xm-hero-art'), box = art && art.querySelector('.xm-3d');
+    if (!box || reduce || saver || !fine || innerWidth < 1024 || (navigator.hardwareConcurrency || 4) < 4) return;
+    try { var t = document.createElement('canvas'); if (!(t.getContext('webgl2') || t.getContext('webgl'))) return; } catch (e) { return; }
+    var nodes; try { nodes = JSON.parse(box.getAttribute('data-nodes')); } catch (e) { return; }
+    function go() {
+      import('/xm-3d.js?v=2').then(function (m) {
+        art.classList.add('xm-3d-on');
+        var h = m.init(box, nodes, function () { art.classList.remove('xm-3d-on'); });
+        if (!h) art.classList.remove('xm-3d-on');
+      }).catch(function () { art.classList.remove('xm-3d-on'); });
+    }
+    if (document.readyState === 'complete') setTimeout(go, 200); else addEventListener('load', function () { setTimeout(go, 200); });
+  })();
+
   // ---- GSAP: only for scroll storytelling, only when motion is allowed ----
   if (reduce || saver || !root.classList.contains('xm-anim')) return;
   function load(src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = fail; document.head.appendChild(s); }
   function fail() { root.classList.add('xm-off'); }
   load('/vendor/gsap/gsap.min.js', function () {
-    load('/vendor/gsap/ScrollTrigger.min.js', function () { load('/xm-gsap.js', function () {}); });
+    load('/vendor/gsap/ScrollTrigger.min.js', function () { load('/vendor/gsap/Flip.min.js', function () { load('/xm-gsap.js', function () {}); }); });
   });
   setTimeout(function () { if (!window.__xmReady) fail(); }, 6000);
 })();
