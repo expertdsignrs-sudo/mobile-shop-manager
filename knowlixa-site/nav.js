@@ -39,7 +39,7 @@
     if (openIt) { close(openIt, true); return; }
     if (nav.classList.contains('is-open')) { setMenu(false); burger.focus(); }
   });
-  function setMenu(on) { nav.classList.toggle('is-open', on); burger.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) closeAll(); }
+  function setMenu(on) { document.documentElement.classList.toggle('nv-lock', on && !desktop()); nav.classList.toggle('is-open', on); burger.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) closeAll(); }
   burger.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
   nav.querySelectorAll('.nv-panel a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); closeAll(); }); });
   var tb = nav.querySelector('.nv-theme');
@@ -53,5 +53,30 @@
       try { localStorage.setItem('kx-theme', next); } catch (e) {}
     });
   }
+
+  // compact floating bar once the page scrolls
+  var ticking = false;
+  function onScroll() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; nav.classList.toggle('is-compact', window.scrollY > 48); }); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  // sliding hover pill behind the desktop links
+  var list = nav.querySelector('.nv-links');
+  function pill(el) { if (!list || !desktop()) return; list.style.setProperty('--ix', el.offsetLeft + 'px'); list.style.setProperty('--iw', el.offsetWidth + 'px'); list.style.setProperty('--io', '1'); }
+  if (list) {
+    [].slice.call(list.children).forEach(function (li) {
+      li.addEventListener('mouseenter', function () { pill(li); });
+      li.addEventListener('focusin', function () { pill(li); });
+    });
+    list.addEventListener('mouseleave', function () { list.style.setProperty('--io', '0'); });
+    list.addEventListener('focusout', function (e) { if (!list.contains(e.relatedTarget)) list.style.setProperty('--io', '0'); });
+  }
+  // mobile menu: keep keyboard focus inside while it is open, and reset when the page is restored from history
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || desktop() || !nav.classList.contains('is-open')) return;
+    var f = [].slice.call(nav.querySelectorAll('.nv-burger, .nv-panel a, .nv-panel button')).filter(function (x) { return x.offsetParent !== null; });
+    if (!f.length) return; var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  window.addEventListener('pageshow', function () { setMenu(false); });
   window.addEventListener('resize', function () { if (desktop()) setMenu(false); closeAll(); });
 })();

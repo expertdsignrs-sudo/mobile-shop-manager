@@ -175,7 +175,6 @@ html.xm-anim:not(.xm-off) .xm-bento>.tc.xm-shown,html.xm-anim:not(.xm-off) .xm .
 }
 
 /* the header follows the dark page on the home page */
-body:has(.xm) .nv{--nv-ink:#F1F6FF;--nv-ink2:#C3D2EA;--nv-glass:rgba(10,18,36,.58);--nv-line:rgba(160,185,225,.22);--nv-panel:#0F1A31;--nv-hover:#16294A;--nv-wash:rgba(255,255,255,.08);--nv-muted:#9FB2CE;--nv-gold-d:#E3B847;--nv-cta:#E3B847;--nv-cta-ink:#0B1F3A}
 
 /* ================= round 2: advanced experiences ================= */
 /* typographic marquee between hero and the rest */
