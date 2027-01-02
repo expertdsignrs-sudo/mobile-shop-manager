@@ -1,0 +1,1443 @@
+{
+ "generated_at": 1798900357630,
+ "exchange": "okx",
+ "coins": 75,
+ "skipped": 0,
+ "notice": "Market information only. This page does not tell you to buy or sell anything and is not financial advice. Crypto futures are risky and you can lose more than you deposit.",
+ "market": {
+  "up_4h": 16,
+  "down_4h": 48,
+  "mixed_4h": 11,
+  "advancers_24h": 9,
+  "decliners_24h": 66
+ },
+ "rows": [
+  {
+   "symbol": "BTCUSDT",
+   "price": 46719.8,
+   "change24h": -4.86,
+   "volume24h": 6518550246,
+   "rvol": 2.29,
+   "rsi": 31.9,
+   "adx": 50.8,
+   "atr_pct": 0.8,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0012,
+   "spread_pct": 0.0002,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ETHUSDT",
+   "price": 1510.58,
+   "change24h": -6.33,
+   "volume24h": 5990820574,
+   "rvol": 1.81,
+   "rsi": 31.4,
+   "adx": 43.6,
+   "atr_pct": 0.91,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": -0.0021,
+   "spread_pct": 0.0007,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ZECUSDT",
+   "price": 909.2,
+   "change24h": -10.53,
+   "volume24h": 2615263685,
+   "rvol": 1.17,
+   "rsi": 33.8,
+   "adx": 38.2,
+   "atr_pct": 2.18,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": -0.0059,
+   "spread_pct": 0.0011,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-10.5% 24h, -0.1% 1h, rvol 1.2x"
+   }
+  },
+  {
+   "symbol": "SOLUSDT",
+   "price": 57.07,
+   "change24h": -5.81,
+   "volume24h": 650218778,
+   "rvol": 2.87,
+   "rsi": 34.7,
+   "adx": 41.6,
+   "atr_pct": 0.91,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0075,
+   "spread_pct": 0.0175,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "CLUSDT",
+   "price": 90.6,
+   "change24h": 12.63,
+   "volume24h": 389421731,
+   "rvol": 0.98,
+   "rsi": 82.1,
+   "adx": 66.6,
+   "atr_pct": 1.45,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": 0.0,
+   "spread_pct": 0.011,
+   "flags": [
+    "PUMP",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "PUMP": "+12.6% 24h, -0.5% 1h, rvol 1.0x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "STRKUSDT",
+   "price": 0.07393,
+   "change24h": -2.84,
+   "volume24h": 333024962,
+   "rvol": 1.86,
+   "rsi": 43.0,
+   "adx": 13.7,
+   "atr_pct": 3.56,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.0034,
+   "spread_pct": 0.0136,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SOXLUSDT",
+   "price": 30.8,
+   "change24h": -8.69,
+   "volume24h": 229507916,
+   "rvol": 2.03,
+   "rsi": 29.7,
+   "adx": 54.9,
+   "atr_pct": 1.22,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0325,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.7% 24h, -1.2% 1h, rvol 2.0x"
+   }
+  },
+  {
+   "symbol": "HYPEUSDT",
+   "price": 67.512,
+   "change24h": -6.44,
+   "volume24h": 195552613,
+   "rvol": 0.86,
+   "rsi": 37.4,
+   "adx": 36.3,
+   "atr_pct": 1.2,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": 0.0083,
+   "spread_pct": 0.0015,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "DOGEUSDT",
+   "price": 0.0434,
+   "change24h": -6.51,
+   "volume24h": 155427808,
+   "rvol": 1.89,
+   "rsi": 32.9,
+   "adx": 45.3,
+   "atr_pct": 0.93,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0052,
+   "spread_pct": 0.023,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "XRPUSDT",
+   "price": 0.7157,
+   "change24h": -3.93,
+   "volume24h": 154164561,
+   "rvol": 1.29,
+   "rsi": 36.2,
+   "adx": 36.1,
+   "atr_pct": 0.73,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0022,
+   "spread_pct": 0.014,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "BZUSDT",
+   "price": 99.33,
+   "change24h": 10.74,
+   "volume24h": 118286823,
+   "rvol": 1.31,
+   "rsi": 83.7,
+   "adx": 69.3,
+   "atr_pct": 1.16,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0101,
+   "flags": [
+    "PUMP",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "PUMP": "+10.7% 24h, +0.1% 1h, rvol 1.3x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "SNDKUSDT",
+   "price": 80.99,
+   "change24h": -3.89,
+   "volume24h": 109446213,
+   "rvol": 1.42,
+   "rsi": 33.0,
+   "adx": 54.4,
+   "atr_pct": 0.64,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0123,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "NEARUSDT",
+   "price": 2.435,
+   "change24h": -9.68,
+   "volume24h": 103115573,
+   "rvol": 0.66,
+   "rsi": 36.0,
+   "adx": 32.4,
+   "atr_pct": 2.09,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": -0.0027,
+   "spread_pct": 0.0411,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-9.7% 24h, -0.5% 1h, rvol 0.7x"
+   }
+  },
+  {
+   "symbol": "PUMPUSDT",
+   "price": 0.0035,
+   "change24h": -8.23,
+   "volume24h": 101076902,
+   "rvol": 0.82,
+   "rsi": 42.6,
+   "adx": 16.1,
+   "atr_pct": 2.22,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": 0.01,
+   "spread_pct": 0.0285,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.2% 24h, -0.7% 1h, rvol 0.8x"
+   }
+  },
+  {
+   "symbol": "PEPEUSDT",
+   "price": 3.4121e-06,
+   "change24h": -7.94,
+   "volume24h": 97876764,
+   "rvol": 1.3,
+   "rsi": 35.7,
+   "adx": 49.8,
+   "atr_pct": 1.3,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.014,
+   "spread_pct": 0.0029,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "AVNTUSDT",
+   "price": 0.0516,
+   "change24h": 22.71,
+   "volume24h": 91438032,
+   "rvol": 0.95,
+   "rsi": 57.7,
+   "adx": 39.8,
+   "atr_pct": 5.74,
+   "trend_1h": "up",
+   "trend_4h": "mixed",
+   "structure_1h": "up",
+   "funding_pct": -0.4143,
+   "spread_pct": 0.0579,
+   "flags": [
+    "PUMP",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "PUMP": "+22.7% 24h, +2.2% 1h, rvol 0.9x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "XAUUSDT",
+   "price": 3564.0,
+   "change24h": -0.56,
+   "volume24h": 89913668,
+   "rvol": 0.43,
+   "rsi": 41.4,
+   "adx": 32.2,
+   "atr_pct": 0.14,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0028,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ANTHROPICUSDT",
+   "price": 139.88,
+   "change24h": -2.0,
+   "volume24h": 85071061,
+   "rvol": 3.19,
+   "rsi": 32.4,
+   "adx": 54.1,
+   "atr_pct": 0.5,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0107,
+   "spread_pct": 0.0071,
+   "flags": [
+    "VOLUME",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "VOLUME": "relative volume 3.2x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "WLDUSDT",
+   "price": 0.2205,
+   "change24h": -5.45,
+   "volume24h": 77013269,
+   "rvol": 1.59,
+   "rsi": 47.7,
+   "adx": 38.2,
+   "atr_pct": 1.65,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0811,
+   "spread_pct": 0.0453,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "NVDAUSDT",
+   "price": 131.05,
+   "change24h": -3.42,
+   "volume24h": 67182156,
+   "rvol": 2.53,
+   "rsi": 34.5,
+   "adx": 47.1,
+   "atr_pct": 0.56,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0076,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "HOMEUSDT",
+   "price": 0.00931,
+   "change24h": 3.09,
+   "volume24h": 65811461,
+   "rvol": 0.84,
+   "rsi": 46.9,
+   "adx": 12.6,
+   "atr_pct": 4.28,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0107,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "RIVERUSDT",
+   "price": 0.9822,
+   "change24h": -11.82,
+   "volume24h": 63570751,
+   "rvol": 0.49,
+   "rsi": 31.2,
+   "adx": 37.8,
+   "atr_pct": 3.88,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0203,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-11.8% 24h, -2.0% 1h, rvol 0.5x"
+   }
+  },
+  {
+   "symbol": "BICOUSDT",
+   "price": 0.009233,
+   "change24h": 0.34,
+   "volume24h": 61895840,
+   "rvol": 0.63,
+   "rsi": 58.6,
+   "adx": 28.9,
+   "atr_pct": 4.96,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": -0.1541,
+   "spread_pct": 0.0108,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ENAUSDT",
+   "price": 0.11257,
+   "change24h": -11.64,
+   "volume24h": 54293047,
+   "rvol": 1.03,
+   "rsi": 31.3,
+   "adx": 38.1,
+   "atr_pct": 2.06,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0014,
+   "spread_pct": 0.0089,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-11.6% 24h, -0.5% 1h, rvol 1.0x"
+   }
+  },
+  {
+   "symbol": "BTWUSDT",
+   "price": 0.2524,
+   "change24h": -5.01,
+   "volume24h": 54170543,
+   "rvol": 1.6,
+   "rsi": 37.6,
+   "adx": 17.6,
+   "atr_pct": 6.13,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.1908,
+   "spread_pct": 0.0396,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "UNIUSDT",
+   "price": 4.378,
+   "change24h": -10.43,
+   "volume24h": 51891112,
+   "rvol": 1.41,
+   "rsi": 26.6,
+   "adx": 46.2,
+   "atr_pct": 1.32,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": 0.01,
+   "spread_pct": 0.0229,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-10.4% 24h, -1.5% 1h, rvol 1.4x"
+   }
+  },
+  {
+   "symbol": "PIEVERSEUSDT",
+   "price": 4.3926,
+   "change24h": 6.67,
+   "volume24h": 46851300,
+   "rvol": 1.34,
+   "rsi": 62.2,
+   "adx": 22.3,
+   "atr_pct": 1.98,
+   "trend_1h": "up",
+   "trend_4h": "mixed",
+   "structure_1h": "up",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0205,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ADAUSDT",
+   "price": 0.1183,
+   "change24h": -8.65,
+   "volume24h": 46671789,
+   "rvol": 1.02,
+   "rsi": 33.4,
+   "adx": 45.5,
+   "atr_pct": 1.18,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0692,
+   "spread_pct": 0.0846,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.6% 24h, +0.0% 1h, rvol 1.0x"
+   }
+  },
+  {
+   "symbol": "TAOUSDT",
+   "price": 143.75,
+   "change24h": -6.7,
+   "volume24h": 41831382,
+   "rvol": 1.4,
+   "rsi": 34.2,
+   "adx": 28.0,
+   "atr_pct": 1.48,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0539,
+   "spread_pct": 0.0209,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "TRUMPUSDT",
+   "price": 0.6862,
+   "change24h": -7.81,
+   "volume24h": 41021191,
+   "rvol": 1.39,
+   "rsi": 34.8,
+   "adx": 46.2,
+   "atr_pct": 1.29,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0209,
+   "spread_pct": 0.0146,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SUIUSDT",
+   "price": 0.517,
+   "change24h": -7.56,
+   "volume24h": 39287402,
+   "rvol": 1.14,
+   "rsi": 29.3,
+   "adx": 39.2,
+   "atr_pct": 1.12,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0081,
+   "spread_pct": 0.0193,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "MUUSDT",
+   "price": 655.47,
+   "change24h": -3.88,
+   "volume24h": 38378798,
+   "rvol": 0.94,
+   "rsi": 30.2,
+   "adx": 53.2,
+   "atr_pct": 0.59,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0015,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "VVVUSDT",
+   "price": 35.178,
+   "change24h": -6.77,
+   "volume24h": 37636246,
+   "rvol": 1.12,
+   "rsi": 42.9,
+   "adx": 16.4,
+   "atr_pct": 2.48,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.037,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SPCXUSDT",
+   "price": 149.54,
+   "change24h": -2.72,
+   "volume24h": 35300039,
+   "rvol": 0.54,
+   "rsi": 29.2,
+   "adx": 35.9,
+   "atr_pct": 0.42,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "up",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0067,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "XAGUSDT",
+   "price": 42.0,
+   "change24h": -0.8,
+   "volume24h": 31837821,
+   "rvol": 0.25,
+   "rsi": 47.0,
+   "adx": 24.0,
+   "atr_pct": 0.28,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0056,
+   "spread_pct": 0.0238,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "QQQUSDT",
+   "price": 650.4,
+   "change24h": -1.91,
+   "volume24h": 28622576,
+   "rvol": 0.9,
+   "rsi": 23.7,
+   "adx": 57.1,
+   "atr_pct": 0.25,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0015,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "BNBUSDT",
+   "price": 444.94,
+   "change24h": -3.85,
+   "volume24h": 26091709,
+   "rvol": 2.2,
+   "rsi": 36.4,
+   "adx": 42.6,
+   "atr_pct": 0.66,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.006,
+   "spread_pct": 0.0022,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "TURBOUSDT",
+   "price": 0.0005252,
+   "change24h": -6.8,
+   "volume24h": 25985919,
+   "rvol": 0.41,
+   "rsi": 46.0,
+   "adx": 20.3,
+   "atr_pct": 4.49,
+   "trend_1h": "mixed",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": -0.2238,
+   "spread_pct": 0.076,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "LINKUSDT",
+   "price": 7.011,
+   "change24h": -6.84,
+   "volume24h": 24320400,
+   "rvol": 1.12,
+   "rsi": 30.3,
+   "adx": 39.6,
+   "atr_pct": 0.96,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.006,
+   "spread_pct": 0.0143,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "LTCUSDT",
+   "price": 39.04,
+   "change24h": -2.11,
+   "volume24h": 24136652,
+   "rvol": 0.87,
+   "rsi": 49.6,
+   "adx": 30.6,
+   "atr_pct": 1.03,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.01,
+   "spread_pct": 0.0256,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "FILUSDT",
+   "price": 0.4222,
+   "change24h": -6.07,
+   "volume24h": 23068096,
+   "rvol": 2.04,
+   "rsi": 34.5,
+   "adx": 42.4,
+   "atr_pct": 1.18,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": -0.0019,
+   "spread_pct": 0.0237,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SOXSUSDT",
+   "price": 45.6,
+   "change24h": 8.73,
+   "volume24h": 22530559,
+   "rvol": 1.03,
+   "rsi": 70.7,
+   "adx": 54.4,
+   "atr_pct": 1.01,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": 0.015,
+   "spread_pct": 0.0219,
+   "flags": [
+    "PUMP",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "PUMP": "+8.7% 24h, +1.0% 1h, rvol 1.0x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "AAVEUSDT",
+   "price": 89.64,
+   "change24h": -6.35,
+   "volume24h": 21920679,
+   "rvol": 3.61,
+   "rsi": 36.0,
+   "adx": 32.2,
+   "atr_pct": 1.17,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0032,
+   "spread_pct": 0.0111,
+   "flags": [
+    "VOLUME",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "VOLUME": "relative volume 3.6x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "OKBUSDT",
+   "price": 85.35,
+   "change24h": -6.47,
+   "volume24h": 21114328,
+   "rvol": 1.74,
+   "rsi": 27.7,
+   "adx": 51.4,
+   "atr_pct": 1.1,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0234,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ARBUSDT",
+   "price": 0.08725,
+   "change24h": -8.96,
+   "volume24h": 19896879,
+   "rvol": 0.79,
+   "rsi": 34.7,
+   "adx": 46.1,
+   "atr_pct": 1.32,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0158,
+   "spread_pct": 0.0115,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-9.0% 24h, -0.4% 1h, rvol 0.8x"
+   }
+  },
+  {
+   "symbol": "LITUSDT",
+   "price": 2.3256,
+   "change24h": -5.22,
+   "volume24h": 19618557,
+   "rvol": 1.2,
+   "rsi": 50.5,
+   "adx": 20.9,
+   "atr_pct": 2.05,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "up",
+   "funding_pct": 0.0002,
+   "spread_pct": 0.0043,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "BCHUSDT",
+   "price": 176.34,
+   "change24h": -3.87,
+   "volume24h": 18752787,
+   "rvol": 1.35,
+   "rsi": 39.6,
+   "adx": 36.6,
+   "atr_pct": 0.9,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.012,
+   "spread_pct": 0.0057,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SKHYNIXUSDT",
+   "price": 792.3,
+   "change24h": -4.08,
+   "volume24h": 17679781,
+   "rvol": 1.75,
+   "rsi": 33.0,
+   "adx": 51.4,
+   "atr_pct": 0.6,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0126,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "FARTCOINUSDT",
+   "price": 0.0623,
+   "change24h": -13.21,
+   "volume24h": 16045457,
+   "rvol": 0.6,
+   "rsi": 37.5,
+   "adx": 21.3,
+   "atr_pct": 2.4,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "up",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0161,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-13.2% 24h, -1.7% 1h, rvol 0.6x"
+   }
+  },
+  {
+   "symbol": "POPCATUSDT",
+   "price": 0.02823,
+   "change24h": -10.3,
+   "volume24h": 15255723,
+   "rvol": 0.9,
+   "rsi": 43.9,
+   "adx": 22.7,
+   "atr_pct": 3.47,
+   "trend_1h": "mixed",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0708,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-10.3% 24h, -1.0% 1h, rvol 0.9x"
+   }
+  },
+  {
+   "symbol": "AVAXUSDT",
+   "price": 5.246,
+   "change24h": -7.22,
+   "volume24h": 14899691,
+   "rvol": 1.46,
+   "rsi": 28.5,
+   "adx": 42.5,
+   "atr_pct": 1.0,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0034,
+   "spread_pct": 0.019,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "JELLYJELLYUSDT",
+   "price": 0.03337,
+   "change24h": 2.58,
+   "volume24h": 14483461,
+   "rvol": 3.81,
+   "rsi": 48.7,
+   "adx": 41.0,
+   "atr_pct": 4.55,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": -0.0849,
+   "spread_pct": 0.09,
+   "flags": [
+    "DUMP",
+    "BREAKDOWN",
+    "VOLUME",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "DUMP": "+2.6% 24h, -9.4% 1h, rvol 3.8x",
+    "BREAKDOWN": "closed below 20-bar low 0.03414, rvol 3.8x",
+    "VOLUME": "relative volume 3.8x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "MSTRUSDT",
+   "price": 60.04,
+   "change24h": -6.87,
+   "volume24h": 14395594,
+   "rvol": 2.15,
+   "rsi": 30.5,
+   "adx": 47.6,
+   "atr_pct": 0.89,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0166,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "CNPYUSDT",
+   "price": 0.04698,
+   "change24h": -14.1,
+   "volume24h": 14039177,
+   "rvol": 0.85,
+   "rsi": 38.8,
+   "adx": 19.4,
+   "atr_pct": 6.41,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0639,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-14.1% 24h, -2.9% 1h, rvol 0.9x"
+   }
+  },
+  {
+   "symbol": "ONDOUSDT",
+   "price": 0.1272,
+   "change24h": -8.16,
+   "volume24h": 13772404,
+   "rvol": 0.79,
+   "rsi": 22.6,
+   "adx": 38.4,
+   "atr_pct": 1.47,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0035,
+   "spread_pct": 0.0786,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.2% 24h, +0.2% 1h, rvol 0.8x"
+   }
+  },
+  {
+   "symbol": "PENGUUSDT",
+   "price": 0.003365,
+   "change24h": -7.07,
+   "volume24h": 13069196,
+   "rvol": 0.85,
+   "rsi": 40.8,
+   "adx": 20.4,
+   "atr_pct": 1.73,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": 0.0023,
+   "spread_pct": 0.0297,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ZAMAUSDT",
+   "price": 0.03277,
+   "change24h": -16.34,
+   "volume24h": 12407719,
+   "rvol": 0.95,
+   "rsi": 28.4,
+   "adx": 34.6,
+   "atr_pct": 2.69,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": -0.011,
+   "spread_pct": 0.0609,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-16.3% 24h, -1.4% 1h, rvol 0.9x"
+   }
+  },
+  {
+   "symbol": "KORUUSDT",
+   "price": 5.292,
+   "change24h": -9.01,
+   "volume24h": 12242546,
+   "rvol": 1.83,
+   "rsi": 28.4,
+   "adx": 53.4,
+   "atr_pct": 1.18,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0189,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-9.0% 24h, -0.8% 1h, rvol 1.8x"
+   }
+  },
+  {
+   "symbol": "QUANTUSDT",
+   "price": 114.4,
+   "change24h": -1.63,
+   "volume24h": 11269906,
+   "rvol": 0.65,
+   "rsi": 43.7,
+   "adx": 15.2,
+   "atr_pct": 1.87,
+   "trend_1h": "mixed",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0874,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "TRXUSDT",
+   "price": 0.28338,
+   "change24h": -1.34,
+   "volume24h": 10859348,
+   "rvol": 0.76,
+   "rsi": 44.3,
+   "adx": 41.5,
+   "atr_pct": 0.39,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": -0.0093,
+   "spread_pct": 0.0035,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "LIGHTUSDT",
+   "price": 0.3148,
+   "change24h": 17.59,
+   "volume24h": 10630500,
+   "rvol": 1.99,
+   "rsi": 77.0,
+   "adx": 31.8,
+   "atr_pct": 2.48,
+   "trend_1h": "up",
+   "trend_4h": "up",
+   "structure_1h": "up",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0315,
+   "flags": [
+    "PUMP",
+    "ALTCOIN"
+   ],
+   "flag_notes": {
+    "PUMP": "+17.6% 24h, +3.9% 1h, rvol 2.0x",
+    "ALTCOIN": "non-major with momentum and volume"
+   }
+  },
+  {
+   "symbol": "USELESSUSDT",
+   "price": 0.09102,
+   "change24h": -13.45,
+   "volume24h": 8157312,
+   "rvol": 2.81,
+   "rsi": 36.8,
+   "adx": 23.0,
+   "atr_pct": 2.6,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0329,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-13.4% 24h, -1.5% 1h, rvol 2.8x"
+   }
+  },
+  {
+   "symbol": "GALAUSDT",
+   "price": 0.0006975,
+   "change24h": -13.12,
+   "volume24h": 5185153,
+   "rvol": 2.11,
+   "rsi": 33.9,
+   "adx": 44.3,
+   "atr_pct": 1.86,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.01,
+   "spread_pct": 0.0287,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-13.1% 24h, -0.1% 1h, rvol 2.1x"
+   }
+  },
+  {
+   "symbol": "PONSUSDT",
+   "price": 0.10468,
+   "change24h": -11.29,
+   "volume24h": 5195368,
+   "rvol": 2.47,
+   "rsi": 30.7,
+   "adx": 30.6,
+   "atr_pct": 1.82,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0095,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-11.3% 24h, -2.0% 1h, rvol 2.5x"
+   }
+  },
+  {
+   "symbol": "INJUSDT",
+   "price": 4.494,
+   "change24h": -11.27,
+   "volume24h": 9637215,
+   "rvol": 0.94,
+   "rsi": 29.0,
+   "adx": 42.7,
+   "atr_pct": 1.48,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.031,
+   "spread_pct": 0.0222,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-11.3% 24h, -1.0% 1h, rvol 0.9x"
+   }
+  },
+  {
+   "symbol": "ZROUSDT",
+   "price": 0.5272,
+   "change24h": -11.01,
+   "volume24h": 6045779,
+   "rvol": 0.61,
+   "rsi": 38.0,
+   "adx": 34.1,
+   "atr_pct": 2.0,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.004,
+   "spread_pct": 0.0189,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-11.0% 24h, +1.1% 1h, rvol 0.6x"
+   }
+  },
+  {
+   "symbol": "XPLUSDT",
+   "price": 0.02234,
+   "change24h": -10.53,
+   "volume24h": 10647471,
+   "rvol": 1.96,
+   "rsi": 35.2,
+   "adx": 43.1,
+   "atr_pct": 1.91,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0447,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-10.5% 24h, -0.9% 1h, rvol 2.0x"
+   }
+  },
+  {
+   "symbol": "CASHCATUSDT",
+   "price": 0.04691,
+   "change24h": -10.31,
+   "volume24h": 5394320,
+   "rvol": 0.97,
+   "rsi": 47.1,
+   "adx": 20.8,
+   "atr_pct": 2.88,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.005,
+   "spread_pct": 0.0213,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-10.3% 24h, +0.4% 1h, rvol 1.0x"
+   }
+  },
+  {
+   "symbol": "TIAUSDT",
+   "price": 0.236,
+   "change24h": -9.51,
+   "volume24h": 6392303,
+   "rvol": 1.36,
+   "rsi": 40.3,
+   "adx": 30.4,
+   "atr_pct": 1.64,
+   "trend_1h": "down",
+   "trend_4h": "mixed",
+   "structure_1h": "down",
+   "funding_pct": -0.0002,
+   "spread_pct": 0.0423,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-9.5% 24h, +0.1% 1h, rvol 1.4x"
+   }
+  },
+  {
+   "symbol": "APTUSDT",
+   "price": 0.2999,
+   "change24h": -8.76,
+   "volume24h": 5769558,
+   "rvol": 1.31,
+   "rsi": 31.3,
+   "adx": 43.9,
+   "atr_pct": 1.26,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0179,
+   "spread_pct": 0.0333,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.8% 24h, -0.3% 1h, rvol 1.3x"
+   }
+  },
+  {
+   "symbol": "DOTUSDT",
+   "price": 0.4949,
+   "change24h": -8.71,
+   "volume24h": 9214310,
+   "rvol": 2.27,
+   "rsi": 32.2,
+   "adx": 50.3,
+   "atr_pct": 1.12,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0294,
+   "spread_pct": 0.0202,
+   "flags": [
+    "DUMP"
+   ],
+   "flag_notes": {
+    "DUMP": "-8.7% 24h, -0.3% 1h, rvol 2.3x"
+   }
+  },
+  {
+   "symbol": "OPUSDT",
+   "price": 0.05946,
+   "change24h": -7.83,
+   "volume24h": 6662997,
+   "rvol": 1.48,
+   "rsi": 35.0,
+   "adx": 44.5,
+   "atr_pct": 1.22,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0016,
+   "spread_pct": 0.0168,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "SNXXUSDT",
+   "price": 12.663,
+   "change24h": -7.83,
+   "volume24h": 7350649,
+   "rvol": 0.92,
+   "rsi": 32.6,
+   "adx": 52.3,
+   "atr_pct": 1.25,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": 0.0,
+   "spread_pct": 0.0079,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "ICPUSDT",
+   "price": 1.311,
+   "change24h": -7.68,
+   "volume24h": 7424055,
+   "rvol": 1.04,
+   "rsi": 34.5,
+   "adx": 42.7,
+   "atr_pct": 1.26,
+   "trend_1h": "down",
+   "trend_4h": "down",
+   "structure_1h": "down",
+   "funding_pct": -0.0203,
+   "spread_pct": 0.0761,
+   "flags": [],
+   "flag_notes": {}
+  },
+  {
+   "symbol": "TRIAUSDT",
+   "price": 0.002627,
+   "change24h": -7.07,
+   "volume24h": 5297245,
+   "rvol": 1.08,
+   "rsi": 44.3,
+   "adx": 23.5,
+   "atr_pct": 5.34,
+   "trend_1h": "down",
+   "trend_4h": "up",
+   "structure_1h": "down",
+   "funding_pct": 0.0067,
+   "spread_pct": 0.0762,
+   "flags": [],
+   "flag_notes": {}
+  }
+ ]
+}
